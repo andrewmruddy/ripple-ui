@@ -1,0 +1,41 @@
+{
+  "name": "ripple-ui",
+  "version": "1.0.0",
+  "description": "A Ripple application created with create-ripple",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "serve": "vite preview",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@ripple-ts/eslint-parser": "0.2.188",
+    "@ripple-ts/eslint-plugin": "0.2.188",
+    "@ripple-ts/prettier-plugin": "0.2.188",
+    "@ripple-ts/typescript-plugin": "0.2.188",
+    "@ripple-ts/vite-plugin": "latest",
+    "@tailwindcss/vite": "^4.1.12",
+    "@typescript-eslint/parser": "^8.20.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.6.2",
+    "tailwindcss": "^4.1.12",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.4"
+  },
+  "dependencies": {
+    "ripple": "0.2.188",
+    "ripple-router": "^1.0.1",
+    "vega": "^6.2.0",
+    "vega-embed": "^7.1.0",
+    "vega-lite": "^6.4.2"
+  }
+}

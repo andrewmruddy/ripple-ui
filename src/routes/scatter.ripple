@@ -1,0 +1,282 @@
+// demo/scatter-plot-demo.ripple
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { ScatterPlot, type ScatterTrendline } from '../components/charts/scatter.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type ScatterPlotDemoTheme = 'default' | 'neobrutalist';
+type ScatterTrendlineMode = 'off' | 'linear' | 'quad' | 'poly' | 'loess';
+
+const cycleTimeVsDistanceData = [
+	{ distance: 8, seconds: 96 },
+	{ distance: 10, seconds: 101 },
+	{ distance: 12, seconds: 104 },
+	{ distance: 14, seconds: 109 },
+	{ distance: 16, seconds: 113 },
+	{ distance: 18, seconds: 118 },
+	{ distance: 20, seconds: 121 },
+	{ distance: 22, seconds: 126 },
+	{ distance: 24, seconds: 129 },
+	{ distance: 26, seconds: 134 },
+];
+
+const changeoverVsLotSizeData = [
+	{ lotSize: 10, minutes: 42 },
+	{ lotSize: 20, minutes: 38 },
+	{ lotSize: 30, minutes: 35 },
+	{ lotSize: 40, minutes: 32 },
+	{ lotSize: 50, minutes: 31 },
+	{ lotSize: 60, minutes: 29 },
+	{ lotSize: 70, minutes: 28 },
+	{ lotSize: 80, minutes: 27 },
+	{ lotSize: 90, minutes: 26 },
+	{ lotSize: 100, minutes: 25 },
+];
+
+const valueAddVsTotalTimeData = [
+	{ valueAdd: 42, total: 65 },
+	{ valueAdd: 39, total: 61 },
+	{ valueAdd: 45, total: 68 },
+	{ valueAdd: 36, total: 58 },
+	{ valueAdd: 48, total: 72 },
+	{ valueAdd: 41, total: 64 },
+	{ valueAdd: 44, total: 67 },
+	{ valueAdd: 38, total: 60 },
+	{ valueAdd: 47, total: 70 },
+	{ valueAdd: 43, total: 66 },
+];
+
+const processComparisonData = [
+	{ setup: 18, cycle: 102 },
+	{ setup: 21, cycle: 110 },
+	{ setup: 17, cycle: 98 },
+	{ setup: 24, cycle: 118 },
+	{ setup: 20, cycle: 106 },
+	{ setup: 19, cycle: 104 },
+	{ setup: 23, cycle: 115 },
+	{ setup: 16, cycle: 95 },
+	{ setup: 22, cycle: 112 },
+	{ setup: 18, cycle: 101 },
+];
+
+export component ScatterPlotDemo({ theme: sharedTheme }: { theme?: ScatterPlotDemoTheme }) {
+	let theme = track<ScatterPlotDemoTheme>(sharedTheme ?? 'default');
+	let trendlineMode = track<ScatterTrendlineMode>('linear');
+	let editableCycleRows = track(
+		cycleTimeVsDistanceData.map(
+			(row) => ({
+				distance: String(row.distance),
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function updateEditableCycleRows(rowIndex: number, key: string, value: string) {
+		@editableCycleRows = @editableCycleRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableCycleData() {
+		return @editableCycleRows.map(
+			(row) => ({
+				distance: toNonNegativeNumber(row.distance),
+				seconds: toNonNegativeNumber(row.seconds),
+			}),
+		);
+	}
+
+	function getTrendline(): ScatterTrendline | undefined {
+		switch (@trendlineMode) {
+			case 'linear':
+				return { kind: 'linear' };
+			case 'quad':
+				return { kind: 'quad' };
+			case 'poly':
+				return { kind: 'poly', order: 3 };
+			case 'loess':
+				return { kind: 'loess', bandwidth: 0.45 };
+			default:
+				return undefined;
+		}
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Scatter Plot Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Wrapper component built on top of VegaLiteChart.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@trendlineMode === 'off' ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@trendlineMode = 'off')}
+				>
+					{'Points Only'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@trendlineMode === 'linear' ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@trendlineMode = 'linear')}
+				>
+					{'Linear'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@trendlineMode === 'quad' ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@trendlineMode = 'quad')}
+				>
+					{'Quadratic'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@trendlineMode === 'poly' ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@trendlineMode = 'poly')}
+				>
+					{'Poly (3)'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@trendlineMode === 'loess' ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@trendlineMode = 'loess')}
+				>
+					{'Loess'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Cycle Time vs Operator Distance'}
+				</h3>
+
+				<ScatterPlot
+					data={getEditableCycleData()}
+					xField="distance"
+					yField="seconds"
+					trendline={getTrendline()}
+					title="Cycle Time vs Operator Distance"
+					xTitle="Distance Walked (ft)"
+					yTitle="Cycle Time (seconds)"
+					{@theme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableCycleRows}
+					columns={[
+						{ key: 'distance', label: 'Distance', type: 'number', min: '0' },
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableCycleRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Changeover Time vs Lot Size'}
+				</h3>
+
+				<ScatterPlot
+					data={changeoverVsLotSizeData}
+					xField="lotSize"
+					yField="minutes"
+					title="Changeover Time vs Lot Size"
+					xTitle="Lot Size"
+					yTitle="Changeover Time (minutes)"
+					{@theme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Value-Add vs Total Time'}
+				</h3>
+
+				<ScatterPlot
+					data={valueAddVsTotalTimeData}
+					xField="valueAdd"
+					yField="total"
+					title="Value-Add vs Total Time"
+					xTitle="Value-Add Time (seconds)"
+					yTitle="Total Time (seconds)"
+					{@theme}
+					height={320}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Process Comparison Example'}
+				</h3>
+
+				<ScatterPlot
+					data={processComparisonData}
+					xField="setup"
+					yField="cycle"
+					title="Setup vs Cycle Time"
+					xTitle="Setup Time (minutes)"
+					yTitle="Cycle Time (seconds)"
+					{@theme}
+					height={320}
+				/>
+			</div>
+		</div>
+	</div>
+}

@@ -1,0 +1,208 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { ControlChart } from '../components/charts/control-chart.ripple';
+import { toNumber } from '../chart-demo-editing';
+
+type ControlChartDemoTheme = 'default' | 'neobrutalist';
+
+const machiningCycleData = [
+	{ sample: 1, seconds: 118 },
+	{ sample: 2, seconds: 121 },
+	{ sample: 3, seconds: 117 },
+	{ sample: 4, seconds: 120 },
+	{ sample: 5, seconds: 119 },
+	{ sample: 6, seconds: 116 },
+	{ sample: 7, seconds: 122 },
+	{ sample: 8, seconds: 118 },
+	{ sample: 9, seconds: 124 },
+	{ sample: 10, seconds: 117 },
+	{ sample: 11, seconds: 115 },
+	{ sample: 12, seconds: 126 },
+];
+
+const fillWeightData = [
+	{ batch: 1, grams: 500.8 },
+	{ batch: 2, grams: 501.1 },
+	{ batch: 3, grams: 499.9 },
+	{ batch: 4, grams: 500.4 },
+	{ batch: 5, grams: 501.6 },
+	{ batch: 6, grams: 500.2 },
+	{ batch: 7, grams: 499.7 },
+	{ batch: 8, grams: 500.5 },
+	{ batch: 9, grams: 502.4 },
+	{ batch: 10, grams: 500.1 },
+	{ batch: 11, grams: 499.8 },
+	{ batch: 12, grams: 500.6 },
+];
+
+const defectRateData = [
+	{ day: 1, ppm: 210 },
+	{ day: 2, ppm: 225 },
+	{ day: 3, ppm: 205 },
+	{ day: 4, ppm: 218 },
+	{ day: 5, ppm: 232 },
+	{ day: 6, ppm: 227 },
+	{ day: 7, ppm: 246 },
+	{ day: 8, ppm: 221 },
+	{ day: 9, ppm: 215 },
+	{ day: 10, ppm: 259 },
+	{ day: 11, ppm: 224 },
+	{ day: 12, ppm: 219 },
+];
+
+export component ControlChartDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<ControlChartDemoTheme>(sharedTheme ?? 'default');
+	let editableMachiningRows = track(
+		machiningCycleData.map(
+			(row) => ({
+				sample: String(row.sample),
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let showOutliers = track(true);
+
+	function updateEditableMachiningRows(rowIndex: number, key: string, value: string) {
+		@editableMachiningRows = @editableMachiningRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableMachiningData() {
+		return @editableMachiningRows.map(
+			(row) => ({
+				sample: toNumber(row.sample),
+				seconds: toNumber(row.seconds),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Control Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Statistical process control charts with center lines, control limits, and optional out-of-control highlighting.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@showOutliers ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showOutliers = !@showOutliers)}
+				>
+					{@showOutliers ? 'Hide OOC Points' : 'Show OOC Points'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Machining Cycle Time'}
+				</h3>
+
+				<ControlChart
+					data={getEditableMachiningData()}
+					xField="sample"
+					yField="seconds"
+					title="Cycle Time Control Chart"
+					xTitle="Sample"
+					yTitle="Seconds"
+					centerLine={120}
+					upperControlLimit={125}
+					lowerControlLimit={115}
+					highlightOutOfControl={@showOutliers}
+					{@theme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableMachiningRows}
+					columns={[
+						{ key: 'sample', label: 'Sample', type: 'number', min: '0' },
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0', step: '0.1' },
+					]}
+					onChange={updateEditableMachiningRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Fill Weight Stability'}
+				</h3>
+
+				<ControlChart
+					data={fillWeightData}
+					xField="batch"
+					yField="grams"
+					title="Fill Weight Control Chart"
+					xTitle="Batch"
+					yTitle="Grams"
+					centerLine={500.5}
+					upperControlLimit={502}
+					lowerControlLimit={499}
+					highlightOutOfControl={@showOutliers}
+					{@theme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Defect Rate with Computed Average'}
+			</h3>
+
+			<ControlChart
+				data={defectRateData}
+				xField="day"
+				yField="ppm"
+				title="Defect Rate Control Chart"
+				xTitle="Day"
+				yTitle="PPM"
+				upperControlLimit={250}
+				lowerControlLimit={200}
+				showAverageLine
+				highlightOutOfControl={@showOutliers}
+				{@theme}
+				height={340}
+			/>
+		</div>
+	</div>
+}

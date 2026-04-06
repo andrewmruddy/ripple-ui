@@ -1,0 +1,304 @@
+import { track } from 'ripple';
+import {
+	Accordion,
+	AccordionItem,
+	AccordionTrigger,
+	AccordionContent,
+} from '../components/accordion.ripple';
+
+type AccordionDemoTheme = 'default' | 'neobrutalist';
+
+export component AccordionDemo({ theme }: { theme?: AccordionDemoTheme }) {
+	const resolvedTheme = theme ?? 'default';
+	let activeSingle = track('overview');
+	let openSafety = track(true);
+	let openQuality = track(false);
+	let openCost = track(true);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Accordion Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Expandable sections for FAQs, settings panels, review checklists, and dense operational content.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Single Open Section'}
+				</h3>
+
+				<Accordion theme={resolvedTheme} fullWidth>
+					<AccordionItem
+						theme={resolvedTheme}
+						fullWidth
+						open={@activeSingle === 'overview'}
+					>
+						<AccordionTrigger
+							value="overview"
+							open={@activeSingle === 'overview'}
+							theme={resolvedTheme}
+							fullWidth
+							onToggle={(value) => (@activeSingle = value === @activeSingle
+								? ''
+								: value ?? '')}
+						>
+							<span class="font-medium">{'Kaizen Event Overview'}</span>
+							<span class="text-xs opacity-70">
+								{'Agenda, scope, and expected outcomes'}
+							</span>
+						</AccordionTrigger>
+
+						<AccordionContent
+							open={@activeSingle === 'overview'}
+							theme={resolvedTheme}
+							fullWidth
+						>
+							<p>
+								{'This section summarizes the event charter, target process, and the cross-functional team participating in the workshop.'}
+							</p>
+						</AccordionContent>
+					</AccordionItem>
+
+					<AccordionItem
+						theme={resolvedTheme}
+						fullWidth
+						open={@activeSingle === 'actions'}
+					>
+						<AccordionTrigger
+							value="actions"
+							open={@activeSingle === 'actions'}
+							theme={resolvedTheme}
+							fullWidth
+							onToggle={(value) => (@activeSingle = value === @activeSingle
+								? ''
+								: value ?? '')}
+						>
+							<span class="font-medium">{'Action Register'}</span>
+							<span class="text-xs opacity-70">
+								{'Owners, due dates, and escalation notes'}
+							</span>
+						</AccordionTrigger>
+
+						<AccordionContent
+							open={@activeSingle === 'actions'}
+							theme={resolvedTheme}
+							fullWidth
+						>
+							<p>
+								{'Use this pattern when only one section should be open at a time, like a drill-down inspector or mobile details panel.'}
+							</p>
+						</AccordionContent>
+					</AccordionItem>
+
+					<AccordionItem theme={resolvedTheme} fullWidth open={@activeSingle === 'risks'}>
+						<AccordionTrigger
+							value="risks"
+							open={@activeSingle === 'risks'}
+							theme={resolvedTheme}
+							fullWidth
+							onToggle={(value) => (@activeSingle = value === @activeSingle
+								? ''
+								: value ?? '')}
+						>
+							<span class="font-medium">{'Risks And Constraints'}</span>
+							<span class="text-xs opacity-70">
+								{'Dependencies, blockers, and readiness checks'}
+							</span>
+						</AccordionTrigger>
+
+						<AccordionContent
+							open={@activeSingle === 'risks'}
+							theme={resolvedTheme}
+							fullWidth
+						>
+							<p>
+								{'Critical machine downtime, supplier lead times, and pending capital approvals are the main gating risks for this week.'}
+							</p>
+						</AccordionContent>
+					</AccordionItem>
+				</Accordion>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Multi Open Sections'}
+				</h3>
+
+				<Accordion variant="secondary" theme={resolvedTheme} fullWidth>
+					<AccordionItem
+						variant="secondary"
+						theme={resolvedTheme}
+						fullWidth
+						open={@openSafety}
+					>
+						<AccordionTrigger
+							value="safety"
+							variant="secondary"
+							open={@openSafety}
+							theme={resolvedTheme}
+							fullWidth
+							onToggle={() => (@openSafety = !@openSafety)}
+						>
+							<span class="font-medium">{'Safety Findings'}</span>
+							<span class="text-xs opacity-70">{'3 open observations'}</span>
+						</AccordionTrigger>
+
+						<AccordionContent open={@openSafety} theme={resolvedTheme} fullWidth>
+							<p>
+								{'Guarding updates are complete, but two lockout/tagout training records still need sign-off.'}
+							</p>
+						</AccordionContent>
+					</AccordionItem>
+
+					<AccordionItem
+						variant="secondary"
+						theme={resolvedTheme}
+						fullWidth
+						open={@openQuality}
+					>
+						<AccordionTrigger
+							value="quality"
+							variant="secondary"
+							open={@openQuality}
+							theme={resolvedTheme}
+							fullWidth
+							onToggle={() => (@openQuality = !@openQuality)}
+						>
+							<span class="font-medium">{'Quality Review'}</span>
+							<span class="text-xs opacity-70">
+								{'Capability and defect summary'}
+							</span>
+						</AccordionTrigger>
+
+						<AccordionContent open={@openQuality} theme={resolvedTheme} fullWidth>
+							<p>
+								{'CpK is stable above target on two lines, but the inspection queue is still backlogged after second shift.'}
+							</p>
+						</AccordionContent>
+					</AccordionItem>
+
+					<AccordionItem
+						variant="secondary"
+						theme={resolvedTheme}
+						fullWidth
+						open={@openCost}
+					>
+						<AccordionTrigger
+							value="cost"
+							variant="secondary"
+							open={@openCost}
+							theme={resolvedTheme}
+							fullWidth
+							onToggle={() => (@openCost = !@openCost)}
+						>
+							<span class="font-medium">{'Cost Actions'}</span>
+							<span class="text-xs opacity-70">{'Savings pipeline and owners'}</span>
+						</AccordionTrigger>
+
+						<AccordionContent open={@openCost} theme={resolvedTheme} fullWidth>
+							<p>
+								{'Material substitution and freight consolidation remain the two highest-confidence savings actions this quarter.'}
+							</p>
+						</AccordionContent>
+					</AccordionItem>
+				</Accordion>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					resolvedTheme === 'default' && 'font-semibold',
+					resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Disabled And Size Variants'}
+			</h3>
+
+			<Accordion variant="ghost" theme={resolvedTheme} fullWidth>
+				<AccordionItem variant="ghost" size="sm" theme={resolvedTheme} fullWidth open>
+					<AccordionTrigger
+						variant="ghost"
+						size="sm"
+						open
+						theme={resolvedTheme}
+						fullWidth
+					>
+						<span class="font-medium">{'Small Compact Section'}</span>
+						<span class="text-xs opacity-70">
+							{'Great for dense sidebars or inspectors'}
+						</span>
+					</AccordionTrigger>
+
+					<AccordionContent size="sm" open theme={resolvedTheme} fullWidth>
+						<p>
+							{'Compact padding keeps this version useful for utility panels and dense admin pages.'}
+						</p>
+					</AccordionContent>
+				</AccordionItem>
+
+				<AccordionItem variant="ghost" size="md" theme={resolvedTheme} fullWidth disabled>
+					<AccordionTrigger
+						variant="ghost"
+						size="md"
+						theme={resolvedTheme}
+						fullWidth
+						disabled
+					>
+						<span class="font-medium">{'Disabled Section'}</span>
+						<span class="text-xs opacity-70">
+							{'Blocked until prerequisite work is complete'}
+						</span>
+					</AccordionTrigger>
+				</AccordionItem>
+
+				<AccordionItem variant="ghost" size="lg" theme={resolvedTheme} fullWidth open>
+					<AccordionTrigger
+						variant="ghost"
+						size="lg"
+						open
+						theme={resolvedTheme}
+						fullWidth
+					>
+						<span class="font-medium">{'Large Presentation Section'}</span>
+						<span class="text-xs opacity-70">
+							{'Useful for FAQs and onboarding explainers'}
+						</span>
+					</AccordionTrigger>
+
+					<AccordionContent size="lg" open theme={resolvedTheme} fullWidth>
+						<p>
+							{'Larger padding gives more breathing room for longer explanatory copy and broader content blocks.'}
+						</p>
+					</AccordionContent>
+				</AccordionItem>
+			</Accordion>
+		</div>
+	</div>
+}

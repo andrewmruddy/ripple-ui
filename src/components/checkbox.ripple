@@ -1,0 +1,107 @@
+import { resolveDemoTheme } from '../demo-theme';
+type CheckboxVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type CheckboxSize = 'sm' | 'md' | 'lg';
+type CheckboxTheme = 'default' | 'neobrutalist';
+
+interface CheckboxProps {
+  checked?: boolean;
+  variant?: CheckboxVariant;
+  size?: CheckboxSize;
+  theme?: CheckboxTheme;
+  disabled?: boolean;
+  onChange?: (checked: boolean, event: MouseEvent) => void;
+}
+
+export component Checkbox({
+  checked,
+  variant,
+  size,
+  theme,
+  disabled,
+  onChange,
+}: CheckboxProps) {
+  const isDisabled = !!disabled;
+
+  const sizeClasses: Record<CheckboxSize, string> = {
+    sm: 'size-4 text-xs',
+    md: 'size-5 text-sm',
+    lg: 'size-6 text-base',
+  };
+
+  const themeBaseClasses: Record<CheckboxTheme, string> = {
+    default: 'inline-flex items-center justify-center rounded border transition-colors duration-150',
+    neobrutalist: 'inline-flex items-center justify-center rounded-none border-2 border-black transition-all duration-75',
+  };
+
+  const themeVariantClasses: Record<CheckboxTheme, Record<CheckboxVariant, { on: string; off: string }>> = {
+    default: {
+      primary: {
+        on: 'bg-blue-600 border-blue-600 text-white',
+        off: 'bg-white border-zinc-300 text-transparent',
+      },
+      secondary: {
+        on: 'bg-zinc-600 border-zinc-600 text-white',
+        off: 'bg-white border-zinc-300 text-transparent',
+      },
+      ghost: {
+        on: 'bg-lime-500 border-lime-500 text-black',
+        off: 'bg-white border-zinc-300 text-transparent',
+      },
+      danger: {
+        on: 'bg-red-600 border-red-600 text-white',
+        off: 'bg-white border-zinc-300 text-transparent',
+      },
+    },
+    neobrutalist: {
+      primary: {
+        on: 'bg-yellow-300 text-black',
+        off: 'bg-white text-transparent',
+      },
+      secondary: {
+        on: 'bg-zinc-300 text-black',
+        off: 'bg-white text-transparent',
+      },
+      ghost: {
+        on: 'bg-lime-300 text-black',
+        off: 'bg-white text-transparent',
+      },
+      danger: {
+        on: 'bg-red-500 text-white',
+        off: 'bg-white text-transparent',
+      },
+    },
+  };
+
+  const disabledClassesByTheme: Record<CheckboxTheme, string> = {
+    default: 'cursor-not-allowed opacity-50',
+    neobrutalist: 'cursor-not-allowed opacity-50',
+  };
+
+  function handleClick(event: MouseEvent) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onChange?.(!checked, event);
+  }
+
+  <button
+    type="button"
+    role="checkbox"
+    aria-checked={checked ? 'true' : 'false'}
+    disabled={isDisabled}
+    class={[
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      checked
+        ? themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'].on
+        : themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'].off,
+      isDisabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+    ]}
+    onClick={handleClick}
+  >
+    <span aria-hidden="true">{'✓'}</span>
+  </button>
+}

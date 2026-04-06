@@ -1,0 +1,315 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { LineChart } from '../components/charts/line-chart.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type LineChartDemoTheme = 'default' | 'neobrutalist';
+
+const cycleTrendData = [
+	{ cycle: 1, seconds: 118 },
+	{ cycle: 2, seconds: 114 },
+	{ cycle: 3, seconds: 121 },
+	{ cycle: 4, seconds: 111 },
+	{ cycle: 5, seconds: 109 },
+	{ cycle: 6, seconds: 116 },
+	{ cycle: 7, seconds: 107 },
+	{ cycle: 8, seconds: 112 },
+	{ cycle: 9, seconds: 105 },
+	{ cycle: 10, seconds: 108 },
+];
+
+const taktVsTargetData = [
+	{ interval: 1, actual: 58, target: 60 },
+	{ interval: 2, actual: 62, target: 60 },
+	{ interval: 3, actual: 60, target: 60 },
+	{ interval: 4, actual: 66, target: 60 },
+	{ interval: 5, actual: 61, target: 60 },
+	{ interval: 6, actual: 59, target: 60 },
+	{ interval: 7, actual: 64, target: 60 },
+	{ interval: 8, actual: 63, target: 60 },
+];
+
+const laborByShiftData = [
+	{ shift: 1, line: 'Assembly', hours: 18 },
+	{ shift: 2, line: 'Assembly', hours: 17 },
+	{ shift: 3, line: 'Assembly', hours: 19 },
+	{ shift: 4, line: 'Assembly', hours: 16 },
+	{ shift: 5, line: 'Assembly', hours: 15 },
+	{ shift: 1, line: 'Packaging', hours: 11 },
+	{ shift: 2, line: 'Packaging', hours: 12 },
+	{ shift: 3, line: 'Packaging', hours: 10 },
+	{ shift: 4, line: 'Packaging', hours: 13 },
+	{ shift: 5, line: 'Packaging', hours: 12 },
+	{ shift: 1, line: 'Inspection', hours: 8 },
+	{ shift: 2, line: 'Inspection', hours: 9 },
+	{ shift: 3, line: 'Inspection', hours: 7 },
+	{ shift: 4, line: 'Inspection', hours: 8 },
+	{ shift: 5, line: 'Inspection', hours: 9 },
+];
+
+const dualAxisTrendData = [
+	{ week: 1, units: 410, scrapRate: 2.8 },
+	{ week: 2, units: 435, scrapRate: 2.5 },
+	{ week: 3, units: 428, scrapRate: 2.3 },
+	{ week: 4, units: 452, scrapRate: 2.1 },
+	{ week: 5, units: 468, scrapRate: 1.9 },
+	{ week: 6, units: 446, scrapRate: 2 },
+	{ week: 7, units: 482, scrapRate: 1.7 },
+	{ week: 8, units: 496, scrapRate: 1.5 },
+];
+
+const costRollupData = [
+	{ month: 1, series: 'Material', savings: 42 },
+	{ month: 2, series: 'Material', savings: 48 },
+	{ month: 3, series: 'Material', savings: 54 },
+	{ month: 4, series: 'Material', savings: 59 },
+	{ month: 5, series: 'Material', savings: 64 },
+	{ month: 6, series: 'Material', savings: 68 },
+	{ month: 1, series: 'Freight', savings: 18 },
+	{ month: 2, series: 'Freight', savings: 22 },
+	{ month: 3, series: 'Freight', savings: 27 },
+	{ month: 4, series: 'Freight', savings: 26 },
+	{ month: 5, series: 'Freight', savings: 31 },
+	{ month: 6, series: 'Freight', savings: 35 },
+	{ month: 1, series: 'Labor', savings: 24 },
+	{ month: 2, series: 'Labor', savings: 28 },
+	{ month: 3, series: 'Labor', savings: 32 },
+	{ month: 4, series: 'Labor', savings: 36 },
+	{ month: 5, series: 'Labor', savings: 39 },
+	{ month: 6, series: 'Labor', savings: 43 },
+];
+
+export component LineChartDemo({ theme }: { theme?: LineChartDemoTheme }) {
+	const resolvedTheme = theme ?? 'default';
+	let showAverageRule = track(true);
+	let showPoints = track(true);
+	let showSecondaryAxis = track(true);
+	let editableCycleTrendRows = track(
+		cycleTrendData.map(
+			(row) => ({
+				cycle: String(row.cycle),
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	function updateEditableCycleTrendRows(rowIndex: number, key: string, value: string) {
+		@editableCycleTrendRows = @editableCycleTrendRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableCycleTrendData() {
+		return @editableCycleTrendRows.map(
+			(row) => ({
+				cycle: toNonNegativeNumber(row.cycle),
+				seconds: toNonNegativeNumber(row.seconds),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Line Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Single-series, multi-series, and optional secondary-axis line charts built on the same reusable component.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					theme={resolvedTheme}
+					variant={@showPoints ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showPoints = !@showPoints)}
+				>
+					{@showPoints ? 'Hide Points' : 'Show Points'}
+				</Button>
+
+				<Button
+					theme={resolvedTheme}
+					variant={@showAverageRule ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showAverageRule = !@showAverageRule)}
+				>
+					{@showAverageRule ? 'Hide Average' : 'Show Average'}
+				</Button>
+
+				<Button
+					theme={resolvedTheme}
+					variant={@showSecondaryAxis ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showSecondaryAxis = !@showSecondaryAxis)}
+				>
+					{@showSecondaryAxis ? 'Hide Secondary Axis' : 'Show Secondary Axis'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Single Series'}
+				</h3>
+
+				<LineChart
+					data={getEditableCycleTrendData()}
+					xField="cycle"
+					yField="seconds"
+					title="Cycle Time Trend"
+					xTitle="Cycle"
+					yTitle="Seconds"
+					{@showPoints}
+					{@showAverageRule}
+					theme={resolvedTheme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					theme={resolvedTheme}
+					rows={@editableCycleTrendRows}
+					columns={[
+						{ key: 'cycle', label: 'Cycle', type: 'number', min: '0' },
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableCycleTrendRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Two Metrics On Separate Axes'}
+				</h3>
+
+				<LineChart
+					data={dualAxisTrendData}
+					xField="week"
+					yField="units"
+					title="Throughput vs Scrap Rate"
+					xTitle="Week"
+					yTitle="Units"
+					{@showPoints}
+					{@showAverageRule}
+					secondaryYField={@showSecondaryAxis ? 'scrapRate' : undefined}
+					secondaryYTitle="Scrap Rate (%)"
+					secondarySeriesLabel="Scrap Rate"
+					secondarySeriesColor="#dc2626"
+					theme={resolvedTheme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Multi-Series Workload Trend'}
+				</h3>
+
+				<LineChart
+					data={laborByShiftData}
+					xField="shift"
+					yField="hours"
+					seriesField="line"
+					title="Labor Hours by Shift"
+					xTitle="Shift"
+					yTitle="Hours"
+					showLegend
+					{@showPoints}
+					{@showAverageRule}
+					theme={resolvedTheme}
+					height={320}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Multi-Series Cost Reduction'}
+				</h3>
+
+				<LineChart
+					data={costRollupData}
+					xField="month"
+					yField="savings"
+					seriesField="series"
+					title="Savings by Month"
+					xTitle="Month"
+					yTitle="Savings ($k)"
+					showLegend
+					{@showPoints}
+					showAverageRule={false}
+					theme={resolvedTheme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					resolvedTheme === 'default' && 'font-semibold',
+					resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Reference: Actual vs Target'}
+			</h3>
+
+			<p class="text-sm opacity-75">
+				{'A simple wide-form dataset still works without using the multi-series mode. This keeps the component backward-compatible for straightforward trend lines.'}
+			</p>
+
+			<LineChart
+				data={taktVsTargetData}
+				xField="interval"
+				yField="actual"
+				title="Actual Seconds by Interval"
+				xTitle="Interval"
+				yTitle="Actual Seconds"
+				{@showPoints}
+				{@showAverageRule}
+				secondaryYField={@showSecondaryAxis ? 'target' : undefined}
+				secondaryYTitle="Target Seconds"
+				secondarySeriesLabel="Target"
+				secondarySeriesColor="#16a34a"
+				theme={resolvedTheme}
+				height={320}
+			/>
+		</div>
+	</div>
+}

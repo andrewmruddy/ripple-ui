@@ -1,0 +1,568 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from '../components/popover.ripple';
+
+type PopoverDemoTheme = 'default' | 'neobrutalist';
+
+export component PopoverDemo({ theme }: { theme?: PopoverDemoTheme }) {
+  let defaultPrimaryOpen = track(false);
+  let defaultSecondaryOpen = track(false);
+  let defaultGhostOpen = track(false);
+  let defaultDangerOpen = track(false);
+
+  let defaultSmallOpen = track(false);
+  let defaultMediumOpen = track(false);
+  let defaultLargeOpen = track(false);
+
+  let defaultTopOpen = track(false);
+  let defaultRightOpen = track(false);
+  let defaultBottomOpen = track(false);
+  let defaultLeftOpen = track(false);
+
+  let neoPrimaryOpen = track(false);
+  let neoSecondaryOpen = track(false);
+  let neoGhostOpen = track(false);
+  let neoDangerOpen = track(false);
+
+  let neoSmallOpen = track(false);
+  let neoMediumOpen = track(false);
+  let neoLargeOpen = track(false);
+
+  let neoTopOpen = track(false);
+  let neoRightOpen = track(false);
+  let neoBottomOpen = track(false);
+  let neoLeftOpen = track(false);
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Popover open={@defaultPrimaryOpen} variant="primary" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultPrimaryOpen}
+          variant="primary"
+          theme={resolvedTheme}
+          onClick={() => @defaultPrimaryOpen = !@defaultPrimaryOpen}
+        >
+          <Button variant="primary">
+            {'Primary'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultPrimaryOpen}
+          variant="primary"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Primary popover'}</span>
+            <Button size="sm" variant="secondary" onClick={() => @defaultPrimaryOpen = false}>
+              {'Close'}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@defaultSecondaryOpen} variant="secondary" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultSecondaryOpen}
+          variant="secondary"
+          theme={resolvedTheme}
+          onClick={() => @defaultSecondaryOpen = !@defaultSecondaryOpen}
+        >
+          <Button variant="secondary">
+            {'Secondary'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultSecondaryOpen}
+          variant="secondary"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Secondary popover'}</span>
+            <span>{'Useful for settings and actions.'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@defaultGhostOpen} variant="ghost" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultGhostOpen}
+          variant="ghost"
+          theme={resolvedTheme}
+          onClick={() => @defaultGhostOpen = !@defaultGhostOpen}
+        >
+          <Button variant="ghost">
+            {'Ghost'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultGhostOpen}
+          variant="ghost"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Ghost popover'}</span>
+            <span>{'Lightweight contextual content.'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@defaultDangerOpen} variant="danger" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultDangerOpen}
+          variant="danger"
+          theme={resolvedTheme}
+          onClick={() => @defaultDangerOpen = !@defaultDangerOpen}
+        >
+          <Button variant="danger">
+            {'Danger'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultDangerOpen}
+          variant="danger"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Danger popover'}</span>
+            <Button size="sm" variant="danger" onClick={() => @defaultDangerOpen = false}>
+              {'Dismiss'}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <Popover open={@defaultSmallOpen} size="sm" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultSmallOpen}
+          size="sm"
+          theme={resolvedTheme}
+          onClick={() => @defaultSmallOpen = !@defaultSmallOpen}
+        >
+          <Button size="sm" variant="secondary">
+            {'Small'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultSmallOpen}
+          size="sm"
+          theme={resolvedTheme}
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Small popover content'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@defaultMediumOpen} size="md" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultMediumOpen}
+          size="md"
+          theme={resolvedTheme}
+          onClick={() => @defaultMediumOpen = !@defaultMediumOpen}
+        >
+          <Button size="md" variant="secondary">
+            {'Medium'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultMediumOpen}
+          size="md"
+          theme={resolvedTheme}
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Medium popover content'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@defaultLargeOpen} size="lg" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@defaultLargeOpen}
+          size="lg"
+          theme={resolvedTheme}
+          onClick={() => @defaultLargeOpen = !@defaultLargeOpen}
+        >
+          <Button size="lg" variant="secondary">
+            {'Large'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@defaultLargeOpen}
+          size="lg"
+          theme={resolvedTheme}
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Large popover content'}</span>
+            <span>{'This gives more room for forms or menus.'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+
+    <div class="flex flex-col gap-3 max-w-sm">
+      <div class="flex flex-wrap gap-3">
+        <Popover open={@defaultTopOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@defaultTopOpen}
+            theme={resolvedTheme}
+            onClick={() => @defaultTopOpen = !@defaultTopOpen}
+          >
+            <Button variant="primary">
+              {'Top'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@defaultTopOpen}
+            theme={resolvedTheme}
+            side="top"
+          >
+            <span>{'Top popover'}</span>
+          </PopoverContent>
+        </Popover>
+
+        <Popover open={@defaultRightOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@defaultRightOpen}
+            theme={resolvedTheme}
+            onClick={() => @defaultRightOpen = !@defaultRightOpen}
+          >
+            <Button variant="primary">
+              {'Right'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@defaultRightOpen}
+            theme={resolvedTheme}
+            side="right"
+          >
+            <span>{'Right popover'}</span>
+          </PopoverContent>
+        </Popover>
+
+        <Popover open={@defaultBottomOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@defaultBottomOpen}
+            theme={resolvedTheme}
+            onClick={() => @defaultBottomOpen = !@defaultBottomOpen}
+          >
+            <Button variant="primary">
+              {'Bottom'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@defaultBottomOpen}
+            theme={resolvedTheme}
+            side="bottom"
+          >
+            <span>{'Bottom popover'}</span>
+          </PopoverContent>
+        </Popover>
+
+        <Popover open={@defaultLeftOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@defaultLeftOpen}
+            theme={resolvedTheme}
+            onClick={() => @defaultLeftOpen = !@defaultLeftOpen}
+          >
+            <Button variant="primary">
+              {'Left'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@defaultLeftOpen}
+            theme={resolvedTheme}
+            side="left"
+          >
+            <span>{'Left popover'}</span>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Popover open={@neoPrimaryOpen} variant="primary" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoPrimaryOpen}
+          variant="primary"
+          theme={resolvedTheme}
+          onClick={() => @neoPrimaryOpen = !@neoPrimaryOpen}
+        >
+          <Button theme={resolvedTheme} variant="primary">
+            {'Primary'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoPrimaryOpen}
+          variant="primary"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Primary popover'}</span>
+            <Button theme={resolvedTheme} size="sm" variant="secondary" onClick={() => @neoPrimaryOpen = false}>
+              {'Close'}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@neoSecondaryOpen} variant="secondary" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoSecondaryOpen}
+          variant="secondary"
+          theme={resolvedTheme}
+          onClick={() => @neoSecondaryOpen = !@neoSecondaryOpen}
+        >
+          <Button theme={resolvedTheme} variant="secondary">
+            {'Secondary'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoSecondaryOpen}
+          variant="secondary"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Secondary popover'}</span>
+            <span>{'Useful for settings and actions.'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@neoGhostOpen} variant="ghost" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoGhostOpen}
+          variant="ghost"
+          theme={resolvedTheme}
+          onClick={() => @neoGhostOpen = !@neoGhostOpen}
+        >
+          <Button theme={resolvedTheme} variant="ghost">
+            {'Ghost'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoGhostOpen}
+          variant="ghost"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Ghost popover'}</span>
+            <span>{'Lightweight contextual content.'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@neoDangerOpen} variant="danger" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoDangerOpen}
+          variant="danger"
+          theme={resolvedTheme}
+          onClick={() => @neoDangerOpen = !@neoDangerOpen}
+        >
+          <Button theme={resolvedTheme} variant="danger">
+            {'Danger'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoDangerOpen}
+          variant="danger"
+          theme={resolvedTheme}
+          side="bottom"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Danger popover'}</span>
+            <Button theme={resolvedTheme} size="sm" variant="danger" onClick={() => @neoDangerOpen = false}>
+              {'Dismiss'}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <Popover open={@neoSmallOpen} size="sm" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoSmallOpen}
+          size="sm"
+          theme={resolvedTheme}
+          onClick={() => @neoSmallOpen = !@neoSmallOpen}
+        >
+          <Button theme={resolvedTheme} size="sm" variant="secondary">
+            {'Small'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoSmallOpen}
+          size="sm"
+          theme={resolvedTheme}
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Small popover content'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@neoMediumOpen} size="md" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoMediumOpen}
+          size="md"
+          theme={resolvedTheme}
+          onClick={() => @neoMediumOpen = !@neoMediumOpen}
+        >
+          <Button theme={resolvedTheme} size="md" variant="secondary">
+            {'Medium'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoMediumOpen}
+          size="md"
+          theme={resolvedTheme}
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Medium popover content'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={@neoLargeOpen} size="lg" theme={resolvedTheme}>
+        <PopoverTrigger
+          open={@neoLargeOpen}
+          size="lg"
+          theme={resolvedTheme}
+          onClick={() => @neoLargeOpen = !@neoLargeOpen}
+        >
+          <Button theme={resolvedTheme} size="lg" variant="secondary">
+            {'Large'}
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          open={@neoLargeOpen}
+          size="lg"
+          theme={resolvedTheme}
+        >
+          <div class="flex flex-col gap-2">
+            <span>{'Large popover content'}</span>
+            <span>{'This gives more room for forms or menus.'}</span>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+
+    <div class="flex flex-col gap-3 max-w-sm">
+      <div class="flex flex-wrap gap-3">
+        <Popover open={@neoTopOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@neoTopOpen}
+            theme={resolvedTheme}
+            onClick={() => @neoTopOpen = !@neoTopOpen}
+          >
+            <Button theme={resolvedTheme} variant="primary">
+              {'Top'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@neoTopOpen}
+            theme={resolvedTheme}
+            side="top"
+          >
+            <span>{'Top popover'}</span>
+          </PopoverContent>
+        </Popover>
+
+        <Popover open={@neoRightOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@neoRightOpen}
+            theme={resolvedTheme}
+            onClick={() => @neoRightOpen = !@neoRightOpen}
+          >
+            <Button theme={resolvedTheme} variant="primary">
+              {'Right'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@neoRightOpen}
+            theme={resolvedTheme}
+            side="right"
+          >
+            <span>{'Right popover'}</span>
+          </PopoverContent>
+        </Popover>
+
+        <Popover open={@neoBottomOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@neoBottomOpen}
+            theme={resolvedTheme}
+            onClick={() => @neoBottomOpen = !@neoBottomOpen}
+          >
+            <Button theme={resolvedTheme} variant="primary">
+              {'Bottom'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@neoBottomOpen}
+            theme={resolvedTheme}
+            side="bottom"
+          >
+            <span>{'Bottom popover'}</span>
+          </PopoverContent>
+        </Popover>
+
+        <Popover open={@neoLeftOpen} theme={resolvedTheme}>
+          <PopoverTrigger
+            open={@neoLeftOpen}
+            theme={resolvedTheme}
+            onClick={() => @neoLeftOpen = !@neoLeftOpen}
+          >
+            <Button theme={resolvedTheme} variant="primary">
+              {'Left'}
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            open={@neoLeftOpen}
+            theme={resolvedTheme}
+            side="left"
+          >
+            <span>{'Left popover'}</span>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  </div>
+}

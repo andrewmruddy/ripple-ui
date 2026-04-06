@@ -1,0 +1,211 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Dialog, DialogContent } from './dialog.ripple';
+import { Input } from './input.ripple';
+import { Card } from './card.ripple';
+
+type CommandVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type CommandSize = 'sm' | 'md' | 'lg';
+type CommandTheme = 'default' | 'neobrutalist';
+
+interface CommandProps {
+  children?: Component;
+  open?: boolean;
+  variant?: CommandVariant;
+  size?: CommandSize;
+  theme?: CommandTheme;
+  onClose?: () => void;
+}
+
+interface CommandInputProps {
+  value?: string;
+  variant?: CommandVariant;
+  size?: CommandSize;
+  theme?: CommandTheme;
+  placeholder?: string;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  onInput?: (event: Event) => void;
+  onChange?: (event: Event) => void;
+  onFocus?: (event: FocusEvent) => void;
+  onBlur?: (event: FocusEvent) => void;
+}
+
+interface CommandItemProps {
+  children?: Component;
+  variant?: CommandVariant;
+  size?: CommandSize;
+  theme?: CommandTheme;
+  selected?: boolean;
+  disabled?: boolean;
+  onClick?: (event: MouseEvent) => void;
+}
+
+export component Command({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+  onClose,
+}: CommandProps) {
+  <Dialog
+    open={open}
+    variant={variant ?? 'primary'}
+    size={size ?? 'md'}
+    theme={resolveDemoTheme(theme)}
+    closeOnOverlayClick
+    onClose={onClose}
+  >
+    <DialogContent>
+      <Card
+        variant={variant ?? 'primary'}
+        padding="sm"
+        theme={resolveDemoTheme(theme)}
+        fullWidth
+      >
+        <div class="flex flex-col gap-3">
+          if (children) {
+            <children />
+          } else {
+            <CommandInput
+              variant={variant ?? 'primary'}
+              size={size ?? 'md'}
+              theme={resolveDemoTheme(theme)}
+              placeholder="Search commands..."
+              fullWidth
+            />
+
+            <div class="flex flex-col gap-1">
+              <CommandItem
+                variant={variant ?? 'primary'}
+                size={size ?? 'md'}
+                theme={resolveDemoTheme(theme)}
+              >
+                {'Example command'}
+              </CommandItem>
+            </div>
+          }
+        </div>
+      </Card>
+    </DialogContent>
+  </Dialog>
+}
+
+export component CommandInput({
+  value,
+  variant,
+  size,
+  theme,
+  placeholder,
+  disabled,
+  fullWidth,
+  onInput,
+  onChange,
+  onFocus,
+  onBlur,
+}: CommandInputProps) {
+  <Input
+    value={value ?? ''}
+    variant={variant ?? 'primary'}
+    size={size ?? 'md'}
+    theme={resolveDemoTheme(theme)}
+    disabled={disabled}
+    fullWidth={fullWidth}
+    type="search"
+    placeholder={placeholder ?? 'Search commands...'}
+    onInput={onInput}
+    onChange={onChange}
+    onFocus={onFocus}
+    onBlur={onBlur}
+  />
+}
+
+export component CommandItem({
+  children,
+  variant,
+  size,
+  theme,
+  selected,
+  disabled,
+  onClick,
+}: CommandItemProps) {
+  const isDisabled = !!disabled;
+
+  const sizeClasses: Record<CommandSize, string> = {
+    sm: 'min-h-9 px-3 text-sm',
+    md: 'min-h-10 px-3 text-sm',
+    lg: 'min-h-11 px-4 text-base',
+  };
+
+  const themeBaseClasses: Record<CommandTheme, string> = {
+    default:
+      'flex w-full items-center justify-between gap-2 rounded-md text-left transition-colors duration-150',
+    neobrutalist:
+      'flex w-full items-center justify-between gap-2 rounded-none border-2 border-black text-left transition-all duration-75',
+  };
+
+  const themeVariantClasses: Record<CommandTheme, Record<CommandVariant, string>> = {
+    default: {
+      primary: selected
+        ? 'bg-blue-100 text-blue-900'
+        : 'bg-transparent text-zinc-900 hover:bg-zinc-100',
+      secondary: selected
+        ? 'bg-zinc-200 text-zinc-900'
+        : 'bg-transparent text-zinc-900 hover:bg-zinc-100',
+      ghost: selected
+        ? 'bg-zinc-100 text-zinc-900'
+        : 'bg-transparent text-zinc-900 hover:bg-zinc-100',
+      danger: selected
+        ? 'bg-red-100 text-red-900'
+        : 'bg-transparent text-zinc-900 hover:bg-red-50',
+    },
+    neobrutalist: {
+      primary: selected
+        ? 'bg-yellow-400 text-black shadow-[3px_3px_0px_0px_black]'
+        : 'bg-white text-black hover:bg-yellow-300',
+      secondary: selected
+        ? 'bg-zinc-200 text-black shadow-[3px_3px_0px_0px_black]'
+        : 'bg-white text-black hover:bg-zinc-100',
+      ghost: selected
+        ? 'bg-lime-300 text-black shadow-[3px_3px_0px_0px_black]'
+        : 'bg-white text-black hover:bg-lime-200',
+      danger: selected
+        ? 'bg-red-500 text-white shadow-[3px_3px_0px_0px_black]'
+        : 'bg-white text-black hover:bg-red-100',
+    },
+  };
+
+  const disabledClassesByTheme: Record<CommandTheme, string> = {
+    default: 'cursor-not-allowed opacity-50',
+    neobrutalist: 'cursor-not-allowed opacity-50 shadow-none',
+  };
+
+  function handleClick(event: MouseEvent) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onClick?.(event);
+  }
+
+  <button
+    type="button"
+    class={[
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      isDisabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+    ]}
+    disabled={isDisabled}
+    onClick={handleClick}
+  >
+    if (children) {
+      <children />
+    } else {
+      <span>{'Command item'}</span>
+    }
+  </button>
+}

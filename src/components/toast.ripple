@@ -1,0 +1,205 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { Portal, effect } from 'ripple';
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+
+type ToastVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ToastSize = 'sm' | 'md' | 'lg';
+type ToastTheme = 'default' | 'neobrutalist';
+type ToastPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
+
+interface ToastProps {
+  children?: Component;
+  open?: boolean;
+  variant?: ToastVariant;
+  size?: ToastSize;
+  theme?: ToastTheme;
+  duration?: number;
+  onDurationEnd?: () => void;
+}
+
+interface ToastSectionProps {
+  children?: Component;
+}
+
+interface ToastActionProps {
+  children?: Component;
+  variant?: ToastVariant;
+  size?: ToastSize;
+  theme?: ToastTheme;
+  onClick?: (event: MouseEvent) => void;
+}
+
+interface ToastViewportProps {
+  children?: Component;
+  position?: ToastPosition;
+}
+
+export component Toast({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+  duration,
+  onDurationEnd,
+}: ToastProps) {
+  const sizeClasses: Record<ToastSize, string> = {
+    sm: 'w-full max-w-xs p-3',
+    md: 'w-full max-w-sm p-4',
+    lg: 'w-full max-w-md p-5',
+  };
+
+  const themeBaseClasses: Record<ToastTheme, string> = {
+    default:
+      'rounded-xl border shadow-xl',
+    neobrutalist:
+      'rounded-none border-2 border-black shadow-[6px_6px_0px_0px_black]',
+  };
+
+  const themeVariantClasses: Record<ToastTheme, Record<ToastVariant, string>> = {
+    default: {
+      primary: 'bg-white text-zinc-900 border-zinc-200',
+      secondary: 'bg-zinc-100 text-zinc-900 border-zinc-200',
+      ghost: 'bg-white/95 text-zinc-900 border-zinc-300',
+      danger: 'bg-red-50 text-zinc-900 border-red-300',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300 text-black',
+      secondary: 'bg-white text-black',
+      ghost: 'bg-lime-200 text-black',
+      danger: 'bg-red-500 text-white',
+    },
+  };
+
+  const openClasses =
+    'opacity-100 translate-y-0 scale-100';
+  const closedClasses =
+    'pointer-events-none opacity-0 translate-y-2 scale-95';
+
+  effect(() => {
+    if (!open) {
+      return;
+    }
+
+    if (duration == null || duration <= 0) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      onDurationEnd?.();
+    }, duration);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  });
+
+  <div
+    role="status"
+    aria-hidden={open ? 'false' : 'true'}
+    class={[
+      'pointer-events-auto flex flex-col gap-3 transition-all duration-200',
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      open ? openClasses : closedClasses,
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      <ToastTitle>
+        {'Notification'}
+      </ToastTitle>
+
+      <ToastDescription>
+        {'This is a toast notification.'}
+      </ToastDescription>
+    }
+  </div>
+}
+
+export component ToastTitle({ children }: ToastSectionProps) {
+  <div class="flex flex-col gap-1">
+    if (children) {
+      <children />
+    } else {
+      <h3 class="text-sm font-semibold">{'Toast Title'}</h3>
+    }
+  </div>
+}
+
+export component ToastDescription({ children }: ToastSectionProps) {
+  <div class="flex flex-col gap-1">
+    if (children) {
+      <children />
+    } else {
+      <p class="text-sm opacity-80">{'Toast description.'}</p>
+    }
+  </div>
+}
+
+export component ToastFooter({ children }: ToastSectionProps) {
+  <div class="flex items-center justify-end gap-2 pt-1">
+    if (children) {
+      <children />
+    } else {
+      <span class="text-sm opacity-80">{'Toast footer'}</span>
+    }
+  </div>
+}
+
+export component ToastAction({
+  children,
+  variant,
+  size,
+  theme,
+  onClick,
+}: ToastActionProps) {
+  <Button
+    variant={variant ?? 'ghost'}
+    size={size ?? 'sm'}
+    theme={resolveDemoTheme(theme)}
+    onClick={onClick}
+  >
+    if (children) {
+      <children />
+    } else {
+      {'Action'}
+    }
+  </Button>
+}
+
+export component ToastViewport({
+  children,
+  position,
+}: ToastViewportProps) {
+  const positionClasses: Record<ToastPosition, string> = {
+    'top-left': 'top-0 left-0 items-start',
+    'top-center': 'top-0 left-1/2 -translate-x-1/2 items-center',
+    'top-right': 'top-0 right-0 items-end',
+    'bottom-left': 'bottom-0 left-0 items-start',
+    'bottom-center': 'bottom-0 left-1/2 -translate-x-1/2 items-center',
+    'bottom-right': 'bottom-0 right-0 items-end',
+  };
+
+  <Portal target={document.body}>
+    <div
+      class={[
+        'pointer-events-none fixed z-[9999] flex w-full max-w-md flex-col gap-3 p-4',
+        positionClasses[position ?? 'bottom-right'],
+      ]}
+    >
+      if (children) {
+        <children />
+      }
+    </div>
+  </Portal>
+}

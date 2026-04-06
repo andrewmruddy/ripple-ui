@@ -1,0 +1,357 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { setDemoShellScrollHost } from '../demo-shell-scroll';
+import type { Component } from 'ripple';
+import { navigateTo } from 'ripple-router';
+
+import { AppShell, AppHeader, AppBody } from './app-shell.ripple';
+import {
+	SidebarProvider,
+	SidebarTrigger,
+	SidebarInset,
+	Sidebar,
+	SidebarHeader,
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarGroupLabel,
+	SidebarGroupContent,
+	SidebarMenu,
+	SidebarMenuItem,
+	SidebarMenuButton,
+} from './sidebar.ripple';
+
+type AppLayoutTheme = 'default' | 'neobrutalist';
+
+interface NavRoute {
+	path: string;
+	label?: string;
+	group?: string;
+	groupOrder?: number;
+	icon?: string;
+	order?: number;
+	showInSidebar?: boolean;
+}
+
+interface NavGroup {
+	name: string;
+	order: number;
+	routes: NavRoute[];
+}
+
+interface AppLayoutProps {
+	children?: Component;
+	theme?: AppLayoutTheme;
+	onThemeChange?: (theme: AppLayoutTheme) => void;
+	title?: string;
+	currentPath?: string;
+	navRoutes?: NavRoute[];
+	sidebarOpen?: boolean;
+	onSidebarOpenChange?: (open: boolean) => void;
+	sidebarMobileOpen?: boolean;
+	onSidebarMobileOpenChange?: (open: boolean) => void;
+	openGroups?: string[];
+	onOpenGroupsChange?: (groups: string[]) => void;
+	sidebarScrollTop?: number;
+	onSidebarScrollTopChange?: (scrollTop: number) => void;
+}
+
+interface StorybookGroupProps {
+	group: NavGroup;
+	theme: AppLayoutTheme;
+	currentPath: string;
+	open: boolean;
+	onToggle: () => void;
+	onNavigate: (path: string) => void;
+}
+
+function isBrowser() {
+	return typeof window !== 'undefined';
+}
+
+component StorybookGroupSection({
+	group,
+	theme,
+	currentPath,
+	open,
+	onToggle,
+	onNavigate,
+}: StorybookGroupProps) {
+	<SidebarGroup {theme}>
+		<div class="flex items-center justify-between gap-2 px-1">
+			<SidebarGroupLabel {theme}>{group.name}</SidebarGroupLabel>
+
+			<button
+				type="button"
+				onClick={onToggle}
+				class={[
+					'inline-flex h-7 w-7 items-center justify-center text-[10px] transition-all duration-150 md:group-data-[state=collapsed]/sidebar-provider:hidden',
+					theme === 'default' &&
+						'rounded-md border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:bg-zinc-100 hover:text-zinc-950',
+					theme === 'neobrutalist' &&
+						'rounded-none border-2 border-black bg-white text-black shadow-[3px_3px_0px_0px_black]',
+				]}
+			>
+				{open ? 'v' : '+'}
+			</button>
+		</div>
+
+		if (open) {
+			<SidebarGroupContent>
+				<SidebarMenu>
+					for (const route of group.routes) {
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								icon={route.icon ?? '[]'}
+								{theme}
+								isActive={route.path === currentPath}
+								onClick={() => onNavigate(route.path)}
+							>
+								{route.label ?? route.path}
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					}
+				</SidebarMenu>
+			</SidebarGroupContent>
+		}
+	</SidebarGroup>
+}
+
+export component AppLayout({
+	children,
+	theme,
+	onThemeChange,
+	title,
+	currentPath,
+	navRoutes,
+	sidebarOpen,
+	onSidebarOpenChange,
+	sidebarMobileOpen,
+	onSidebarMobileOpenChange,
+	openGroups,
+	onOpenGroupsChange,
+	sidebarScrollTop,
+	onSidebarScrollTopChange,
+}: AppLayoutProps) {
+	function getResolvedTheme(): AppLayoutTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedPath() {
+		return (
+			currentPath ?? (isBrowser() && window.location?.pathname ? window.location.pathname : '/')
+		);
+	}
+
+	function getVisibleRoutes() {
+		return (navRoutes ?? []).filter(
+			(route) => route.showInSidebar !== false && route.group && route.label,
+		);
+	}
+
+	function getGroupedRoutes(): NavGroup[] {
+		const grouped = new Map();
+
+		for (const route of getVisibleRoutes()) {
+			const groupName = route.group ?? 'Other';
+			const existing = grouped.get(groupName);
+
+			if (existing) {
+				existing.routes.push(route);
+				existing.order = Math.min(existing.order, route.groupOrder ?? 999);
+				continue;
+			}
+
+			grouped.set(groupName, {
+				name: groupName,
+				order: route.groupOrder ?? 999,
+				routes: [route],
+			});
+		}
+
+		return Array.from(grouped.values()).sort(
+			(a, b) => a.order - b.order || a.name.localeCompare(b.name),
+		).map(
+			(group) => ({
+				...group,
+				routes: [...group.routes].sort(
+					(a, b) =>
+						((a.order ?? 999) - (b.order ?? 999)) ||
+						String(a.label ?? '').localeCompare(String(b.label ?? '')),
+				),
+			}),
+		);
+	}
+
+	function getOpenGroups() {
+		return openGroups ?? [];
+	}
+
+	function isGroupOpen(groupName: string) {
+		return getOpenGroups().includes(groupName);
+	}
+
+	function toggleGroup(groupName: string) {
+		const currentlyOpen = isGroupOpen(groupName);
+		const nextOpenGroups =
+			currentlyOpen
+				? getOpenGroups().filter((name) => name !== groupName)
+				: [...getOpenGroups(), groupName];
+
+		onOpenGroupsChange?.(nextOpenGroups);
+	}
+
+	function getPageTitle() {
+		return (
+			getVisibleRoutes().find((route) => route.path === getResolvedPath())?.label ?? title
+		) ?? 'Ripple UI';
+	}
+
+	function handleNavigate(path: string) {
+		if (!isBrowser() || path === getResolvedPath()) {
+			return;
+		}
+
+		navigateTo(path);
+	}
+
+	<AppShell>
+		<AppHeader>
+			<SidebarTrigger theme={getResolvedTheme()} variant="secondary" size="sm">
+				{'Menu'}
+			</SidebarTrigger>
+
+			<div class="flex min-w-0 flex-col">
+				<span
+					class={[
+						'text-sm',
+						getResolvedTheme() === 'default' && 'font-semibold text-zinc-950',
+						getResolvedTheme() === 'neobrutalist' && 'font-black uppercase text-black',
+					]}
+				>
+					{getPageTitle()}
+				</span>
+
+				<span
+					class={[
+						'text-xs',
+						getResolvedTheme() === 'default' && 'text-zinc-500',
+						getResolvedTheme() === 'neobrutalist' && 'font-bold text-black/70',
+					]}
+				>
+					{'Storybook Navigator'}
+				</span>
+			</div>
+		</AppHeader>
+
+		<AppBody>
+			<SidebarProvider
+				defaultOpen
+				open={sidebarOpen}
+				onOpenChange={onSidebarOpenChange}
+				mobileOpen={sidebarMobileOpen}
+				onMobileOpenChange={onSidebarMobileOpenChange}
+				width="17rem"
+				mobileWidth="18rem"
+				collapsible="icon"
+			>
+				<Sidebar theme={getResolvedTheme()} variant="sidebar" collapsible="icon">
+					<SidebarHeader>
+						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									icon="UI"
+									theme={getResolvedTheme()}
+									variant="outline"
+									isActive
+									onClick={() => handleNavigate('/button')}
+								>
+									<span class="flex flex-col items-start leading-tight">
+										<span>{'Ripple UI'}</span>
+										<span class="text-[10px] opacity-60">
+											{'Component Demos'}
+										</span>
+									</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarHeader>
+
+					<SidebarContent
+						scrollTop={sidebarScrollTop}
+						onScrollTopChange={onSidebarScrollTopChange}
+					>
+						for (const group of getGroupedRoutes()) {
+							<StorybookGroupSection
+								{group}
+								theme={getResolvedTheme()}
+								currentPath={getResolvedPath()}
+								open={isGroupOpen(group.name)}
+								onToggle={() => toggleGroup(group.name)}
+								onNavigate={handleNavigate}
+							/>
+						}
+					</SidebarContent>
+
+					<SidebarFooter>
+						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									icon="DF"
+									theme={getResolvedTheme()}
+									variant={getResolvedTheme() === 'default'
+										? 'default'
+										: 'outline'}
+									isActive={getResolvedTheme() === 'default'}
+									onClick={() => onThemeChange?.('default')}
+								>
+									<span class="flex flex-col items-start leading-tight">
+										<span>{'Default'}</span>
+										<span class="text-[10px] opacity-60">
+											{'Soft system theme'}
+										</span>
+									</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									icon="NB"
+									theme={getResolvedTheme()}
+									variant={getResolvedTheme() === 'neobrutalist'
+										? 'default'
+										: 'outline'}
+									isActive={getResolvedTheme() === 'neobrutalist'}
+									onClick={() => onThemeChange?.('neobrutalist')}
+								>
+									<span class="flex flex-col items-start leading-tight">
+										<span>{'Neobrutalist'}</span>
+										<span class="text-[10px] opacity-60">
+											{'Bold demo theme'}
+										</span>
+									</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarFooter>
+				</Sidebar>
+
+				<SidebarInset theme={getResolvedTheme()}>
+					<div
+						{ref (node: HTMLDivElement | null) => {
+							setDemoShellScrollHost(node);
+
+							return () => {
+								setDemoShellScrollHost(null);
+							};
+						}}
+						class="h-full overflow-auto"
+					>
+						if (children) {
+							<children />
+						}
+					</div>
+				</SidebarInset>
+			</SidebarProvider>
+		</AppBody>
+	</AppShell>
+}

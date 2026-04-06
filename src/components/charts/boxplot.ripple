@@ -1,0 +1,112 @@
+// components/charts/box-plot.ripple
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import type { ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+
+interface BoxPlotProps {
+  data: Record<string, unknown>[];
+  yField: string;
+  xField?: string;
+  title?: string;
+  xTitle?: string;
+  yTitle?: string;
+  showOutliers?: boolean;
+  theme?: ChartTheme;
+  width?: number;
+  height?: number;
+  actions?: boolean;
+  renderer?: VegaLiteRenderer;
+  class?: string;
+}
+
+function buildBoxPlotSpec(
+  yField: string,
+  xField?: string,
+  title?: string,
+  xTitle?: string,
+  yTitle?: string,
+  showOutliers?: boolean,
+): VisualizationSpec {
+  const isGrouped = !!xField;
+
+  return {
+    $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+    title,
+    mark: {
+      type: 'boxplot',
+      extent: 1.5,
+      outliers: showOutliers ?? true,
+    },
+    encoding: {
+      ...(isGrouped
+        ? {
+            x: {
+              field: xField!,
+              type: 'nominal',
+              title: xTitle,
+              sort: null,
+            },
+          }
+        : {}),
+      y: {
+        field: yField,
+        type: 'quantitative',
+        title: yTitle,
+      },
+      tooltip: [
+        ...(isGrouped
+          ? [
+              {
+                field: xField!,
+                type: 'nominal',
+                title: xTitle ?? xField,
+              },
+            ]
+          : []),
+        {
+          field: yField,
+          type: 'quantitative',
+          title: yTitle ?? yField,
+        },
+      ],
+    },
+  };
+}
+
+export component BoxPlot({
+  data,
+  yField,
+  xField,
+  title,
+  xTitle,
+  yTitle,
+  showOutliers,
+  theme,
+  width,    
+  height,
+  actions,
+  renderer,
+  class: className,
+}: BoxPlotProps) {
+  <VegaLiteChart
+    spec={buildBoxPlotSpec(
+      yField,
+      xField,
+      title,
+      xTitle,
+      yTitle,
+      showOutliers,
+    )}
+    data={data}
+    theme={resolveDemoTheme(theme)}
+    width={width}
+    height={height}
+    actions={actions}
+    renderer={renderer ?? 'svg'}
+    class={className}
+    refreshKey={`${xField ?? ''}:${yField}:${showOutliers ?? true}`}
+  />
+}

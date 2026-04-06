@@ -1,0 +1,147 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type BarChartMode = 'single' | 'stacked' | 'grouped' | 'normalized';
+
+interface BarChartProps {
+  data: Record<string, unknown>[];
+  xField: string;
+  yField: string;
+  seriesField?: string;
+  barMode?: BarChartMode;
+  title?: string;
+  xTitle?: string;
+  yTitle?: string;
+  theme?: ChartTheme;
+  width?: number;
+  height?: number;
+  actions?: boolean;
+  renderer?: VegaLiteRenderer;
+  class?: string;
+}
+
+function buildBarChartSpec(
+  xField: string,
+  yField: string,
+  seriesField?: string,
+  barMode?: BarChartMode,
+  title?: string,
+  xTitle?: string,
+  yTitle?: string,
+  theme?: ChartTheme,
+): VisualizationSpec {
+  const resolvedMode = barMode ?? 'single';
+  const hasSeries = !!seriesField;
+  const palette = getChartPalette(resolveDemoTheme(theme));
+
+  const isGrouped = resolvedMode === 'grouped' && hasSeries;
+  const isStacked = resolvedMode === 'stacked' && hasSeries;
+  const isNormalized = resolvedMode === 'normalized' && hasSeries;
+
+  return {
+    $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+    title,
+    mark: 'bar',
+    encoding: {
+      x: {
+        field: xField,
+        type: 'nominal',
+        title: xTitle,
+        sort: null,
+      },
+
+      ...(isGrouped && {
+        xOffset: {
+          field: seriesField!,
+        },
+      }),
+
+      y: {
+        field: yField,
+        type: 'quantitative',
+        title: yTitle,
+        stack: isStacked
+          ? 'zero'
+          : isNormalized
+            ? 'normalize'
+            : null,
+      },
+
+      ...(hasSeries
+        ? {
+            color: {
+              field: seriesField!,
+              type: 'nominal',
+              title: seriesField,
+              scale: {
+                range: palette.categorical,
+              },
+            },
+          }
+        : {}),
+
+      tooltip: [
+        {
+          field: xField,
+          type: 'nominal',
+          title: xTitle ?? xField,
+        },
+        ...(hasSeries
+          ? [
+              {
+                field: seriesField!,
+                type: 'nominal',
+                title: seriesField,
+              },
+            ]
+          : []),
+        {
+          field: yField,
+          type: 'quantitative',
+          title: yTitle ?? yField,
+        },
+      ],
+    },
+  };
+}
+
+export component BarChart({
+  data,
+  xField,
+  yField,
+  seriesField,
+  barMode,
+  title,
+  xTitle,
+  yTitle,
+  theme,
+  width,
+  height,
+  actions,
+  renderer,
+  class: className,
+}: BarChartProps) {
+  <VegaLiteChart
+    spec={buildBarChartSpec(
+      xField,
+      yField,
+      seriesField,
+      barMode,
+      title,
+      xTitle,
+      yTitle,
+      theme,
+    )}
+    data={data}
+    theme={resolveDemoTheme(theme)}
+    width={width}
+    height={height}
+    actions={actions}
+    renderer={renderer ?? 'svg'}
+    class={className}
+    refreshKey={`${xField}:${yField}:${seriesField ?? ''}:${barMode ?? 'single'}:${resolveDemoTheme(theme)}`}
+  />
+}

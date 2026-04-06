@@ -1,0 +1,360 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { EwmaChart } from '../components/charts/ewma-chart.ripple';
+import { toNumber } from '../chart-demo-editing';
+
+type EwmaChartDemoTheme = 'default' | 'neobrutalist';
+type EwmaLambda = 0.05 | 0.2 | 0.6;
+
+const processDriftData = [
+	{ sample: 1, value: 50.1 },
+	{ sample: 2, value: 49.9 },
+	{ sample: 3, value: 50.2 },
+	{ sample: 4, value: 50 },
+	{ sample: 5, value: 50.1 },
+	{ sample: 6, value: 50.3 },
+	{ sample: 7, value: 51.4 },
+	{ sample: 8, value: 51.7 },
+	{ sample: 9, value: 52.1 },
+	{ sample: 10, value: 52.5 },
+	{ sample: 11, value: 52.8 },
+	{ sample: 12, value: 53 },
+];
+
+const assemblyTorqueData = [
+	{ subgroup: 1, nm: 42.1 },
+	{ subgroup: 2, nm: 41.8 },
+	{ subgroup: 3, nm: 42.3 },
+	{ subgroup: 4, nm: 42 },
+	{ subgroup: 5, nm: 41.9 },
+	{ subgroup: 6, nm: 42.4 },
+	{ subgroup: 7, nm: 44.8 },
+	{ subgroup: 8, nm: 42.2 },
+	{ subgroup: 9, nm: 42.4 },
+	{ subgroup: 10, nm: 45.2 },
+	{ subgroup: 11, nm: 42.1 },
+	{ subgroup: 12, nm: 43.9 },
+];
+
+const coatingThicknessData = [
+	{ lot: 1, microns: 82.2 },
+	{ lot: 2, microns: 82 },
+	{ lot: 3, microns: 82.1 },
+	{ lot: 4, microns: 81.9 },
+	{ lot: 5, microns: 82.4 },
+	{ lot: 6, microns: 81.7 },
+	{ lot: 7, microns: 82.8 },
+	{ lot: 8, microns: 81.6 },
+	{ lot: 9, microns: 83.1 },
+	{ lot: 10, microns: 81.8 },
+	{ lot: 11, microns: 83.4 },
+	{ lot: 12, microns: 82.9 },
+];
+
+export component EwmaChartDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<EwmaChartDemoTheme>(sharedTheme ?? 'default');
+	let editableProcessRows = track(
+		processDriftData.map(
+			(row) => ({
+				sample: String(row.sample),
+				value: String(row.value),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let lambda = track<EwmaLambda>(0.2);
+	let showRawSeries = track(true);
+
+	function updateEditableProcessRows(rowIndex: number, key: string, value: string) {
+		@editableProcessRows = @editableProcessRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableProcessData() {
+		return @editableProcessRows.map(
+			(row) => ({
+				sample: toNumber(row.sample),
+				value: toNumber(row.value),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'EWMA Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Exponentially weighted moving average charts for detecting small process shifts, step changes, and isolated spikes.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@showRawSeries ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showRawSeries = !@showRawSeries)}
+				>
+					{@showRawSeries ? 'Hide Raw Series' : 'Show Raw Series'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Lambda / Smoothing'}
+				</h3>
+
+				<p class="text-sm opacity-75">
+					{@lambda === 0.05
+						? 'Low lambda: very smooth, slow to react.'
+						: @lambda === 0.2
+							? 'Medium lambda: balanced smoothing and responsiveness.'
+							: 'High lambda: reacts quickly to spikes and shifts.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@lambda === 0.05 ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@lambda = 0.05)}
+				>
+					{'0.05'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@lambda === 0.2 ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@lambda = 0.2)}
+				>
+					{'0.20'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@lambda === 0.6 ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@lambda = 0.6)}
+				>
+					{'0.60'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Fixed Lambda Comparison'}
+			</h3>
+
+			<p class="text-sm opacity-75">
+				{'Same step-change dataset, three different lambda values. This makes the smoothing difference explicit even before interacting with the controls below.'}
+			</p>
+
+			<div class="grid grid-cols-1 gap-6">
+				<div class="flex flex-col gap-3">
+					<h4
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Lambda 0.05'}
+					</h4>
+
+					<EwmaChart
+						data={processDriftData}
+						xField="sample"
+						yField="value"
+						title="Very Smooth"
+						xTitle="Sample"
+						yTitle="Measurement"
+						lambda={0.05}
+						target={50}
+						sigma={0.9}
+						showRawSeries
+						{@theme}
+						height={280}
+					/>
+				</div>
+
+				<div class="flex flex-col gap-3">
+					<h4
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Lambda 0.20'}
+					</h4>
+
+					<EwmaChart
+						data={processDriftData}
+						xField="sample"
+						yField="value"
+						title="Balanced"
+						xTitle="Sample"
+						yTitle="Measurement"
+						lambda={0.2}
+						target={50}
+						sigma={0.9}
+						showRawSeries
+						{@theme}
+						height={280}
+					/>
+				</div>
+
+				<div class="flex flex-col gap-3">
+					<h4
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Lambda 0.60'}
+					</h4>
+
+					<EwmaChart
+						data={processDriftData}
+						xField="sample"
+						yField="value"
+						title="Very Responsive"
+						xTitle="Sample"
+						yTitle="Measurement"
+						lambda={0.6}
+						target={50}
+						sigma={0.9}
+						showRawSeries
+						{@theme}
+						height={280}
+					/>
+				</div>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Step Change Detection'}
+				</h3>
+
+				<EwmaChart
+					data={getEditableProcessData()}
+					xField="sample"
+					yField="value"
+					title={`Process Step Change EWMA (lambda ${@lambda})`}
+					xTitle="Sample"
+					yTitle="Measurement"
+					{@lambda}
+					target={50}
+					sigma={0.9}
+					{@showRawSeries}
+					{@theme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableProcessRows}
+					columns={[
+						{ key: 'sample', label: 'Sample', type: 'number', min: '0' },
+						{ key: 'value', label: 'Value', type: 'number', step: '0.1' },
+					]}
+					onChange={updateEditableProcessRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Spike Sensitivity'}
+				</h3>
+
+				<EwmaChart
+					data={assemblyTorqueData}
+					xField="subgroup"
+					yField="nm"
+					title={`Torque Spike EWMA (lambda ${@lambda})`}
+					xTitle="Subgroup"
+					yTitle="Nm"
+					{@lambda}
+					target={42}
+					sigma={1.1}
+					{@showRawSeries}
+					{@theme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Alternating Shift Pattern'}
+			</h3>
+
+			<EwmaChart
+				data={coatingThicknessData}
+				xField="lot"
+				yField="microns"
+				title={`Coating Thickness EWMA (lambda ${@lambda})`}
+				xTitle="Lot"
+				yTitle="Microns"
+				{@lambda}
+				target={82}
+				sigma={0.8}
+				{@showRawSeries}
+				{@theme}
+				height={340}
+			/>
+		</div>
+	</div>
+}

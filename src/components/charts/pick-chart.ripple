@@ -1,0 +1,949 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { embed } from './vega-embed-shim';
+import type { Result, VisualizationSpec } from './vega-embed-shim';
+import { getChartConfig, getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type PickChartColorMode = 'quadrant' | 'category' | 'neutral';
+
+interface PickChartDatum {
+	id: string;
+	label: string;
+	impact: number;
+	effort: number;
+	category?: string;
+}
+
+interface PickChartPoint extends PickChartDatum {
+	quadrant: string;
+	isSelected: boolean;
+}
+
+interface PickChartProps {
+	data: PickChartDatum[];
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	width?: number;
+	height?: number;
+	theme?: ChartTheme;
+	impactThreshold?: number;
+	effortThreshold?: number;
+	interactive?: boolean;
+	colorMode?: PickChartColorMode;
+	dragMode?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+	onPointClick?: (point: PickChartDatum) => void;
+	onPointUpdate?: (point: PickChartDatum) => void;
+	onSelectionChange?: (selectedPoints: PickChartDatum[]) => void;
+}
+
+const PICK_PADDING = {
+	top: 56,
+	right: 28,
+	bottom: 60,
+	left: 76,
+};
+
+const DEFAULT_TOTAL_WIDTH = 720;
+const DEFAULT_TOTAL_HEIGHT = 520;
+
+function clamp(value: number, min: number, max: number): number {
+	return Math.min(max, Math.max(min, value));
+}
+
+function toNumber(value: unknown, fallback: number): number {
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function getQuadrant(
+	impact: number,
+	effort: number,
+	impactThreshold: number,
+	effortThreshold: number,
+): string {
+	const isHighImpact = impact >= impactThreshold;
+	const isHighEffort = effort >= effortThreshold;
+
+	if (isHighImpact && !isHighEffort) {
+		return 'Implement';
+	}
+
+	if (isHighImpact && isHighEffort) {
+		return 'Challenge';
+	}
+
+	if (!isHighImpact && isHighEffort) {
+		return 'Kill';
+	}
+
+	return 'Possible';
+}
+
+function buildPoints(
+	data: PickChartDatum[],
+	impactThreshold: number,
+	effortThreshold: number,
+	selectedId: string,
+): PickChartPoint[] {
+	return data.map((row) => {
+		const impact = clamp(toNumber(row.impact, 0), 0, 100);
+		const effort = clamp(toNumber(row.effort, 0), 0, 100);
+
+		return {
+			id: row.id,
+			label: row.label,
+			impact,
+			effort,
+			category: row.category,
+			quadrant: getQuadrant(impact, effort, impactThreshold, effortThreshold),
+			isSelected: row.id === selectedId,
+		};
+	});
+}
+
+function buildQuadrantData(
+	impactThreshold: number,
+	effortThreshold: number,
+): Record<string, unknown>[] {
+	return [
+		{
+			label: 'Possible',
+			x1: 0,
+			x2: impactThreshold,
+			y1: 0,
+			y2: effortThreshold,
+			quadrant: 'Possible',
+			centerX: impactThreshold / 2,
+			centerY: effortThreshold / 2,
+		},
+		{
+			label: 'Implement',
+			x1: impactThreshold,
+			x2: 100,
+			y1: 0,
+			y2: effortThreshold,
+			quadrant: 'Implement',
+			centerX: impactThreshold + (100 - impactThreshold) / 2,
+			centerY: effortThreshold / 2,
+		},
+		{
+			label: 'Kill',
+			x1: 0,
+			x2: impactThreshold,
+			y1: effortThreshold,
+			y2: 100,
+			quadrant: 'Kill',
+			centerX: impactThreshold / 2,
+			centerY: effortThreshold + (100 - effortThreshold) / 2,
+		},
+		{
+			label: 'Challenge',
+			x1: impactThreshold,
+			x2: 100,
+			y1: effortThreshold,
+			y2: 100,
+			quadrant: 'Challenge',
+			centerX: impactThreshold + (100 - impactThreshold) / 2,
+			centerY: effortThreshold + (100 - effortThreshold) / 2,
+		},
+	];
+}
+
+function buildThresholdData(
+	impactThreshold: number,
+	effortThreshold: number,
+): Record<string, unknown>[] {
+	return [
+		{
+			orientation: 'vertical',
+			value: impactThreshold,
+		},
+		{
+			orientation: 'horizontal',
+			value: effortThreshold,
+		},
+	];
+}
+
+function buildPickChartSpec(
+	points: PickChartPoint[],
+	title: string | undefined,
+	xTitle: string,
+	yTitle: string,
+	theme: ChartTheme,
+	impactThreshold: number,
+	effortThreshold: number,
+	totalWidth: number,
+	totalHeight: number,
+	colorMode: PickChartColorMode,
+): VisualizationSpec {
+	const palette = getChartPalette(theme);
+	const chartWidth = Math.max(totalWidth - PICK_PADDING.left - PICK_PADDING.right, 280);
+	const chartHeight = Math.max(totalHeight - PICK_PADDING.top - PICK_PADDING.bottom, 260);
+	const quadrantData = buildQuadrantData(impactThreshold, effortThreshold);
+	const thresholdData = buildThresholdData(impactThreshold, effortThreshold);
+	const quadrantColors = {
+		Implement: palette.positive,
+		Challenge: '#f59e0b',
+		Possible: palette.accent,
+		Kill: theme === 'neobrutalist' ? '#ef4444' : '#71717a',
+	};
+
+	const colorEncoding =
+		colorMode === 'category'
+			? {
+					field: 'category',
+					type: 'nominal',
+					title: 'Category',
+					scale: {
+						range: palette.categorical,
+					},
+					legend: {
+						orient: 'bottom',
+					},
+				}
+			: colorMode === 'neutral'
+				? {
+						value: palette.accent,
+					}
+				: {
+						field: 'quadrant',
+						type: 'nominal',
+						title: 'Quadrant',
+						scale: {
+							domain: ['Possible', 'Implement', 'Challenge', 'Kill'],
+							range: [
+								quadrantColors.Possible,
+								quadrantColors.Implement,
+								quadrantColors.Challenge,
+								quadrantColors.Kill,
+							],
+						},
+						legend: {
+							orient: 'bottom',
+						},
+					};
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		width: chartWidth,
+		height: chartHeight,
+		padding: PICK_PADDING,
+		autosize: {
+			type: 'none',
+			contains: 'padding',
+		},
+		config: {
+			...getChartConfig(theme),
+			legend: {
+				...getChartConfig(theme).legend,
+				orient: 'bottom',
+			},
+		},
+		layer: [
+			{
+				data: {
+					values: quadrantData,
+				},
+				mark: {
+					type: 'rect',
+					opacity: theme === 'neobrutalist' ? 0.16 : 0.08,
+				},
+				encoding: {
+					x: {
+						field: 'x1',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+						axis: {
+							title: xTitle,
+							values: [0, 25, 50, 75, 100],
+						},
+					},
+					x2: {
+						field: 'x2',
+					},
+					y: {
+						field: 'y1',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+						axis: {
+							title: yTitle,
+							values: [0, 25, 50, 75, 100],
+						},
+					},
+					y2: {
+						field: 'y2',
+					},
+					color: {
+						field: 'quadrant',
+						type: 'nominal',
+						scale: {
+							domain: ['Possible', 'Implement', 'Challenge', 'Kill'],
+							range: [
+								quadrantColors.Possible,
+								quadrantColors.Implement,
+								quadrantColors.Challenge,
+								quadrantColors.Kill,
+							],
+						},
+						legend: null,
+					},
+				},
+			},
+			{
+				data: {
+					values: thresholdData,
+				},
+				transform: [
+					{ filter: 'datum.orientation === \'vertical\'' },
+				],
+				mark: {
+					type: 'rule',
+					strokeDash: [8, 6],
+					strokeWidth: theme === 'neobrutalist' ? 3 : 2,
+					color: theme === 'neobrutalist' ? '#000000' : palette.neutral,
+				},
+				encoding: {
+					x: {
+						field: 'value',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+					},
+				},
+			},
+			{
+				data: {
+					values: thresholdData,
+				},
+				transform: [
+					{ filter: 'datum.orientation === \'horizontal\'' },
+				],
+				mark: {
+					type: 'rule',
+					strokeDash: [8, 6],
+					strokeWidth: theme === 'neobrutalist' ? 3 : 2,
+					color: theme === 'neobrutalist' ? '#000000' : palette.neutral,
+				},
+				encoding: {
+					y: {
+						field: 'value',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+					},
+				},
+			},
+			{
+				data: {
+					values: quadrantData,
+				},
+				mark: {
+					type: 'text',
+					fontSize: theme === 'neobrutalist' ? 16 : 14,
+					fontWeight: theme === 'neobrutalist' ? 900 : 700,
+					opacity: 0.85,
+				},
+				encoding: {
+					x: {
+						field: 'centerX',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+					},
+					y: {
+						field: 'centerY',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+					},
+					text: {
+						field: 'label',
+						type: 'nominal',
+					},
+					color: {
+						value: theme === 'neobrutalist' ? '#000000' : '#3f3f46',
+					},
+				},
+			},
+			{
+				data: {
+					values: points,
+				},
+				mark: {
+					type: 'circle',
+					size: theme === 'neobrutalist' ? 200 : 150,
+					opacity: 0.95,
+					strokeWidth: theme === 'neobrutalist' ? 2 : 1.5,
+					stroke: theme === 'neobrutalist' ? '#000000' : '#ffffff',
+				},
+				encoding: {
+					x: {
+						field: 'impact',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+						axis: null,
+					},
+					y: {
+						field: 'effort',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+						axis: null,
+					},
+					color: colorEncoding,
+					tooltip: [
+						{
+							field: 'label',
+							type: 'nominal',
+							title: 'Idea',
+						},
+						{
+							field: 'impact',
+							type: 'quantitative',
+							title: xTitle,
+						},
+						{
+							field: 'effort',
+							type: 'quantitative',
+							title: yTitle,
+						},
+						{
+							field: 'quadrant',
+							type: 'nominal',
+							title: 'Quadrant',
+						},
+						{
+							field: 'category',
+							type: 'nominal',
+							title: 'Category',
+						},
+					],
+				},
+			},
+			{
+				data: {
+					values: points,
+				},
+				transform: [
+					{ filter: 'datum.isSelected === true' },
+				],
+				mark: {
+					type: 'point',
+					filled: false,
+					size: theme === 'neobrutalist' ? 430 : 340,
+					strokeWidth: theme === 'neobrutalist' ? 4 : 3,
+				},
+				encoding: {
+					x: {
+						field: 'impact',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+					},
+					y: {
+						field: 'effort',
+						type: 'quantitative',
+						scale: { domain: [0, 100] },
+					},
+					color: {
+						value: theme === 'neobrutalist' ? '#ef4444' : '#dc2626',
+					},
+				},
+			},
+		],
+	};
+}
+
+export component PickChart({
+	data,
+	title,
+	xTitle,
+	yTitle,
+	width,
+	height,
+	theme,
+	impactThreshold,
+	effortThreshold,
+	interactive,
+	colorMode,
+	dragMode,
+	renderer,
+	class: className,
+	onPointClick,
+	onPointUpdate,
+	onSelectionChange,
+}: PickChartProps) {
+	let mounted = track(false);
+	let measuredWidth = track(0);
+	let selectedId = track('');
+	let errorMessage = track('');
+	let isRendering = track(false);
+	let hasRendered = track(false);
+
+	let container: HTMLDivElement | null = null;
+	let frame: HTMLDivElement | null = null;
+	let viewHandle: Result | null = null;
+	let renderToken = 0;
+	let resizeObserver: ResizeObserver | null = null;
+	let draggingPointId = '';
+	let dragAnchorX = 0;
+	let dragAnchorY = 0;
+
+	function getTotalWidth(): number {
+		const frameWidth = @measuredWidth;
+		return width ?? (frameWidth > 0 ? frameWidth : DEFAULT_TOTAL_WIDTH);
+	}
+
+	function getTotalHeight(): number {
+		return height ?? DEFAULT_TOTAL_HEIGHT;
+	}
+
+	function getResolvedTheme(): ChartTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedImpactThreshold(): number {
+		return clamp(impactThreshold ?? 50, 0, 100);
+	}
+
+	function getResolvedEffortThreshold(): number {
+		return clamp(effortThreshold ?? 50, 0, 100);
+	}
+
+	function getResolvedColorMode(): PickChartColorMode {
+		return colorMode ?? 'quadrant';
+	}
+
+	function getPoints(): PickChartPoint[] {
+		return buildPoints(
+			data,
+			getResolvedImpactThreshold(),
+			getResolvedEffortThreshold(),
+			@selectedId,
+		);
+	}
+
+	function getDataById(id: string): PickChartDatum | null {
+		for (const row of data) {
+			if (row.id === id) {
+				return row;
+			}
+		}
+
+		return null;
+	}
+
+	function buildSpec(): VisualizationSpec {
+		return buildPickChartSpec(
+			getPoints(),
+			title,
+			xTitle ?? 'Impact',
+			yTitle ?? 'Effort',
+			getResolvedTheme(),
+			getResolvedImpactThreshold(),
+			getResolvedEffortThreshold(),
+			getTotalWidth(),
+			getTotalHeight(),
+			getResolvedColorMode(),
+		);
+	}
+
+	async function destroyChart() {
+		const currentHandle = viewHandle;
+		const currentContainer = container;
+
+		viewHandle = null;
+
+		if (currentHandle?.view) {
+			try {
+				await currentHandle.view.finalize();
+			} catch (error) {
+				console.error('Failed to finalize PICK chart view.', error);
+			}
+		}
+
+		if (currentContainer) {
+			currentContainer.innerHTML = '';
+		}
+	}
+
+	function clearSelection() {
+		@selectedId = '';
+		onSelectionChange?.([]);
+	}
+
+	function selectPointById(id: string) {
+		const point = getDataById(id);
+
+		if (!point) {
+			clearSelection();
+			return;
+		}
+
+		@selectedId = id;
+		onPointClick?.(point);
+		onSelectionChange?.([point]);
+	}
+
+	function readPointId(item: unknown): string {
+		if (!item || typeof item !== 'object') {
+			return '';
+		}
+
+		const candidate = item as {
+			datum?: Record<string, unknown>;
+		};
+
+		if (!candidate.datum) {
+			return '';
+		}
+
+		return typeof candidate.datum.id === 'string' ? candidate.datum.id : '';
+	}
+
+	function updatePointFromMouse(event: MouseEvent) {
+		if (!draggingPointId || !frame) {
+			return;
+		}
+
+		const current = getDataById(draggingPointId);
+
+		if (!current) {
+			return;
+		}
+
+		const view = viewHandle?.view as {
+			scale?: ((name: string) => unknown) | null;
+		} | null;
+
+		if (container && view?.scale) {
+			const svg = container.querySelector('svg');
+			const xScale = view.scale('x') as (((value: number) => number) & {
+				invert?: (value: number) => number;
+			}) | null;
+			const yScale = view.scale('y') as (((value: number) => number) & {
+				invert?: (value: number) => number;
+			}) | null;
+
+			if (
+				svg instanceof SVGSVGElement && typeof xScale === 'function' &&
+					typeof yScale === 'function' &&
+					xScale?.invert &&
+					yScale?.invert
+			) {
+				const svgRect = svg.getBoundingClientRect();
+				const viewBox = svg.viewBox?.baseVal;
+				const svgWidth =
+					viewBox && viewBox.width > 0 ? viewBox.width : svgRect.width;
+				const svgHeight =
+					viewBox && viewBox.height > 0 ? viewBox.height : svgRect.height;
+				const localX =
+					((event.clientX - svgRect.left) / Math.max(svgRect.width, 1)) * svgWidth -
+					dragAnchorX;
+				const localY =
+					((event.clientY - svgRect.top) / Math.max(svgRect.height, 1)) * svgHeight -
+					dragAnchorY;
+
+				onPointUpdate?.(
+					{
+						...current,
+						impact: Math.round(clamp(xScale.invert(localX), 0, 100)),
+						effort: Math.round(clamp(yScale.invert(localY), 0, 100)),
+					},
+				);
+				return;
+			}
+		}
+
+		const frameRect = frame.getBoundingClientRect();
+		const totalWidthValue = getTotalWidth();
+		const totalHeightValue = getTotalHeight();
+		const plotRect = new DOMRect(frameRect.left + PICK_PADDING.left, frameRect.top +
+			PICK_PADDING.top, Math.max(
+			totalWidthValue - PICK_PADDING.left - PICK_PADDING.right,
+			1,
+		), Math.max(totalHeightValue - PICK_PADDING.top - PICK_PADDING.bottom, 1));
+
+		const impact = clamp(
+			((event.clientX - plotRect.left - dragAnchorX) / Math.max(plotRect.width, 1)) * 100,
+			0,
+			100,
+		);
+		const effort = clamp(
+			100 -
+				((event.clientY - plotRect.top - dragAnchorY) / Math.max(plotRect.height, 1)) * 100,
+			0,
+			100,
+		);
+
+		onPointUpdate?.(
+			{
+				...current,
+				impact: Math.round(impact),
+				effort: Math.round(effort),
+			},
+		);
+	}
+
+	function stopDragging() {
+		draggingPointId = '';
+		dragAnchorX = 0;
+		dragAnchorY = 0;
+	}
+
+	function handleWindowMouseMove(event: MouseEvent) {
+		if (!(interactive ?? true) || !(dragMode ?? false)) {
+			return;
+		}
+
+		if (!draggingPointId) {
+			return;
+		}
+
+		updatePointFromMouse(event);
+	}
+
+	function handleWindowMouseUp() {
+		stopDragging();
+	}
+
+	async function renderChart() {
+		const currentContainer = container;
+		const currentToken = ++renderToken;
+
+		if (!currentContainer || data.length === 0) {
+			return;
+		}
+
+		@isRendering = true;
+		@errorMessage = '';
+
+		await destroyChart();
+
+		try {
+			const result = await embed(currentContainer, buildSpec(), {
+				actions: false,
+				renderer: renderer ?? 'svg',
+			});
+
+			if (currentToken !== renderToken) {
+				try {
+					await result.view.finalize();
+				} catch (error) {
+					console.error('Failed to finalize stale PICK chart view.', error);
+				}
+				return;
+			}
+
+			viewHandle = result;
+
+			if (interactive ?? true) {
+				result.view.addEventListener('click', (event, item) => {
+					const id = readPointId(item);
+
+					if (!id) {
+						clearSelection();
+						return;
+					}
+
+					selectPointById(id);
+				});
+
+				result.view.addEventListener('mousedown', (event, item) => {
+					const id = readPointId(item);
+
+					if (!id) {
+						return;
+					}
+
+					selectPointById(id);
+
+					if (dragMode ?? false) {
+						const point = getDataById(id);
+						const view = result.view as {
+							scale?: ((name: string) => unknown) | null;
+						};
+						const svg = currentContainer.querySelector('svg');
+						const xScale = view.scale?.('x') as (((value: number) => number) & {
+							invert?: (value: number) => number;
+						}) | null;
+						const yScale = view.scale?.('y') as (((value: number) => number) & {
+							invert?: (value: number) => number;
+						}) | null;
+
+						draggingPointId = id;
+
+						if (
+							point && svg instanceof SVGSVGElement && typeof xScale === 'function' &&
+								typeof yScale === 'function'
+						) {
+							const svgRect = svg.getBoundingClientRect();
+							const viewBox = svg.viewBox?.baseVal;
+							const svgWidth =
+								viewBox && viewBox.width > 0 ? viewBox.width : svgRect.width;
+							const svgHeight =
+								viewBox && viewBox.height > 0 ? viewBox.height : svgRect.height;
+							const cursorLocalX =
+								(((event as MouseEvent).clientX - svgRect.left) /
+									Math.max(svgRect.width, 1)) *
+								svgWidth;
+							const cursorLocalY =
+								(((event as MouseEvent).clientY - svgRect.top) /
+									Math.max(svgRect.height, 1)) *
+								svgHeight;
+
+							dragAnchorX = cursorLocalX - xScale(point.impact);
+							dragAnchorY = cursorLocalY - yScale(point.effort);
+						} else {
+							dragAnchorX = 0;
+							dragAnchorY = 0;
+						}
+					}
+				});
+			}
+
+			@hasRendered = true;
+		} catch (error) {
+			console.error('Failed to render PICK chart.', error);
+			@errorMessage = error instanceof Error ? error.message : 'Unknown PICK chart error.';
+			@hasRendered = false;
+		} finally {
+			if (currentToken === renderToken) {
+				@isRendering = false;
+			}
+		}
+	}
+
+	effect(() => {
+		const isMounted = @mounted;
+
+		data;
+		title;
+		xTitle;
+		yTitle;
+		width;
+		height;
+		theme;
+		impactThreshold;
+		effortThreshold;
+		interactive;
+		colorMode;
+		dragMode;
+		renderer;
+		className;
+		@selectedId;
+		@measuredWidth;
+
+		if (!isMounted) {
+			return;
+		}
+
+		if (data.length === 0) {
+			@hasRendered = false;
+			@errorMessage = '';
+			void destroyChart();
+			return;
+		}
+
+		void renderChart();
+
+		return () => {
+			void destroyChart();
+		};
+	});
+
+	<div
+		class={[
+			'flex w-full flex-col gap-2',
+			className,
+		]}
+	>
+		<div
+			{ref (node: HTMLDivElement | null) => {
+				frame = node;
+				@mounted = !!node;
+
+				if (node) {
+					@measuredWidth = node.clientWidth;
+					resizeObserver = new ResizeObserver(() => {
+						@measuredWidth = node.clientWidth;
+					});
+					resizeObserver.observe(node);
+					window.addEventListener('mousemove', handleWindowMouseMove);
+					window.addEventListener('mouseup', handleWindowMouseUp);
+				}
+
+				return () => {
+					stopDragging();
+					resizeObserver?.disconnect();
+					resizeObserver = null;
+					window.removeEventListener('mousemove', handleWindowMouseMove);
+					window.removeEventListener('mouseup', handleWindowMouseUp);
+					frame = null;
+					@mounted = false;
+					void destroyChart();
+				};
+			}}
+			class={[
+				'relative min-h-[320px] w-full overflow-hidden rounded-lg border border-zinc-200 bg-white',
+				getResolvedTheme() === 'neobrutalist' &&
+					'rounded-none border-2 border-black bg-[#fff8dc]',
+			]}
+			style={`height: ${getTotalHeight()}px;`}
+		>
+			<div
+				{ref (node: HTMLDivElement | null) => {
+					container = node;
+
+					return () => {
+						container = null;
+					};
+				}}
+				class="h-full w-full"
+			/>
+			if (@isRendering) {
+				<div
+					class={[
+						'absolute inset-0 flex items-center justify-center bg-white/80 text-sm text-zinc-500 backdrop-blur-[1px]',
+						getResolvedTheme() === 'neobrutalist' &&
+							'bg-[#fff8dc]/90 text-black font-black uppercase',
+					]}
+				>
+					<span>{'Rendering PICK chart...'}</span>
+				</div>
+			} else if (@errorMessage) {
+				<div
+					class={[
+						'absolute inset-0 flex items-center justify-center bg-red-50/95 px-4 text-sm text-red-700',
+						getResolvedTheme() === 'neobrutalist' &&
+							'bg-red-200 text-black font-black uppercase',
+					]}
+				>
+					<span>
+						{'Chart failed to render: '}
+						{@errorMessage}
+					</span>
+				</div>
+			} else if (data.length === 0) {
+				<div
+					class={[
+						'absolute inset-0 flex items-center justify-center bg-zinc-50/95 text-sm text-zinc-500',
+						getResolvedTheme() === 'neobrutalist' &&
+							'bg-white text-black font-black uppercase',
+					]}
+				>
+					<span>{'No ideas provided.'}</span>
+				</div>
+			} else if (!@hasRendered) {
+				<div
+					class={[
+						'absolute inset-0 flex items-center justify-center bg-zinc-50/60 text-sm text-zinc-400',
+						getResolvedTheme() === 'neobrutalist' &&
+							'bg-[#fff8dc]/60 text-black/70 font-black uppercase',
+					]}
+				>
+					<span>{'Preparing chart...'}</span>
+				</div>
+			}
+		</div>
+	</div>
+}

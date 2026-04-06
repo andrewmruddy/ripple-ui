@@ -1,0 +1,326 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { effect, track } from 'ripple';
+import type { Component } from 'ripple';
+
+type SplitPanelVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type SplitPanelTheme = 'default' | 'neobrutalist';
+type SplitPanelOrientation = 'horizontal' | 'vertical';
+
+interface SplitPanelProps {
+	primary?: Component;
+	secondary?: Component;
+	variant?: SplitPanelVariant;
+	theme?: SplitPanelTheme;
+	orientation?: SplitPanelOrientation;
+	primarySize?: number;
+	defaultPrimarySize?: number;
+	minPrimarySize?: number;
+	minSecondarySize?: number;
+	fullWidth?: boolean;
+	fullHeight?: boolean;
+	onPrimarySizeChange?: (size: number) => void;
+}
+
+export component SplitPanel({
+	primary,
+	secondary,
+	variant,
+	theme,
+	orientation,
+	primarySize,
+	defaultPrimarySize,
+	minPrimarySize,
+	minSecondarySize,
+	fullWidth,
+	fullHeight,
+	onPrimarySizeChange,
+}: SplitPanelProps) {
+	let frame: HTMLDivElement | null = null;
+	let handle: HTMLButtonElement | null = null;
+	let resizeObserver: ResizeObserver | null = null;
+
+	let dragging = track(false);
+	let measuredExtent = track(0);
+	let localPrimarySize = track(primarySize ?? defaultPrimarySize ?? 320);
+
+	const dividerSize = 12;
+
+	const frameThemeClasses: Record<SplitPanelTheme, Record<SplitPanelVariant, string>> = {
+		default: {
+			primary: 'rounded-2xl border border-zinc-200 bg-zinc-100/70',
+			secondary: 'rounded-2xl border border-zinc-200 bg-zinc-50',
+			ghost: 'rounded-2xl border border-zinc-300 bg-transparent',
+			danger: 'rounded-2xl border border-red-300 bg-red-50/70',
+		},
+		neobrutalist: {
+			primary: 'rounded-none border-2 border-black bg-yellow-300 shadow-[8px_8px_0px_0px_black]',
+			secondary: 'rounded-none border-2 border-black bg-white shadow-[8px_8px_0px_0px_black]',
+			ghost: 'rounded-none border-2 border-black bg-lime-200 shadow-[8px_8px_0px_0px_black]',
+			danger: 'rounded-none border-2 border-black bg-red-500 text-white shadow-[8px_8px_0px_0px_black]',
+		},
+	};
+
+	const panelThemeClasses: Record<SplitPanelTheme, Record<SplitPanelVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900',
+			secondary: 'bg-zinc-50 text-zinc-900',
+			ghost: 'bg-white/70 text-zinc-900',
+			danger: 'bg-red-50 text-zinc-900',
+		},
+		neobrutalist: {
+			primary: 'bg-[#fff8dc] text-black',
+			secondary: 'bg-white text-black',
+			ghost: 'bg-[#f2ffcf] text-black',
+			danger: 'bg-[#ffe1dc] text-black',
+		},
+	};
+
+	const handleThemeClasses: Record<SplitPanelTheme, Record<SplitPanelVariant, string>> = {
+		default: {
+			primary: 'bg-zinc-200 hover:bg-blue-200',
+			secondary: 'bg-zinc-200 hover:bg-zinc-300',
+			ghost: 'bg-zinc-200 hover:bg-lime-200',
+			danger: 'bg-red-200 hover:bg-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-black text-yellow-300',
+			secondary: 'bg-black text-white',
+			ghost: 'bg-black text-lime-200',
+			danger: 'bg-black text-white',
+		},
+	};
+
+	function getResolvedTheme(): SplitPanelTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): SplitPanelVariant {
+		return variant ?? 'primary';
+	}
+
+	function getResolvedOrientation(): SplitPanelOrientation {
+		return orientation ?? 'horizontal';
+	}
+
+	function getMinPrimarySize() {
+		return minPrimarySize ?? 180;
+	}
+
+	function getMinSecondarySize() {
+		return minSecondarySize ?? 180;
+	}
+
+	function getControlledPrimarySize() {
+		return primarySize ?? defaultPrimarySize ?? 320;
+	}
+
+	function getMaxPrimarySize() {
+		const available = @measuredExtent - dividerSize - getMinSecondarySize();
+		return Math.max(getMinPrimarySize(), available);
+	}
+
+	function clampPrimarySize(size: number) {
+		return Math.min(Math.max(size, getMinPrimarySize()), getMaxPrimarySize());
+	}
+
+	function getResolvedPrimarySize() {
+		return clampPrimarySize(@localPrimarySize);
+	}
+
+	function syncMeasuredExtent() {
+		if (!frame) {
+			return;
+		}
+
+		@measuredExtent = getResolvedOrientation() === 'vertical'
+			? frame.clientHeight
+			: frame.clientWidth;
+		@localPrimarySize = clampPrimarySize(@localPrimarySize);
+	}
+
+	function commitPrimarySize(nextSize: number) {
+		const clamped = clampPrimarySize(nextSize);
+		@localPrimarySize = clamped;
+		onPrimarySizeChange?.(clamped);
+	}
+
+	function getFrameStyle() {
+		if (getResolvedOrientation() === 'vertical') {
+			return `grid-template-rows: ${getResolvedPrimarySize()}px ${dividerSize}px minmax(${getMinSecondarySize()}px, 1fr);`;
+		}
+
+		return `grid-template-columns: ${getResolvedPrimarySize()}px ${dividerSize}px minmax(${getMinSecondarySize()}px, 1fr);`;
+	}
+
+	function updateDragSize(clientX: number, clientY: number) {
+		if (!frame) {
+			return;
+		}
+
+		const rect = frame.getBoundingClientRect();
+		const nextSize =
+			getResolvedOrientation() === 'vertical' ? clientY - rect.top : clientX - rect.left;
+
+		commitPrimarySize(nextSize);
+	}
+
+	function stopDragging(pointerId?: number) {
+		if (pointerId != null && handle?.hasPointerCapture(pointerId)) {
+			handle.releasePointerCapture(pointerId);
+		}
+
+		@dragging = false;
+	}
+
+	function handlePointerDown(event: PointerEvent) {
+		event.preventDefault();
+		handle?.setPointerCapture(event.pointerId);
+		@dragging = true;
+		updateDragSize(event.clientX, event.clientY);
+	}
+
+	function handlePointerMove(event: PointerEvent) {
+		if (!@dragging) {
+			return;
+		}
+
+		updateDragSize(event.clientX, event.clientY);
+	}
+
+	function handlePointerUp(event: PointerEvent) {
+		stopDragging(event.pointerId);
+	}
+
+	function handleHandleKeyDown(event: KeyboardEvent) {
+		const isHorizontal = getResolvedOrientation() === 'horizontal';
+		const delta =
+			event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+				? -16
+				: event.key === 'ArrowRight' || event.key === 'ArrowDown'
+					? 16
+					: 0;
+
+		if (delta === 0) {
+			return;
+		}
+
+		if (
+			isHorizontal && event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' ||
+				!isHorizontal && event.key !== 'ArrowUp' && event.key !== 'ArrowDown'
+		) {
+			return;
+		}
+
+		event.preventDefault();
+		commitPrimarySize(getResolvedPrimarySize() + delta);
+	}
+
+	effect(() => {
+		if (@dragging) {
+			return;
+		}
+
+		@localPrimarySize = getControlledPrimarySize();
+	});
+
+	effect(() => {
+		getResolvedOrientation();
+		syncMeasuredExtent();
+	});
+
+	<div
+		{ref (node: HTMLDivElement | null) => {
+			frame = node;
+
+			if (node) {
+				resizeObserver = new ResizeObserver(() => {
+					syncMeasuredExtent();
+				});
+				resizeObserver.observe(node);
+				syncMeasuredExtent();
+			}
+
+			return () => {
+				resizeObserver?.disconnect();
+				resizeObserver = null;
+				frame = null;
+			};
+		}}
+		class={[
+			'grid min-h-[320px] min-w-0 overflow-hidden',
+			getResolvedOrientation() === 'vertical' && !fullHeight && 'h-[520px]',
+			frameThemeClasses[getResolvedTheme()][getResolvedVariant()],
+			fullWidth && 'w-full',
+			fullHeight && 'h-full',
+			@dragging &&
+				(getResolvedOrientation() === 'horizontal'
+					? 'cursor-col-resize select-none'
+					: 'cursor-row-resize select-none'),
+		]}
+		style={getFrameStyle()}
+	>
+		<div
+			class={[
+				'min-h-0 min-w-0 overflow-auto p-4',
+				panelThemeClasses[getResolvedTheme()][getResolvedVariant()],
+			]}
+		>
+			if (primary) {
+				<primary />
+			} else {
+				<div class="flex h-full items-center justify-center text-sm opacity-70">
+					{'Primary panel'}
+				</div>
+			}
+		</div>
+
+		<button
+			{ref (node: HTMLButtonElement | null) => {
+				handle = node;
+
+				return () => {
+					handle = null;
+				};
+			}}
+			type="button"
+			aria-label={getResolvedOrientation() === 'horizontal'
+				? 'Resize panels horizontally'
+				: 'Resize panels vertically'}
+			class={[
+				'relative flex items-center justify-center touch-none transition-colors duration-150 focus:outline-none',
+				getResolvedOrientation() === 'horizontal'
+					? 'h-full w-full cursor-col-resize'
+					: 'h-full w-full cursor-row-resize',
+				handleThemeClasses[getResolvedTheme()][getResolvedVariant()],
+			]}
+			onPointerDown={handlePointerDown}
+			onPointerMove={handlePointerMove}
+			onPointerUp={handlePointerUp}
+			onPointerCancel={handlePointerUp}
+			onKeyDown={handleHandleKeyDown}
+		>
+			<span
+				aria-hidden="true"
+				class={[
+					'block rounded-full bg-current/70',
+					getResolvedOrientation() === 'horizontal' ? 'h-16 w-1' : 'h-1 w-16',
+				]}
+			/>
+		</button>
+
+		<div
+			class={[
+				'min-h-0 min-w-0 overflow-auto p-4',
+				panelThemeClasses[getResolvedTheme()][getResolvedVariant()],
+			]}
+		>
+			if (secondary) {
+				<secondary />
+			} else {
+				<div class="flex h-full items-center justify-center text-sm opacity-70">
+					{'Secondary panel'}
+				</div>
+			}
+		</div>
+	</div>
+}

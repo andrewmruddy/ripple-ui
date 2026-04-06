@@ -1,0 +1,163 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type ProgressVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ProgressSize = 'sm' | 'md' | 'lg';
+type ProgressTheme = 'default' | 'neobrutalist';
+
+interface ProgressProps {
+  value?: number;
+  max?: number;
+  variant?: ProgressVariant;
+  size?: ProgressSize;
+  theme?: ProgressTheme;
+  fullWidth?: boolean;
+  showLabel?: boolean;
+}
+
+type SpinnerVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type SpinnerSize = 'sm' | 'md' | 'lg';
+type SpinnerTheme = 'default' | 'neobrutalist';
+
+interface SpinnerProps {
+  variant?: SpinnerVariant;
+  size?: SpinnerSize;
+  theme?: SpinnerTheme;
+}
+
+export component Progress({
+  value,
+  max,
+  variant,
+  size,
+  theme,
+  fullWidth,
+  showLabel,
+}: ProgressProps) {
+  const resolvedMax = max ?? 100;
+  const rawValue = value ?? 0;
+  const safeValue = rawValue < 0 ? 0 : rawValue > resolvedMax ? resolvedMax : rawValue;
+  const percentage = resolvedMax <= 0 ? 0 : (safeValue / resolvedMax) * 100;
+
+  const trackSizeClasses: Record<ProgressSize, string> = {
+    sm: 'h-2',
+    md: 'h-3',
+    lg: 'h-4',
+  };
+
+  const labelSizeClasses: Record<ProgressSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-base',
+  };
+
+  const themeTrackClasses: Record<ProgressTheme, string> = {
+    default: 'rounded-full bg-zinc-200 overflow-hidden',
+    neobrutalist: 'rounded-none border-2 border-black bg-white overflow-hidden',
+  };
+
+  const themeIndicatorClasses: Record<ProgressTheme, Record<ProgressVariant, string>> = {
+    default: {
+      primary: 'bg-blue-600',
+      secondary: 'bg-zinc-500',
+      ghost: 'bg-lime-500',
+      danger: 'bg-red-600',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300',
+      secondary: 'bg-zinc-300',
+      ghost: 'bg-lime-300',
+      danger: 'bg-red-500',
+    },
+  };
+
+  const themeLabelClasses: Record<ProgressTheme, string> = {
+    default: 'font-medium text-zinc-700',
+    neobrutalist: 'font-black uppercase tracking-wide text-black',
+  };
+
+  <div
+    class={[
+      'flex flex-col gap-2',
+      fullWidth && 'w-full',
+    ]}
+  >
+    if (showLabel) {
+      <div class="flex items-center justify-between gap-2">
+        <span
+          class={[
+            labelSizeClasses[size ?? 'md'],
+            themeLabelClasses[resolveDemoTheme(theme)],
+          ]}
+        >
+          {'Progress'}
+        </span>
+
+        <span
+          class={[
+            labelSizeClasses[size ?? 'md'],
+            themeLabelClasses[resolveDemoTheme(theme)],
+          ]}
+        >
+          {Math.round(percentage)}{'%'}
+        </span>
+      </div>
+    }
+
+    <div
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax={resolvedMax.toString()}
+      aria-valuenow={safeValue.toString()}
+      class={[
+        'w-full',
+        trackSizeClasses[size ?? 'md'],
+        themeTrackClasses[resolveDemoTheme(theme)],
+      ]}
+    >
+      <div
+        class={[
+          'h-full transition-all duration-200',
+          themeIndicatorClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+        ]}
+        style={`width: ${percentage}%;`}
+      />
+    </div>
+  </div>
+}
+
+export component Spinner({
+  variant,
+  size,
+  theme,
+}: SpinnerProps) {
+  const sizeClasses: Record<SpinnerSize, string> = {
+    sm: 'size-4 border-2',
+    md: 'size-5 border-2',
+    lg: 'size-6 border-[3px]',
+  };
+
+  const themeVariantClasses: Record<SpinnerTheme, Record<SpinnerVariant, string>> = {
+    default: {
+      primary: 'text-blue-600',
+      secondary: 'text-zinc-500',
+      ghost: 'text-lime-600',
+      danger: 'text-red-600',
+    },
+    neobrutalist: {
+      primary: 'text-yellow-400',
+      secondary: 'text-zinc-700',
+      ghost: 'text-lime-500',
+      danger: 'text-red-500',
+    },
+  };
+
+  <span
+    aria-hidden="true"
+    class={[
+      'inline-block animate-spin rounded-full border-current border-t-transparent',
+      sizeClasses[size ?? 'md'],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+    ]}
+  />
+}

@@ -1,0 +1,230 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { RangeSlider } from '../components/range-slider.ripple';
+
+type RangeSliderDemoTheme = 'default' | 'neobrutalist';
+
+export component RangeSliderDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<RangeSliderDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let savingsLow = track(250);
+	let savingsHigh = track(1200);
+	let tempLow = track(68);
+	let tempHigh = track(76);
+	let budgetLow = track(40);
+	let budgetHigh = track(85);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Range Slider Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Range sliders are useful for filters, budget windows, tolerance bands, staffing targets, and any min/max selection where two linked values need to move together.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-4 rounded-2xl border border-zinc-200 p-5">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Savings Filter'}
+				</h3>
+
+				<RangeSlider
+					min={0}
+					max={2000}
+					step={50}
+					lowValue={@savingsLow}
+					highValue={@savingsHigh}
+					lowLabel="$"
+					highLabel="$"
+					showValues
+					{@theme}
+					fullWidth
+					onRangeChange={(low, high) => {
+						@savingsLow = low;
+						@savingsHigh = high;
+					}}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'Filtering improvement ideas between '}
+					{`$${@savingsLow}`}
+					{' and '}
+					{`$${@savingsHigh}`}
+					{' annualized savings.'}
+				</p>
+			</div>
+
+			<div class="flex flex-col gap-4 rounded-2xl border border-zinc-200 p-5">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Temperature Tolerance Band'}
+				</h3>
+
+				<RangeSlider
+					min={60}
+					max={90}
+					step={1}
+					lowValue={@tempLow}
+					highValue={@tempHigh}
+					variant="secondary"
+					showValues
+					{@theme}
+					fullWidth
+					onRangeChange={(low, high) => {
+						@tempLow = low;
+						@tempHigh = high;
+					}}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'Acceptable oven window: '}
+					{`${@tempLow}F to ${@tempHigh}F`}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-4 rounded-2xl border border-zinc-200 p-5">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Compact Variant Samples'}
+				</h3>
+
+				<div class="flex flex-col gap-5">
+					<RangeSlider
+						min={0}
+						max={100}
+						lowValue={15}
+						highValue={45}
+						size="sm"
+						variant="ghost"
+						{@theme}
+						fullWidth
+						onRangeChange={() => {}}
+					/>
+
+					<RangeSlider
+						min={0}
+						max={100}
+						lowValue={30}
+						highValue={70}
+						size="md"
+						variant="primary"
+						{@theme}
+						fullWidth
+						onRangeChange={() => {}}
+					/>
+
+					<RangeSlider
+						min={0}
+						max={100}
+						lowValue={55}
+						highValue={90}
+						size="lg"
+						variant="danger"
+						{@theme}
+						fullWidth
+						onRangeChange={() => {}}
+					/>
+				</div>
+			</div>
+
+			<div class="flex flex-col gap-4 rounded-2xl border border-zinc-200 p-5">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Budget Allocation Window'}
+				</h3>
+
+				<RangeSlider
+					min={0}
+					max={100}
+					step={5}
+					lowValue={@budgetLow}
+					highValue={@budgetHigh}
+					variant="danger"
+					showValues
+					{@theme}
+					fullWidth
+					onRangeChange={(low, high) => {
+						@budgetLow = low;
+						@budgetHigh = high;
+					}}
+				/>
+
+				<div class="flex flex-wrap items-center gap-2">
+					<Button
+						size="sm"
+						variant="secondary"
+						{@theme}
+						onClick={() => {
+							@budgetLow = 40;
+							@budgetHigh = 85;
+						}}
+					>
+						{'Reset'}
+					</Button>
+				</div>
+
+				<p class="text-sm opacity-75">
+					{'Target spend range: '}
+					{`${@budgetLow}% - ${@budgetHigh}%`}
+				</p>
+			</div>
+		</div>
+	</div>
+}

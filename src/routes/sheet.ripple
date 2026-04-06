@@ -1,0 +1,301 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { Card, CardHeader, CardContent } from '../components/card.ripple';
+import { Sheet, SheetHeader, SheetContent, SheetFooter } from '../components/sheet.ripple';
+
+type SheetDemoTheme = 'default' | 'neobrutalist';
+
+export component SheetDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<SheetDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let openRight = track(false);
+	let openLeft = track(false);
+	let openBottom = track(false);
+	let openDanger = track(false);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Sheet / Drawer Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Slide-over panels for navigation, filters, inspectors, and action drawers that should stay attached to an edge of the viewport.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<Card {@theme} fullWidth>
+				<CardHeader>
+					<h3
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Common Drawer Directions'}
+					</h3>
+				</CardHeader>
+
+				<CardContent>
+					<p class="text-sm opacity-80">
+						{'Use right-side drawers for detail inspectors, left-side drawers for navigation, and bottom sheets for mobile-style actions or contextual tools.'}
+					</p>
+
+					<div class="mt-2 flex flex-wrap gap-3">
+						<Button {@theme} variant="primary" onClick={() => (@openRight = true)}>
+							{'Open Right Drawer'}
+						</Button>
+
+						<Button {@theme} variant="secondary" onClick={() => (@openLeft = true)}>
+							{'Open Left Drawer'}
+						</Button>
+
+						<Button {@theme} variant="ghost" onClick={() => (@openBottom = true)}>
+							{'Open Bottom Sheet'}
+						</Button>
+					</div>
+				</CardContent>
+			</Card>
+
+			<Card variant="secondary" {@theme} fullWidth>
+				<CardHeader>
+					<h3
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Destructive Or High-Attention Variant'}
+					</h3>
+				</CardHeader>
+
+				<CardContent>
+					<p class="text-sm opacity-80">
+						{'A danger drawer works well for staged confirmation flows, escalation tools, or bulk actions that need stronger visual weight than an inline panel.'}
+					</p>
+
+					<div class="mt-2 flex flex-wrap gap-3">
+						<Button {@theme} variant="danger" onClick={() => (@openDanger = true)}>
+							{'Open Danger Drawer'}
+						</Button>
+					</div>
+				</CardContent>
+			</Card>
+		</div>
+	</div>
+
+	<Sheet
+		open={@openRight}
+		variant="primary"
+		size="md"
+		side="right"
+		{@theme}
+		onClose={() => (@openRight = false)}
+	>
+		<SheetHeader>
+			<h3
+				class={[
+					@theme === 'default' && 'text-lg font-semibold',
+					@theme === 'neobrutalist' && 'text-lg font-black uppercase',
+				]}
+			>
+				{'Operator Detail Drawer'}
+			</h3>
+			<p class="text-sm opacity-80">
+				{'Inspect machine health, ownership, and shift notes without leaving the board.'}
+			</p>
+		</SheetHeader>
+
+		<SheetContent>
+			<div class="flex flex-col gap-4 text-sm">
+				<div>
+					<p class="font-medium">{'Cell A-14'}</p>
+					<p class="opacity-80">
+						{'Running with minor stoppages in the packaging station.'}
+					</p>
+				</div>
+
+				<div class="grid grid-cols-2 gap-3">
+					<div class="rounded-lg border border-current/10 p-3">
+						<p class="text-xs uppercase opacity-70">{'Owner'}</p>
+						<p>{'M. Lopez'}</p>
+					</div>
+
+					<div class="rounded-lg border border-current/10 p-3">
+						<p class="text-xs uppercase opacity-70">{'Shift'}</p>
+						<p>{'2nd Shift'}</p>
+					</div>
+				</div>
+
+				<p>
+					{'Recommended action: inspect the label feed alignment and verify the new changeover standard is being followed.'}
+				</p>
+			</div>
+		</SheetContent>
+
+		<SheetFooter>
+			<Button {@theme} variant="ghost" onClick={() => (@openRight = false)}>{'Close'}</Button>
+
+			<Button {@theme} variant="primary" onClick={() => (@openRight = false)}>
+				{'Assign Follow-Up'}
+			</Button>
+		</SheetFooter>
+	</Sheet>
+
+	<Sheet
+		open={@openLeft}
+		variant="secondary"
+		size="sm"
+		side="left"
+		{@theme}
+		onClose={() => (@openLeft = false)}
+	>
+		<SheetHeader>
+			<h3
+				class={[
+					@theme === 'default' && 'text-lg font-semibold',
+					@theme === 'neobrutalist' && 'text-lg font-black uppercase',
+				]}
+			>
+				{'Navigation Drawer'}
+			</h3>
+			<p class="text-sm opacity-80">
+				{'Useful for compact app navigation or workflow shortcuts.'}
+			</p>
+		</SheetHeader>
+
+		<SheetContent>
+			<div class="flex flex-col gap-2 text-sm">
+				<Button {@theme} variant="ghost" fullWidth>{'Production Board'}</Button>
+				<Button {@theme} variant="ghost" fullWidth>{'Andon Alerts'}</Button>
+				<Button {@theme} variant="ghost" fullWidth>{'Kaizen Tracker'}</Button>
+				<Button {@theme} variant="ghost" fullWidth>{'Cost Actions'}</Button>
+			</div>
+		</SheetContent>
+
+		<SheetFooter>
+			<Button {@theme} variant="secondary" onClick={() => (@openLeft = false)}>
+				{'Close'}
+			</Button>
+		</SheetFooter>
+	</Sheet>
+
+	<Sheet
+		open={@openBottom}
+		variant="ghost"
+		size="md"
+		side="bottom"
+		{@theme}
+		onClose={() => (@openBottom = false)}
+	>
+		<SheetHeader>
+			<h3
+				class={[
+					@theme === 'default' && 'text-lg font-semibold',
+					@theme === 'neobrutalist' && 'text-lg font-black uppercase',
+				]}
+			>
+				{'Bottom Action Sheet'}
+			</h3>
+			<p class="text-sm opacity-80">
+				{'Good for grouped actions, filters, or mobile-friendly contextual controls.'}
+			</p>
+		</SheetHeader>
+
+		<SheetContent>
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+				<Button {@theme} variant="primary" fullWidth>{'Create Action'}</Button>
+				<Button {@theme} variant="secondary" fullWidth>{'Export View'}</Button>
+				<Button {@theme} variant="ghost" fullWidth>{'Share Summary'}</Button>
+			</div>
+		</SheetContent>
+
+		<SheetFooter>
+			<Button {@theme} variant="ghost" onClick={() => (@openBottom = false)}>
+				{'Cancel'}
+			</Button>
+
+			<Button {@theme} variant="primary" onClick={() => (@openBottom = false)}>
+				{'Done'}
+			</Button>
+		</SheetFooter>
+	</Sheet>
+
+	<Sheet
+		open={@openDanger}
+		variant="danger"
+		size="lg"
+		side="right"
+		{@theme}
+		onClose={() => (@openDanger = false)}
+	>
+		<SheetHeader>
+			<h3
+				class={[
+					@theme === 'default' && 'text-lg font-semibold',
+					@theme === 'neobrutalist' && 'text-lg font-black uppercase',
+				]}
+			>
+				{'Escalation Drawer'}
+			</h3>
+			<p class="text-sm opacity-80">
+				{'Use stronger visual treatment when the drawer contains destructive or high-risk actions.'}
+			</p>
+		</SheetHeader>
+
+		<SheetContent>
+			<div class="flex flex-col gap-4 text-sm">
+				<p>
+					{'This escalation will notify plant leadership, pause the active work order, and request immediate supervisor review.'}
+				</p>
+				<p>
+					{'Before proceeding, confirm the issue is safety-critical or has quality impact requiring immediate containment.'}
+				</p>
+			</div>
+		</SheetContent>
+
+		<SheetFooter>
+			<Button {@theme} variant="ghost" onClick={() => (@openDanger = false)}>
+				{'Cancel'}
+			</Button>
+
+			<Button {@theme} variant="danger" onClick={() => (@openDanger = false)}>
+				{'Escalate'}
+			</Button>
+		</SheetFooter>
+	</Sheet>
+}

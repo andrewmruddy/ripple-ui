@@ -1,0 +1,240 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+import { Card } from './card.ripple';
+
+type TabsVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type TabsSize = 'sm' | 'md' | 'lg';
+type TabsTheme = 'default' | 'neobrutalist';
+
+interface TabsProps {
+  children?: Component;
+  value?: string;
+  variant?: TabsVariant;
+  size?: TabsSize;
+  theme?: TabsTheme;
+  fullWidth?: boolean;
+}
+
+interface TabsListProps {
+  children?: Component;
+  variant?: TabsVariant;
+  size?: TabsSize;
+  theme?: TabsTheme;
+  fullWidth?: boolean;
+}
+
+interface TabsTriggerProps {
+  children?: Component;
+  value: string;
+  activeValue?: string;
+  variant?: TabsVariant;
+  size?: TabsSize;
+  theme?: TabsTheme;
+  fullWidth?: boolean;
+  disabled?: boolean;
+  onClick?: (value: string, event: MouseEvent) => void;
+}
+
+interface TabsContentProps {
+  children?: Component;
+  value: string;
+  activeValue?: string;
+  variant?: TabsVariant;
+  size?: TabsSize;
+  theme?: TabsTheme;
+  fullWidth?: boolean;
+}
+
+export component Tabs({
+  children,
+  value,
+  variant,
+  size,
+  theme,
+  fullWidth,
+}: TabsProps) {
+  <div
+    class={[
+      'flex flex-col gap-3',
+      fullWidth && 'w-full',
+    ]}
+    data-value={value ?? ''}
+    data-variant={variant ?? 'primary'}
+    data-size={size ?? 'md'}
+    data-theme={resolveDemoTheme(theme)}
+  >
+    if (children) {
+      <children />
+    } else {
+      <TabsList
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+        fullWidth={fullWidth}
+      >
+        <TabsTrigger
+          value="tab-1"
+          activeValue={value}
+          variant={variant ?? 'primary'}
+          size={size ?? 'md'}
+          theme={resolveDemoTheme(theme)}
+        >
+          {'Tab 1'}
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent
+        value="tab-1"
+        activeValue={value}
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+        fullWidth={fullWidth}
+      >
+        <p>{'Tab content'}</p>
+      </TabsContent>
+    }
+  </div>
+}
+
+export component TabsList({
+  children,
+  variant,
+  size,
+  theme,
+  fullWidth,
+}: TabsListProps) {
+  const sizeClasses: Record<TabsSize, string> = {
+    sm: 'p-1',
+    md: 'p-1',
+    lg: 'p-1.5',
+  };
+
+  const themeBaseClasses: Record<TabsTheme, string> = {
+    default: 'rounded-xl border',
+    neobrutalist: 'rounded-none border-2 border-black',
+  };
+
+  const themeVariantClasses: Record<TabsTheme, Record<TabsVariant, string>> = {
+    default: {
+      primary: 'bg-zinc-50 border-zinc-200',
+      secondary: 'bg-zinc-100 border-zinc-200',
+      ghost: 'bg-transparent border-zinc-300',
+      danger: 'bg-red-50 border-red-300',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300 text-black',
+      secondary: 'bg-white text-black',
+      ghost: 'bg-lime-200 text-black',
+      danger: 'bg-red-500 text-white',
+    },
+  };
+
+  <div
+    role="tablist"
+    class={[
+      'inline-flex items-center gap-2',
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      fullWidth && 'w-full',
+    ]}
+  >
+    if (children) {
+      <children />
+    }
+  </div>
+}
+
+export component TabsTrigger({
+  children,
+  value,
+  activeValue,
+  variant,
+  size,
+  theme,
+  fullWidth,
+  disabled,
+  onClick,
+}: TabsTriggerProps) {
+  const isDisabled = !!disabled;
+
+  function handleClick(event: MouseEvent) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onClick?.(value, event);
+  }
+
+  <div
+    role="presentation"
+    class={[
+      fullWidth && 'flex-1',
+    ]}
+  >
+    <Button
+      variant={activeValue === value ? (variant ?? 'primary') : 'ghost'}
+      size={size ?? 'md'}
+      theme={resolveDemoTheme(theme)}
+      disabled={isDisabled}
+      fullWidth={fullWidth}
+      onClick={handleClick}
+    >
+      if (children) {
+        <children />
+      } else {
+        {'Tab'}
+      }
+    </Button>
+  </div>
+}
+
+export component TabsContent({
+  children,
+  value,
+  activeValue,
+  variant,
+  size,
+  theme,
+  fullWidth,
+}: TabsContentProps) {
+  const openClasses =
+    'block opacity-100 translate-y-0';
+  const closedClasses =
+    'hidden opacity-0 translate-y-1';
+
+  const cardPaddingBySize: Record<TabsSize, 'sm' | 'md' | 'lg'> = {
+    sm: 'sm',
+    md: 'md',
+    lg: 'lg',
+  };
+
+  <div
+    role="tabpanel"
+    aria-hidden={activeValue === value ? 'false' : 'true'}
+    class={[
+      'transition-all duration-150',
+      activeValue === value ? openClasses : closedClasses,
+      fullWidth && 'w-full',
+    ]}
+  >
+    if (activeValue === value) {
+      <Card
+        variant={variant ?? 'primary'}
+        padding={cardPaddingBySize[size ?? 'md']}
+        theme={resolveDemoTheme(theme)}
+        fullWidth={fullWidth}
+      >
+        if (children) {
+          <children />
+        } else {
+          <p>{'Tab content'}</p>
+        }
+      </Card>
+    }
+  </div>
+}

@@ -1,0 +1,382 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { Card, CardContent, CardHeader } from '../components/card.ripple';
+import { Field, HelperText, Label } from '../components/field.ripple';
+import { Switch } from '../components/switch.ripple';
+import { PickChart } from '../components/charts/pick-chart.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type PickChartDemoTheme = 'default' | 'neobrutalist';
+type PickChartColorMode = 'quadrant' | 'category';
+
+const initialIdeas = [
+	{
+		id: '1',
+		label: 'Reduce setup time',
+		impact: 85,
+		effort: 30,
+		category: 'SMED',
+	},
+	{
+		id: '2',
+		label: 'Automate inspection',
+		impact: 90,
+		effort: 80,
+		category: 'Automation',
+	},
+	{
+		id: '3',
+		label: 'Improve labeling',
+		impact: 40,
+		effort: 20,
+		category: 'Visual Mgmt',
+	},
+	{
+		id: '4',
+		label: 'New ERP module',
+		impact: 70,
+		effort: 90,
+		category: 'Systems',
+	},
+	{
+		id: '5',
+		label: 'Point-of-use storage',
+		impact: 78,
+		effort: 24,
+		category: 'Layout',
+	},
+	{
+		id: '6',
+		label: 'Digital work instructions',
+		impact: 72,
+		effort: 62,
+		category: 'Systems',
+	},
+	{
+		id: '7',
+		label: 'Shadow board refresh',
+		impact: 52,
+		effort: 18,
+		category: '5S',
+	},
+	{
+		id: '8',
+		label: 'Tool crib relocation',
+		impact: 66,
+		effort: 74,
+		category: 'Layout',
+	},
+	{
+		id: '9',
+		label: 'Supplier kanban loop',
+		impact: 82,
+		effort: 68,
+		category: 'Material',
+	},
+	{
+		id: '10',
+		label: 'Cycle count signage',
+		impact: 34,
+		effort: 26,
+		category: 'Visual Mgmt',
+	},
+	{
+		id: '11',
+		label: 'Cell leader whiteboard',
+		impact: 58,
+		effort: 16,
+		category: 'Visual Mgmt',
+	},
+	{
+		id: '12',
+		label: 'Inline torque traceability',
+		impact: 88,
+		effort: 72,
+		category: 'Quality',
+	},
+];
+
+function parseRangeValue(event: Event, fallback: number): number {
+	const target = event.target as HTMLInputElement | null;
+	const value = Number(target?.value ?? fallback);
+	return Number.isFinite(value) ? value : fallback;
+}
+
+export component PickChartDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<PickChartDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let ideas = track(initialIdeas);
+	let impactThreshold = track(50);
+	let effortThreshold = track(50);
+	let dragMode = track(false);
+	let colorMode = track<PickChartColorMode>('quadrant');
+	let selectedPointLabel = track('');
+	let selectedIds = track<string[]>([]);
+
+	function handlePointUpdate(updatedPoint: {
+		id: string;
+		label: string;
+		impact: number;
+		effort: number;
+		category?: string;
+	}) {
+		@ideas = @ideas.map(
+			(idea) => idea.id === updatedPoint.id
+				? {
+						...idea,
+						impact: updatedPoint.impact,
+						effort: updatedPoint.effort,
+					}
+				: idea,
+		);
+	}
+
+	function updateIdeaTableRow(rowIndex: number, key: string, value: string) {
+		@ideas = @ideas.map(
+			(idea, index) => index === rowIndex
+				? {
+						...idea,
+						[key]: key === 'impact' || key === 'effort'
+							? toNonNegativeNumber(value)
+							: value,
+					}
+				: idea,
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'PICK Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Interactive idea prioritization for kaizen, cost-reduction, and engineering decision workshops.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant="secondary"
+					size="sm"
+					onClick={() => {
+						@ideas = initialIdeas;
+						@impactThreshold = 50;
+						@effortThreshold = 50;
+						@selectedIds = [];
+						@selectedPointLabel = '';
+					}}
+				>
+					{'Reset Demo'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<Card {@theme} variant="secondary" padding="lg">
+				<CardHeader>
+					<h3
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Controls'}
+					</h3>
+				</CardHeader>
+
+				<CardContent>
+					<Field {@theme} fullWidth>
+						<Label {@theme} htmlFor="impact-threshold">{'Impact Threshold'}</Label>
+
+						<div class="flex items-center gap-3">
+							<input
+								id="impact-threshold"
+								type="range"
+								min="0"
+								max="100"
+								value={String(@impactThreshold)}
+								onInput={(event: Event) => (@impactThreshold = parseRangeValue(
+									event,
+									@impactThreshold,
+								))}
+								class="w-full accent-blue-600"
+							/>
+
+							<span class="w-10 text-right text-sm font-semibold">
+								{@impactThreshold}
+							</span>
+						</div>
+
+						<HelperText {@theme}>
+							{'Ideas to the right of this line are treated as high impact.'}
+						</HelperText>
+					</Field>
+
+					<Field {@theme} fullWidth>
+						<Label {@theme} htmlFor="effort-threshold">{'Effort Threshold'}</Label>
+
+						<div class="flex items-center gap-3">
+							<input
+								id="effort-threshold"
+								type="range"
+								min="0"
+								max="100"
+								value={String(@effortThreshold)}
+								onInput={(event: Event) => (@effortThreshold = parseRangeValue(
+									event,
+									@effortThreshold,
+								))}
+								class="w-full accent-blue-600"
+							/>
+
+							<span class="w-10 text-right text-sm font-semibold">
+								{@effortThreshold}
+							</span>
+						</div>
+
+						<HelperText {@theme}>
+							{'Ideas above this line are treated as high effort.'}
+						</HelperText>
+					</Field>
+
+					<div class="grid grid-cols-1 gap-4">
+						<div class="flex items-center justify-between gap-3">
+							<div class="flex flex-col gap-1">
+								<Label {@theme}>{'Drag Mode'}</Label>
+								<HelperText {@theme}>
+									{'Drag selected points to update impact and effort live.'}
+								</HelperText>
+							</div>
+
+							<Switch
+								{@theme}
+								variant="primary"
+								checked={@dragMode}
+								onChange={(checked) => (@dragMode = checked)}
+							/>
+						</div>
+
+						<div class="flex items-center justify-between gap-3">
+							<div class="flex flex-col gap-1">
+								<Label {@theme}>{'Quadrant Colors'}</Label>
+								<HelperText {@theme}>
+									{'Toggle between automatic quadrant coloring and category coloring.'}
+								</HelperText>
+							</div>
+
+							<Switch
+								{@theme}
+								variant="ghost"
+								checked={@colorMode === 'category'}
+								onChange={(checked) => (@colorMode = checked
+									? 'category'
+									: 'quadrant')}
+							/>
+						</div>
+					</div>
+
+					<div class="rounded-lg border border-dashed border-zinc-300 p-3 text-sm">
+						<p class="font-semibold">{'Selection'}</p>
+						<p class="opacity-80">
+							{@selectedPointLabel || 'Click a point to inspect it.'}
+						</p>
+						<p class="mt-1 opacity-70">
+							{'Selected IDs: '}
+							{@selectedIds.length > 0 ? @selectedIds.join(', ') : 'none'}
+						</p>
+					</div>
+				</CardContent>
+			</Card>
+
+			<Card {@theme} variant="primary" padding="md" fullWidth>
+				<CardHeader>
+					<h3
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Interactive PICK Matrix'}
+					</h3>
+				</CardHeader>
+
+				<CardContent>
+					<PickChart
+						data={@ideas}
+						title="Kaizen Opportunity PICK Chart"
+						xTitle="Impact"
+						yTitle="Effort"
+						{@theme}
+						{@impactThreshold}
+						{@effortThreshold}
+						interactive
+						{@dragMode}
+						{@colorMode}
+						height={560}
+						onPointClick={(point) => (@selectedPointLabel =
+							`${point.label} · Impact ${point.impact} · Effort ${point.effort}`)}
+						onPointUpdate={handlePointUpdate}
+						onSelectionChange={(selectedPoints) => (@selectedIds = selectedPoints.map(
+							(point) => point.id,
+						))}
+					/>
+
+					<div class="mt-6">
+						<ChartDataEditor
+							{@theme}
+							rows={@ideas}
+							columns={[
+								{ key: 'label', label: 'Idea' },
+								{ key: 'impact', label: 'Impact', type: 'number', min: '0' },
+								{ key: 'effort', label: 'Effort', type: 'number', min: '0' },
+								{ key: 'category', label: 'Category' },
+							]}
+							onChange={updateIdeaTableRow}
+						/>
+					</div>
+				</CardContent>
+			</Card>
+		</div>
+
+		<Card {@theme} variant="secondary" padding="lg" fullWidth>
+			<CardHeader>
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Live Dataset JSON'}
+				</h3>
+			</CardHeader>
+
+			<CardContent>
+				<pre
+					class={[
+						'max-h-[420px] overflow-auto rounded-lg border border-zinc-200 bg-zinc-950 p-4 text-xs text-zinc-100',
+						@theme === 'neobrutalist' &&
+							'rounded-none border-2 border-black bg-white text-black',
+					]}
+				>
+					{JSON.stringify(@ideas, null, 2)}
+				</pre>
+			</CardContent>
+		</Card>
+	</div>
+}

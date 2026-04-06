@@ -1,0 +1,523 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { effect, track } from 'ripple';
+
+type DateRangePickerVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type DateRangePickerSize = 'sm' | 'md' | 'lg';
+type DateRangePickerTheme = 'default' | 'neobrutalist';
+
+interface DateRangePickerProps {
+	startValue?: string;
+	endValue?: string;
+	variant?: DateRangePickerVariant;
+	size?: DateRangePickerSize;
+	theme?: DateRangePickerTheme;
+	disabled?: boolean;
+	fullWidth?: boolean;
+	startName?: string;
+	endName?: string;
+	id?: string;
+	min?: string;
+	max?: string;
+	required?: boolean;
+	readonly?: boolean;
+	onRangeChange?: (startValue: string, endValue: string) => void;
+	onFocus?: (event: FocusEvent) => void;
+	onBlur?: (event: FocusEvent) => void;
+}
+
+interface CalendarCell {
+	iso: string;
+	label: string;
+	inCurrentMonth: boolean;
+}
+
+const MONTH_NAMES = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December',
+];
+
+const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+function parseIsoDate(value?: string): Date | null {
+	if (!value) {
+		return null;
+	}
+
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+	if (!match) {
+		return null;
+	}
+
+	return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function toIsoDate(date: Date): string {
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
+}
+
+function formatDisplayDate(value?: string): string {
+	const parsed = parseIsoDate(value);
+	if (!parsed) {
+		return '';
+	}
+
+	return `${String(parsed.getMonth() + 1).padStart(2, '0')}/${String(parsed.getDate()).padStart(
+		2,
+		'0',
+	)}/${parsed.getFullYear()}`;
+}
+
+function startOfMonth(date: Date): Date {
+	return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function addMonths(date: Date, delta: number): Date {
+	return new Date(date.getFullYear(), date.getMonth() + delta, 1);
+}
+
+function buildCalendarCells(viewDate: Date): CalendarCell[] {
+	const monthStart = startOfMonth(viewDate);
+	const startOffset = monthStart.getDay();
+	const gridStart = new Date(monthStart.getFullYear(), monthStart.getMonth(), 1 - startOffset);
+	const cells: CalendarCell[] = [];
+
+	for (let index = 0; index < 42; index++) {
+		const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() +
+			index);
+
+		cells.push(
+			{
+				iso: toIsoDate(date),
+				label: String(date.getDate()),
+				inCurrentMonth: date.getMonth() === viewDate.getMonth(),
+			},
+		);
+	}
+
+	return cells;
+}
+
+function isWithinBounds(dateIso: string, min?: string, max?: string): boolean {
+	if (min && dateIso < min) {
+		return false;
+	}
+
+	if (max && dateIso > max) {
+		return false;
+	}
+
+	return true;
+}
+
+function isInRange(dateIso: string, startValue?: string, endValue?: string): boolean {
+	if (!startValue || !endValue) {
+		return false;
+	}
+
+	return dateIso >= startValue && dateIso <= endValue;
+}
+
+export component DateRangePicker({
+	startValue,
+	endValue,
+	variant,
+	size,
+	theme,
+	disabled,
+	fullWidth,
+	startName,
+	endName,
+	id,
+	min,
+	max,
+	required,
+	readonly,
+	onRangeChange,
+	onFocus,
+	onBlur,
+}: DateRangePickerProps) {
+	const isDisabled = !!disabled;
+	const isReadonly = !!readonly;
+
+	let root: HTMLDivElement | null = null;
+	let open = track(false);
+	let hoverValue = track('');
+	let viewDate = track(startOfMonth(parseIsoDate(startValue) ?? parseIsoDate(min) ?? new Date()));
+
+	function getResolvedTheme(): DateRangePickerTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): DateRangePickerVariant {
+		return variant ?? 'primary';
+	}
+
+	function getDisplayValue() {
+		const startDisplay = formatDisplayDate(startValue);
+		const endDisplay = formatDisplayDate(endValue);
+
+		if (startDisplay && endDisplay) {
+			return `${startDisplay} - ${endDisplay}`;
+		}
+
+		if (startDisplay) {
+			return `${startDisplay} - End date`;
+		}
+
+		return '';
+	}
+
+	function getCalendarCells() {
+		return buildCalendarCells(@viewDate);
+	}
+
+	function getTodayIso() {
+		return toIsoDate(new Date());
+	}
+
+	function isSelectingEnd() {
+		return !!startValue && !endValue;
+	}
+
+	function getPreviewEndValue() {
+		return isSelectingEnd() && @hoverValue && @hoverValue >= startValue!
+			? @hoverValue
+			: endValue;
+	}
+
+	const baseClasses = 'inline-flex items-center justify-between gap-3 text-left select-none';
+
+	const sizeClasses: Record<DateRangePickerSize, string> = {
+		sm: 'h-9 px-3 text-sm',
+		md: 'h-10 px-4 text-sm',
+		lg: 'h-12 px-5 text-base',
+	};
+
+	const themeBaseClasses: Record<DateRangePickerTheme, string> = {
+		default: 'rounded-lg font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2',
+		neobrutalist: 'rounded-none border-2 border-black font-black tracking-wide transition-all duration-75 shadow-[4px_4px_0px_0px_black] focus:outline-none',
+	};
+
+	const themeVariantClasses: Record<DateRangePickerTheme, Record<DateRangePickerVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border border-zinc-300 focus:ring-blue-500 focus:border-blue-500',
+			secondary: 'bg-zinc-100 text-zinc-900 border border-zinc-200 focus:ring-zinc-400 focus:border-zinc-400',
+			ghost: 'bg-transparent text-zinc-900 border border-zinc-300 focus:ring-zinc-400 focus:border-zinc-500',
+			danger: 'bg-white text-zinc-900 border border-red-500 focus:ring-red-500 focus:border-red-500',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+			secondary: 'bg-white text-black hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+			ghost: 'bg-transparent text-black hover:bg-lime-200 focus:bg-lime-200 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+			danger: 'bg-red-500 text-white hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+		},
+	};
+
+	const disabledClassesByTheme: Record<DateRangePickerTheme, string> = {
+		default: 'cursor-not-allowed opacity-60',
+		neobrutalist: 'cursor-not-allowed opacity-60 shadow-none translate-x-0 translate-y-0',
+	};
+
+	const readonlyClassesByTheme: Record<DateRangePickerTheme, string> = {
+		default: 'bg-zinc-50 text-zinc-700',
+		neobrutalist: 'bg-white',
+	};
+
+	const calendarThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'rounded-xl border border-zinc-200 bg-white text-zinc-900 shadow-xl',
+		neobrutalist: 'rounded-none border-2 border-black bg-yellow-200 text-black shadow-[8px_8px_0px_0px_black]',
+	};
+
+	const navButtonThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'rounded-md border border-zinc-200 bg-white hover:bg-zinc-100',
+		neobrutalist: 'rounded-none border-2 border-black bg-white hover:bg-lime-200 shadow-[3px_3px_0px_0px_black]',
+	};
+
+	const dayThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'rounded-md hover:bg-zinc-100',
+		neobrutalist: 'rounded-none border-2 border-transparent hover:border-black hover:bg-white',
+	};
+
+	const selectedDayThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'bg-blue-600 text-white hover:bg-blue-600',
+		neobrutalist: 'border-black bg-red-500 text-white shadow-[3px_3px_0px_0px_black]',
+	};
+
+	const rangedDayThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'bg-blue-100 text-blue-900',
+		neobrutalist: 'bg-white text-black',
+	};
+
+	const mutedDayThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'text-zinc-400',
+		neobrutalist: 'text-black/40',
+	};
+
+	const todayDayThemeClasses: Record<DateRangePickerTheme, string> = {
+		default: 'border border-blue-200',
+		neobrutalist: 'border-2 border-black',
+	};
+
+	effect(() => {
+		startValue;
+		min;
+
+		@viewDate = startOfMonth(parseIsoDate(startValue) ?? parseIsoDate(min) ?? new Date());
+	});
+
+	effect(() => {
+		if (!@open) {
+			return;
+		}
+
+		function handleDocumentMouseDown(event: MouseEvent) {
+			if (!root) {
+				return;
+			}
+
+			const target = event.target;
+			if (target instanceof Node && root.contains(target)) {
+				return;
+			}
+
+			@open = false;
+			@hoverValue = '';
+		}
+
+		document.addEventListener('mousedown', handleDocumentMouseDown);
+
+		return () => {
+			document.removeEventListener('mousedown', handleDocumentMouseDown);
+		};
+	});
+
+	function handleToggle() {
+		if (isDisabled || isReadonly) {
+			return;
+		}
+
+		@open = !@open;
+	}
+
+	function handleFocus(event: FocusEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onFocus?.(event);
+	}
+
+	function handleBlur(event: FocusEvent) {
+		onBlur?.(event);
+	}
+
+	function setRange(nextStart: string, nextEnd: string) {
+		onRangeChange?.(nextStart, nextEnd);
+	}
+
+	function handleDateClick(event: MouseEvent) {
+		const target = event.currentTarget;
+		if (!(target instanceof HTMLButtonElement)) {
+			return;
+		}
+
+		const nextValue = target.dataset.date;
+		if (!nextValue || !isWithinBounds(nextValue, min, max)) {
+			return;
+		}
+
+		if (!startValue || startValue && endValue) {
+			setRange(nextValue, '');
+			@hoverValue = '';
+			return;
+		}
+
+		if (nextValue < startValue) {
+			setRange(nextValue, '');
+			@hoverValue = '';
+			return;
+		}
+
+		setRange(startValue, nextValue);
+		@hoverValue = '';
+		@open = false;
+	}
+
+	function clearRange() {
+		setRange('', '');
+		@hoverValue = '';
+	}
+
+	function goToPreviousMonth() {
+		@viewDate = addMonths(@viewDate, -1);
+	}
+
+	function goToNextMonth() {
+		@viewDate = addMonths(@viewDate, 1);
+	}
+
+	<div
+		ref={(node: HTMLDivElement | null) => {
+			root = node;
+		}}
+		class={[
+			'relative inline-flex flex-col',
+			fullWidth && 'w-full',
+		]}
+	>
+		<input name={startName} type="hidden" value={startValue ?? ''} {required} />
+		<input name={endName} type="hidden" value={endValue ?? ''} {required} />
+
+		<button
+			{id}
+			type="button"
+			disabled={isDisabled}
+			aria-haspopup="dialog"
+			aria-expanded={@open ? 'true' : 'false'}
+			class={[
+				baseClasses,
+				sizeClasses[size ?? 'md'],
+				themeBaseClasses[getResolvedTheme()],
+				themeVariantClasses[getResolvedTheme()][getResolvedVariant()],
+				fullWidth && 'w-full',
+				isReadonly && readonlyClassesByTheme[getResolvedTheme()],
+				isDisabled && disabledClassesByTheme[getResolvedTheme()],
+			]}
+			onClick={handleToggle}
+			onFocus={handleFocus}
+			onBlur={handleBlur}
+		>
+			<span class={[getDisplayValue() === '' && 'opacity-60']}>
+				{getDisplayValue() || 'mm/dd/yyyy - mm/dd/yyyy'}
+			</span>
+
+			<span aria-hidden="true">{'▣'}</span>
+		</button>
+
+		<div
+			class={[
+				'absolute left-0 top-full z-50 mt-2 w-full min-w-[20rem] transition-all duration-150',
+				@open
+					? 'pointer-events-auto translate-y-0 opacity-100 scale-100'
+					: 'pointer-events-none -translate-y-1 opacity-0 scale-95',
+			]}
+		>
+			<div class={['flex flex-col gap-3 p-3', calendarThemeClasses[getResolvedTheme()]]}>
+				<div class="flex items-center justify-between gap-3">
+					<div class="flex flex-col">
+						<span
+							class={[
+								'text-sm',
+								getResolvedTheme() === 'default' && 'font-semibold',
+								getResolvedTheme() === 'neobrutalist' && 'font-black uppercase',
+							]}
+						>
+							{`${MONTH_NAMES[@viewDate.getMonth()]} ${@viewDate.getFullYear()}`}
+						</span>
+						<span class="text-xs opacity-70">
+							{isSelectingEnd() ? 'Pick an end date' : 'Pick a start date'}
+						</span>
+					</div>
+
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							class={[
+								'inline-flex h-8 w-8 items-center justify-center text-sm',
+								navButtonThemeClasses[getResolvedTheme()],
+							]}
+							onClick={goToPreviousMonth}
+						>
+							{'←'}
+						</button>
+						<button
+							type="button"
+							class={[
+								'inline-flex h-8 w-8 items-center justify-center text-sm',
+								navButtonThemeClasses[getResolvedTheme()],
+							]}
+							onClick={goToNextMonth}
+						>
+							{'→'}
+						</button>
+					</div>
+				</div>
+
+				<div class="grid grid-cols-7 gap-1 text-center text-xs opacity-70">
+					for (const weekday of WEEKDAY_LABELS) {
+						<span class="py-1">{weekday}</span>
+					}
+				</div>
+
+				<div class="grid grid-cols-7 gap-1">
+					for (const cell of getCalendarCells()) {
+						const isSelectedBoundary = cell.iso === startValue || cell.iso === endValue;
+						const isPreviewRange = isInRange(
+							cell.iso,
+							startValue,
+							getPreviewEndValue(),
+						);
+						const isDisabledCell = !isWithinBounds(cell.iso, min, max);
+						const isToday = cell.iso === getTodayIso();
+
+						<button
+							type="button"
+							data-date={cell.iso}
+							disabled={isDisabledCell}
+							class={[
+								'inline-flex h-9 items-center justify-center text-sm transition-colors duration-100',
+								dayThemeClasses[getResolvedTheme()],
+								isPreviewRange && rangedDayThemeClasses[getResolvedTheme()],
+								isSelectedBoundary && selectedDayThemeClasses[getResolvedTheme()],
+								!cell.inCurrentMonth && mutedDayThemeClasses[getResolvedTheme()],
+								isToday && !isSelectedBoundary &&
+									todayDayThemeClasses[getResolvedTheme()],
+								isDisabledCell && 'cursor-not-allowed opacity-30',
+							]}
+							onMouseEnter={() => {
+								if (isSelectingEnd() && !isDisabledCell) {
+									@hoverValue = cell.iso;
+								}
+							}}
+							onClick={handleDateClick}
+						>
+							{cell.label}
+						</button>
+					}
+				</div>
+
+				<div class="flex items-center justify-between gap-2 pt-1">
+					<button
+						type="button"
+						class="text-sm underline underline-offset-2 opacity-70"
+						onClick={clearRange}
+					>
+						{'Clear'}
+					</button>
+
+					<div class="text-xs opacity-70">
+						{formatDisplayDate(startValue) || 'Start'}
+						{' -> '}
+						{formatDisplayDate(endValue) || formatDisplayDate(getPreviewEndValue()) ||
+							'End'}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+}

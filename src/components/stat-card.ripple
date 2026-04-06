@@ -1,0 +1,198 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Badge } from './badge.ripple';
+
+type StatCardVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type StatCardTheme = 'default' | 'neobrutalist';
+type StatCardTrend = 'up' | 'down' | 'neutral';
+
+interface StatCardProps {
+	label: string;
+	value: string;
+	change?: string;
+	changeLabel?: string;
+	trend?: StatCardTrend;
+	description?: string;
+	meta?: string;
+	icon?: string;
+	variant?: StatCardVariant;
+	theme?: StatCardTheme;
+	fullWidth?: boolean;
+}
+
+interface StatCardGridProps {
+	children?: Component;
+	columns?: 2 | 3 | 4;
+	fullWidth?: boolean;
+}
+
+export component StatCard({
+	label,
+	value,
+	change,
+	changeLabel,
+	trend,
+	description,
+	meta,
+	icon,
+	variant,
+	theme,
+	fullWidth,
+}: StatCardProps) {
+	const themeBaseClasses: Record<StatCardTheme, string> = {
+		default: 'rounded-2xl border shadow-sm',
+		neobrutalist: 'rounded-none border-2 border-black shadow-[6px_6px_0px_0px_black]',
+	};
+
+	const themeVariantClasses: Record<StatCardTheme, Record<StatCardVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border-zinc-200',
+			secondary: 'bg-zinc-50 text-zinc-900 border-zinc-200',
+			ghost: 'bg-transparent text-zinc-900 border-zinc-300',
+			danger: 'bg-red-50 text-zinc-900 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black',
+			secondary: 'bg-white text-black',
+			ghost: 'bg-lime-200 text-black',
+			danger: 'bg-red-500 text-white',
+		},
+	};
+
+	const iconThemeClasses: Record<StatCardTheme, Record<StatCardVariant, string>> = {
+		default: {
+			primary: 'bg-blue-50 text-blue-700',
+			secondary: 'bg-zinc-100 text-zinc-700',
+			ghost: 'bg-zinc-100 text-zinc-700',
+			danger: 'bg-red-100 text-red-700',
+		},
+		neobrutalist: {
+			primary: 'bg-white text-black border-2 border-black',
+			secondary: 'bg-yellow-300 text-black border-2 border-black',
+			ghost: 'bg-white text-black border-2 border-black',
+			danger: 'bg-white text-red-600 border-2 border-black',
+		},
+	};
+
+	const trendBadgeVariantByTrend: Record<StatCardTrend, StatCardVariant> = {
+		up: 'primary',
+		down: 'danger',
+		neutral: 'secondary',
+	};
+
+	const trendPrefixByTrend: Record<StatCardTrend, string> = {
+		up: '↑',
+		down: '↓',
+		neutral: '→',
+	};
+
+	function getResolvedTheme(): StatCardTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): StatCardVariant {
+		return variant ?? 'primary';
+	}
+
+	function getResolvedTrend(): StatCardTrend {
+		return trend ?? 'neutral';
+	}
+
+	<div
+		class={[
+			'flex min-h-[11rem] flex-col gap-4 p-5',
+			themeBaseClasses[getResolvedTheme()],
+			themeVariantClasses[getResolvedTheme()][getResolvedVariant()],
+			fullWidth && 'w-full',
+		]}
+	>
+		<div class="flex items-start justify-between gap-3">
+			<div class="flex min-w-0 flex-col gap-1">
+				<p
+					class={[
+						'text-xs opacity-70',
+						getResolvedTheme() === 'default' &&
+							'font-medium uppercase tracking-[0.16em]',
+						getResolvedTheme() === 'neobrutalist' &&
+							'font-black uppercase tracking-wide',
+					]}
+				>
+					{label}
+				</p>
+
+				if (meta) {
+					<p class="text-xs opacity-60">{meta}</p>
+				}
+			</div>
+
+			if (icon) {
+				<span
+					aria-hidden="true"
+					class={[
+						'inline-flex h-10 w-10 shrink-0 items-center justify-center text-lg font-bold',
+						getResolvedTheme() === 'default' && 'rounded-xl',
+						getResolvedTheme() === 'neobrutalist' && 'rounded-none',
+						iconThemeClasses[getResolvedTheme()][getResolvedVariant()],
+					]}
+				>
+					{icon}
+				</span>
+			}
+		</div>
+
+		<div class="flex flex-col gap-2">
+			<p
+				class={[
+					'leading-none',
+					getResolvedTheme() === 'default' && 'text-4xl font-semibold',
+					getResolvedTheme() === 'neobrutalist' && 'text-4xl font-black',
+				]}
+			>
+				{value}
+			</p>
+
+			if (change || changeLabel) {
+				<div class="flex flex-wrap items-center gap-2">
+					if (change) {
+						<Badge
+							theme={getResolvedTheme()}
+							variant={trendBadgeVariantByTrend[getResolvedTrend()]}
+							size="sm"
+							rounded
+						>
+							{`${trendPrefixByTrend[getResolvedTrend()]} ${change}`}
+						</Badge>
+					}
+
+					if (changeLabel) {
+						<span class="text-sm opacity-75">{changeLabel}</span>
+					}
+				</div>
+			}
+		</div>
+
+		if (description) {
+			<p class="mt-auto text-sm opacity-80">{description}</p>
+		}
+	</div>
+}
+
+export component StatCardGrid({ children, columns, fullWidth }: StatCardGridProps) {
+	const gridClasses: Record<2 | 3 | 4, string> = {
+		2: 'grid-cols-1 md:grid-cols-2',
+		3: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
+		4: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4',
+	};
+
+	<div
+		class={[
+			'grid gap-4',
+			gridClasses[columns ?? 4],
+			fullWidth && 'w-full',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}

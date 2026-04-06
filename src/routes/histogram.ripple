@@ -1,0 +1,342 @@
+// demo/histogram-chart-demo.ripple
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { HistogramChart } from '../components/charts/histogram.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type HistogramChartDemoTheme = 'default' | 'neobrutalist';
+
+const cycleTimeData = [
+	{ seconds: 118 },
+	{ seconds: 114 },
+	{ seconds: 121 },
+	{ seconds: 111 },
+	{ seconds: 109 },
+	{ seconds: 116 },
+	{ seconds: 107 },
+	{ seconds: 112 },
+	{ seconds: 105 },
+	{ seconds: 108 },
+	{ seconds: 104 },
+	{ seconds: 110 },
+	{ seconds: 113 },
+	{ seconds: 117 },
+	{ seconds: 106 },
+	{ seconds: 115 },
+	{ seconds: 119 },
+	{ seconds: 103 },
+	{ seconds: 120 },
+	{ seconds: 108 },
+];
+
+const stepSpreadData = [
+	{ seconds: 12 },
+	{ seconds: 13 },
+	{ seconds: 14 },
+	{ seconds: 15 },
+	{ seconds: 15 },
+	{ seconds: 16 },
+	{ seconds: 16 },
+	{ seconds: 17 },
+	{ seconds: 18 },
+	{ seconds: 19 },
+	{ seconds: 20 },
+	{ seconds: 21 },
+	{ seconds: 14 },
+	{ seconds: 15 },
+	{ seconds: 17 },
+	{ seconds: 18 },
+	{ seconds: 16 },
+	{ seconds: 14 },
+	{ seconds: 19 },
+	{ seconds: 22 },
+];
+
+const waitingTimeData = [
+	{ seconds: 0 },
+	{ seconds: 2 },
+	{ seconds: 4 },
+	{ seconds: 0 },
+	{ seconds: 6 },
+	{ seconds: 8 },
+	{ seconds: 3 },
+	{ seconds: 5 },
+	{ seconds: 7 },
+	{ seconds: 1 },
+	{ seconds: 0 },
+	{ seconds: 4 },
+	{ seconds: 6 },
+	{ seconds: 9 },
+	{ seconds: 2 },
+	{ seconds: 3 },
+	{ seconds: 5 },
+	{ seconds: 1 },
+	{ seconds: 7 },
+	{ seconds: 10 },
+];
+
+const variationData = [
+	{ value: 38 },
+	{ value: 41 },
+	{ value: 39 },
+	{ value: 42 },
+	{ value: 36 },
+	{ value: 44 },
+	{ value: 40 },
+	{ value: 43 },
+	{ value: 37 },
+	{ value: 45 },
+	{ value: 39 },
+	{ value: 41 },
+	{ value: 38 },
+	{ value: 46 },
+	{ value: 40 },
+	{ value: 42 },
+	{ value: 37 },
+	{ value: 43 },
+	{ value: 39 },
+	{ value: 44 },
+];
+
+export component HistogramChartDemo({ theme: sharedTheme }: { theme?: HistogramChartDemoTheme }) {
+	let theme = track<HistogramChartDemoTheme>(sharedTheme ?? 'default');
+	let maxBins = track(8);
+	let showNormalCurve = track(true);
+	let showSigmaLevels = track(true);
+	let showControlLimits = track(true);
+	let editableCycleRows = track(
+		cycleTimeData.map(
+			(row) => ({
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function updateEditableCycleRows(rowIndex: number, key: string, value: string) {
+		@editableCycleRows = @editableCycleRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableCycleData() {
+		return @editableCycleRows.map(
+			(row) => ({
+				seconds: toNonNegativeNumber(row.seconds),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Histogram Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Wrapper component built on top of VegaLiteChart.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-2">
+			<span
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-medium',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Bins'}
+			</span>
+
+			<Button
+				{@theme}
+				variant={@maxBins === 6 ? 'primary' : 'ghost'}
+				size="sm"
+				onClick={() => (@maxBins = 6)}
+			>
+				{'6'}
+			</Button>
+
+			<Button
+				{@theme}
+				variant={@maxBins === 8 ? 'primary' : 'ghost'}
+				size="sm"
+				onClick={() => (@maxBins = 8)}
+			>
+				{'8'}
+			</Button>
+
+			<Button
+				{@theme}
+				variant={@maxBins === 12 ? 'primary' : 'ghost'}
+				size="sm"
+				onClick={() => (@maxBins = 12)}
+			>
+				{'12'}
+			</Button>
+
+			<Button
+				{@theme}
+				variant={@showNormalCurve ? 'secondary' : 'ghost'}
+				size="sm"
+				onClick={() => (@showNormalCurve = !@showNormalCurve)}
+			>
+				{@showNormalCurve ? 'Hide Normal Curve' : 'Show Normal Curve'}
+			</Button>
+
+			<Button
+				{@theme}
+				variant={@showSigmaLevels ? 'secondary' : 'ghost'}
+				size="sm"
+				onClick={() => (@showSigmaLevels = !@showSigmaLevels)}
+			>
+				{@showSigmaLevels ? 'Hide Sigma Levels' : 'Show Sigma Levels'}
+			</Button>
+
+			<Button
+				{@theme}
+				variant={@showControlLimits ? 'secondary' : 'ghost'}
+				size="sm"
+				onClick={() => (@showControlLimits = !@showControlLimits)}
+			>
+				{@showControlLimits ? 'Hide Control Limits' : 'Show Control Limits'}
+			</Button>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Cycle Time Distribution'}
+				</h3>
+
+				<HistogramChart
+					data={getEditableCycleData()}
+					field="seconds"
+					{@showNormalCurve}
+					title="Cycle Time Distribution"
+					xTitle="Cycle Time (seconds)"
+					yTitle="Count"
+					{@maxBins}
+					{@theme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableCycleRows}
+					columns={[
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableCycleRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Step Time Spread'}
+				</h3>
+
+				<HistogramChart
+					data={stepSpreadData}
+					field="seconds"
+					title="Step Time Spread"
+					xTitle="Step Time (seconds)"
+					yTitle="Frequency"
+					referenceLine={{
+						value: 17,
+						label: 'Target',
+					}}
+					{@maxBins}
+					{@theme}
+					height={320}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'This example includes a vertical reference line at the target step time.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Waiting Time Distribution'}
+				</h3>
+
+				<HistogramChart
+					data={waitingTimeData}
+					field="seconds"
+					title="Waiting Time Distribution"
+					xTitle="Waiting Time (seconds)"
+					yTitle="Count"
+					{@maxBins}
+					{@theme}
+					height={320}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Variation Analysis Example'}
+				</h3>
+
+				<HistogramChart
+					data={variationData}
+					field="value"
+					title="Observed Variation"
+					xTitle="Observed Value"
+					yTitle="Count"
+					sigmaOverlay={{
+						levels: @showSigmaLevels ? [1, 2, 3] : [],
+						showMean: true,
+						controlLimitLevel: @showControlLimits ? 3 : undefined,
+					}}
+					{@maxBins}
+					{@theme}
+					height={320}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'Best practice is to show the mean as a solid center line, intermediate sigma bands as lighter dashed guides, and the control limits as stronger UCL/LCL indicators at +/-3 sigma.'}
+				</p>
+			</div>
+		</div>
+	</div>
+}

@@ -1,0 +1,51 @@
+import { track } from 'ripple';
+import { RadioGroup, RadioItem } from '../components/radio-group.ripple';
+
+type RadioGroupDemoTheme = 'default' | 'neobrutalist';
+
+export component RadioGroupDemo({ theme }: { theme?: RadioGroupDemoTheme }) {
+  let value = track('medium');
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-4 p-6">
+    <RadioGroup value={@value} variant="primary" theme={resolvedTheme}>
+      <RadioItem value="small" selectedValue={@value} theme={resolvedTheme} onSelect={(next) => @value = next}>
+        {'Small'}
+      </RadioItem>
+
+      <RadioItem value="medium" selectedValue={@value} variant="secondary" theme={resolvedTheme} onSelect={(next) => @value = next}>
+        {'Medium'}
+      </RadioItem>
+
+      <RadioItem value="large" selectedValue={@value} variant="danger" theme={resolvedTheme} onSelect={(next) => @value = next}>
+        {'Large'}
+      </RadioItem>
+
+      <RadioItem value="disabled" selectedValue={@value} theme={resolvedTheme} disabled>
+        {'Disabled'}
+      </RadioItem>
+    </RadioGroup>
+
+    <p>{'Selected: '}{@value}</p>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <RadioGroup value={@value} variant="primary" theme={resolvedTheme}>
+      <RadioItem value="small" selectedValue={@value} theme={resolvedTheme} onSelect={(next) => @value = next}>
+        {'Small'}
+      </RadioItem>
+
+      <RadioItem value="medium" selectedValue={@value} variant="secondary" theme={resolvedTheme} onSelect={(next) => @value = next}>
+        {'Medium'}
+      </RadioItem>
+
+      <RadioItem value="large" selectedValue={@value} variant="danger" theme={resolvedTheme} onSelect={(next) => @value = next}>
+        {'Large'}
+      </RadioItem>
+
+      <RadioItem value="disabled" selectedValue={@value} theme={resolvedTheme} disabled>
+        {'Disabled'}
+      </RadioItem>
+    </RadioGroup>
+  </div>
+}

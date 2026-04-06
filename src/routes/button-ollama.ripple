@@ -1,0 +1,114 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+
+type ButtonOllamaDemoTheme = 'default' | 'neobrutalist';
+
+export component ButtonDemo({ theme }: { theme?: ButtonOllamaDemoTheme }) {
+  let clickCount = track(0);
+  let isLoading = track(false);
+  const resolvedTheme = theme ?? 'default';
+
+  const handleIncrement = () => {
+    @clickCount++;
+  }
+
+  const handleAsyncClick = () => {
+    @isLoading = true;
+    setTimeout(() => {
+      @isLoading = false;
+      @clickCount++;
+    }, 2000);
+  }
+
+  <div class="container">
+    <header>
+      <h1>{"Button Component Demo"}</h1>
+      <p>{"Total Clicks: "}{@clickCount}</p>
+    </header>
+
+    <section class="demo-section">
+      <h2>{"Variants (Default Theme)"}</h2>
+      <div class="row">
+        <Button variant="primary" onClick={handleIncrement}>{"Primary"}</Button>
+        <Button variant="secondary" onClick={handleIncrement}>{"Secondary"}</Button>
+        <Button variant="ghost" onClick={handleIncrement}>{"Ghost"}</Button>
+        <Button variant="danger" onClick={handleIncrement}>{"Danger"}</Button>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>{"Variants (Neobrutalist Theme)"}</h2>
+      <div class="row">
+        <Button variant="primary" theme={resolvedTheme} onClick={handleIncrement}>{"Primary"}</Button>
+        <Button variant="secondary" theme={resolvedTheme} onClick={handleIncrement}>{"Secondary"}</Button>
+        <Button variant="ghost" theme={resolvedTheme} onClick={handleIncrement}>{"Ghost"}</Button>
+        <Button variant="danger" theme={resolvedTheme} onClick={handleIncrement}>{"Danger"}</Button>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>{"Sizes"}</h2>
+      <div class="row">
+        <Button variant="primary" size="sm" onClick={handleIncrement}>{"Small"}</Button>
+        <Button variant="primary" size="md" onClick={handleIncrement}>{"Medium"}</Button>
+        <Button variant="primary" size="lg" onClick={handleIncrement}>{"Large"}</Button>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>{"States"}</h2>
+      <div class="row">
+        <Button variant="primary" disabled={true}>{"Disabled"}</Button>
+        <Button variant="primary" loading={true}>{"Disabled (Loading)"}</Button>
+        <Button variant="primary" fullWidth={true}>{"Full Width"}</Button>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>{"Interactive Loading"}</h2>
+      <div class="row">
+        <Button variant="primary" loading={isLoading} onClick={handleAsyncClick}>
+          // {isLoading ? {"Processing..."} : {"Click to Load"}}
+        </Button>
+      </div>
+    </section>
+
+    <style>
+      .container {
+        padding: 24px;
+        max-width: 800px;
+        margin: 0 auto;
+        font-family: sans-serif;
+        color: #172b4d;
+      }
+
+      header {
+        border-bottom: 1px solid #e3e4e8;
+        padding-bottom: 16px;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0 0 8px 0;
+        font-size: 24px;
+      }
+
+      .demo-section {
+        margin-bottom: 32px;
+      }
+
+      h2 {
+        font-size: 18px;
+        margin: 0 0 12px 0;
+        color: #5e6c84;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+    </style>
+  </div>
+}

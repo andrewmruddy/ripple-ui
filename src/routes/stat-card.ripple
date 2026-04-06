@@ -1,0 +1,204 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { StatCard, StatCardGrid } from '../components/stat-card.ripple';
+
+type StatCardDemoTheme = 'default' | 'neobrutalist';
+
+export component StatCardDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<StatCardDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Stat Card Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Stat cards are compact KPI summaries for scoreboards, operations dashboards, executive snapshots, and project health views.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Operations Scoreboard'}
+			</h3>
+
+			<StatCardGrid columns={4} fullWidth>
+				<StatCard
+					label="Throughput"
+					value="1,248"
+					change="+6.2%"
+					changeLabel="vs last week"
+					trend="up"
+					description="Average daily units shipped from the main assembly line."
+					meta="Shift A + B"
+					icon="↗"
+					{@theme}
+					fullWidth
+				/>
+
+				<StatCard
+					label="First Pass Yield"
+					value="98.4%"
+					change="+1.1 pts"
+					changeLabel="month to date"
+					trend="up"
+					description="Improvement driven by fixture updates and revised standard work."
+					meta="Target 98.0%"
+					icon="✓"
+					variant="secondary"
+					{@theme}
+					fullWidth
+				/>
+
+				<StatCard
+					label="Downtime"
+					value="42 min"
+					change="-18%"
+					changeLabel="from prior shift"
+					trend="up"
+					description="Unplanned stops continue to trend down after the lubrication PM reset."
+					meta="Line 2"
+					icon="⚙"
+					variant="ghost"
+					{@theme}
+					fullWidth
+				/>
+
+				<StatCard
+					label="Scrap Cost"
+					value="$12.4k"
+					change="+9%"
+					changeLabel="week over week"
+					trend="down"
+					description="Press 4 defects are still driving excess material loss and need containment."
+					meta="Escalation needed"
+					icon="!"
+					variant="danger"
+					{@theme}
+					fullWidth
+				/>
+			</StatCardGrid>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Project VIPER Snapshot'}
+				</h3>
+
+				<StatCardGrid columns={2} fullWidth>
+					<StatCard
+						label="Annualized Savings"
+						value="$2.8M"
+						change="+$180k"
+						changeLabel="new this month"
+						trend="up"
+						description="Material substitution and freight recovery are the two strongest contributors."
+						meta="68% of annual goal"
+						icon="$"
+						{@theme}
+						fullWidth
+					/>
+
+					<StatCard
+						label="Active Ideas"
+						value="37"
+						change="4 blocked"
+						changeLabel="awaiting owner updates"
+						trend="neutral"
+						description="A compact count card works well beside a larger savings or delivery metric."
+						meta="Portfolio health"
+						icon="•"
+						variant="secondary"
+						{@theme}
+						fullWidth
+					/>
+				</StatCardGrid>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Compact Service Metrics'}
+				</h3>
+
+				<StatCardGrid columns={2} fullWidth>
+					<StatCard
+						label="On-Time Delivery"
+						value="96.8%"
+						change="+0.4 pts"
+						changeLabel="rolling 30 days"
+						trend="up"
+						meta="Customer scorecard"
+						icon="→"
+						{@theme}
+						fullWidth
+					/>
+
+					<StatCard
+						label="Audit Closure"
+						value="14 days"
+						change="+2 days"
+						changeLabel="slower than target"
+						trend="down"
+						meta="Quality system"
+						icon="!"
+						variant="danger"
+						{@theme}
+						fullWidth
+					/>
+				</StatCardGrid>
+			</div>
+		</div>
+	</div>
+}

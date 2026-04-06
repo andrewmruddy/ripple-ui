@@ -1,0 +1,836 @@
+import { track } from 'ripple';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/tabs.ripple';
+
+type TabsDemoTheme = 'default' | 'neobrutalist';
+
+export component TabsDemo({ theme }: { theme?: TabsDemoTheme }) {
+
+    let defaultPrimaryValue = track('overview');
+    let defaultSecondaryValue = track('details');
+    let defaultGhostValue = track('activity');
+    let defaultDangerValue = track('warning');
+
+    let defaultSmallValue = track('small-a');
+    let defaultMediumValue = track('medium-a');
+    let defaultLargeValue = track('large-a');
+
+    let defaultFullWidthValue = track('overview');
+    let defaultDisabledValue = track('enabled');
+
+    let neoPrimaryValue = track('overview');
+    let neoSecondaryValue = track('details');
+    let neoGhostValue = track('activity');
+    let neoDangerValue = track('warning');
+
+    let neoSmallValue = track('small-a');
+    let neoMediumValue = track('medium-a');
+    let neoLargeValue = track('large-a');
+
+    let neoFullWidthValue = track('overview');
+    let neoDisabledValue = track('enabled');
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Tabs value={@defaultPrimaryValue} variant="primary" theme={resolvedTheme}>
+                <TabsList variant="primary" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@defaultPrimaryValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultPrimaryValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="details"
+                        activeValue={@defaultPrimaryValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultPrimaryValue = value}
+                    >
+                        {'Details'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="activity"
+                        activeValue={@defaultPrimaryValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultPrimaryValue = value}
+                    >
+                        {'Activity'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@defaultPrimaryValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Primary tabs overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="details"
+                    activeValue={@defaultPrimaryValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Primary tabs details content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="activity"
+                    activeValue={@defaultPrimaryValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Primary tabs activity content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@defaultSecondaryValue} variant="secondary" theme={resolvedTheme}>
+                <TabsList variant="secondary" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@defaultSecondaryValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultSecondaryValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="details"
+                        activeValue={@defaultSecondaryValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultSecondaryValue = value}
+                    >
+                        {'Details'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@defaultSecondaryValue}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Secondary tabs overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="details"
+                    activeValue={@defaultSecondaryValue}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Secondary tabs details content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@defaultGhostValue} variant="ghost" theme={resolvedTheme}>
+                <TabsList variant="ghost" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@defaultGhostValue}
+                        variant="ghost"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultGhostValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="activity"
+                        activeValue={@defaultGhostValue}
+                        variant="ghost"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultGhostValue = value}
+                    >
+                        {'Activity'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@defaultGhostValue}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Ghost tabs overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="activity"
+                    activeValue={@defaultGhostValue}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Ghost tabs activity content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@defaultDangerValue} variant="danger" theme={resolvedTheme}>
+                <TabsList variant="danger" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="warning"
+                        activeValue={@defaultDangerValue}
+                        variant="danger"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultDangerValue = value}
+                    >
+                        {'Warning'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="logs"
+                        activeValue={@defaultDangerValue}
+                        variant="danger"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultDangerValue = value}
+                    >
+                        {'Logs'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="warning"
+                    activeValue={@defaultDangerValue}
+                    variant="danger"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Danger tabs warning content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="logs"
+                    activeValue={@defaultDangerValue}
+                    variant="danger"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Danger tabs logs content.'}</p>
+                </TabsContent>
+            </Tabs>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Tabs value={@defaultSmallValue} size="sm" theme={resolvedTheme}>
+                <TabsList size="sm" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="small-a"
+                        activeValue={@defaultSmallValue}
+                        size="sm"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultSmallValue = value}
+                    >
+                        {'Small'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="small-b"
+                        activeValue={@defaultSmallValue}
+                        size="sm"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultSmallValue = value}
+                    >
+                        {'Compact'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="small-a"
+                    activeValue={@defaultSmallValue}
+                    size="sm"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Small tabs content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="small-b"
+                    activeValue={@defaultSmallValue}
+                    size="sm"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Compact tabs content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@defaultMediumValue} size="md" theme={resolvedTheme}>
+                <TabsList size="md" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="medium-a"
+                        activeValue={@defaultMediumValue}
+                        size="md"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultMediumValue = value}
+                    >
+                        {'Medium'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="medium-b"
+                        activeValue={@defaultMediumValue}
+                        size="md"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultMediumValue = value}
+                    >
+                        {'Standard'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="medium-a"
+                    activeValue={@defaultMediumValue}
+                    size="md"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Medium tabs content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="medium-b"
+                    activeValue={@defaultMediumValue}
+                    size="md"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Standard tabs content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@defaultLargeValue} size="lg" theme={resolvedTheme}>
+                <TabsList size="lg" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="large-a"
+                        activeValue={@defaultLargeValue}
+                        size="lg"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultLargeValue = value}
+                    >
+                        {'Large'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="large-b"
+                        activeValue={@defaultLargeValue}
+                        size="lg"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultLargeValue = value}
+                    >
+                        {'Comfortable'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="large-a"
+                    activeValue={@defaultLargeValue}
+                    size="lg"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Large tabs content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="large-b"
+                    activeValue={@defaultLargeValue}
+                    size="lg"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Comfortable tabs content.'}</p>
+                </TabsContent>
+            </Tabs>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Tabs value={@defaultFullWidthValue} variant="primary" theme={resolvedTheme} fullWidth>
+                <TabsList variant="primary" theme={resolvedTheme} fullWidth>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@defaultFullWidthValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        fullWidth
+                        onClick={(value) => @defaultFullWidthValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="details"
+                        activeValue={@defaultFullWidthValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        fullWidth
+                        onClick={(value) => @defaultFullWidthValue = value}
+                    >
+                        {'Details'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@defaultFullWidthValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                    fullWidth
+                >
+                    <p>{'Full width overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="details"
+                    activeValue={@defaultFullWidthValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                    fullWidth
+                >
+                    <p>{'Full width details content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@defaultDisabledValue} variant="secondary" theme={resolvedTheme}>
+                <TabsList variant="secondary" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="enabled"
+                        activeValue={@defaultDisabledValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @defaultDisabledValue = value}
+                    >
+                        {'Enabled'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="disabled"
+                        activeValue={@defaultDisabledValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        disabled
+                    >
+                        {'Disabled'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="enabled"
+                    activeValue={@defaultDisabledValue}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Enabled tab content.'}</p>
+                </TabsContent>
+            </Tabs>
+        </div>
+
+        <p>{'Selected: '}{@defaultPrimaryValue}</p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Tabs value={@neoPrimaryValue} variant="primary" theme={resolvedTheme}>
+                <TabsList variant="primary" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@neoPrimaryValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoPrimaryValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="details"
+                        activeValue={@neoPrimaryValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoPrimaryValue = value}
+                    >
+                        {'Details'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="activity"
+                        activeValue={@neoPrimaryValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoPrimaryValue = value}
+                    >
+                        {'Activity'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@neoPrimaryValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist primary tabs overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="details"
+                    activeValue={@neoPrimaryValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist primary tabs details content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="activity"
+                    activeValue={@neoPrimaryValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist primary tabs activity content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@neoSecondaryValue} variant="secondary" theme={resolvedTheme}>
+                <TabsList variant="secondary" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@neoSecondaryValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoSecondaryValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="details"
+                        activeValue={@neoSecondaryValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoSecondaryValue = value}
+                    >
+                        {'Details'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@neoSecondaryValue}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist secondary tabs overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="details"
+                    activeValue={@neoSecondaryValue}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist secondary tabs details content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@neoGhostValue} variant="ghost" theme={resolvedTheme}>
+                <TabsList variant="ghost" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@neoGhostValue}
+                        variant="ghost"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoGhostValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="activity"
+                        activeValue={@neoGhostValue}
+                        variant="ghost"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoGhostValue = value}
+                    >
+                        {'Activity'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@neoGhostValue}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist ghost tabs overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="activity"
+                    activeValue={@neoGhostValue}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist ghost tabs activity content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@neoDangerValue} variant="danger" theme={resolvedTheme}>
+                <TabsList variant="danger" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="warning"
+                        activeValue={@neoDangerValue}
+                        variant="danger"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoDangerValue = value}
+                    >
+                        {'Warning'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="logs"
+                        activeValue={@neoDangerValue}
+                        variant="danger"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoDangerValue = value}
+                    >
+                        {'Logs'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="warning"
+                    activeValue={@neoDangerValue}
+                    variant="danger"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist danger tabs warning content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="logs"
+                    activeValue={@neoDangerValue}
+                    variant="danger"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist danger tabs logs content.'}</p>
+                </TabsContent>
+            </Tabs>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Tabs value={@neoSmallValue} size="sm" theme={resolvedTheme}>
+                <TabsList size="sm" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="small-a"
+                        activeValue={@neoSmallValue}
+                        size="sm"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoSmallValue = value}
+                    >
+                        {'Small'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="small-b"
+                        activeValue={@neoSmallValue}
+                        size="sm"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoSmallValue = value}
+                    >
+                        {'Compact'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="small-a"
+                    activeValue={@neoSmallValue}
+                    size="sm"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist small tabs content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="small-b"
+                    activeValue={@neoSmallValue}
+                    size="sm"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist compact tabs content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@neoMediumValue} size="md" theme={resolvedTheme}>
+                <TabsList size="md" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="medium-a"
+                        activeValue={@neoMediumValue}
+                        size="md"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoMediumValue = value}
+                    >
+                        {'Medium'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="medium-b"
+                        activeValue={@neoMediumValue}
+                        size="md"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoMediumValue = value}
+                    >
+                        {'Standard'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="medium-a"
+                    activeValue={@neoMediumValue}
+                    size="md"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist medium tabs content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="medium-b"
+                    activeValue={@neoMediumValue}
+                    size="md"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist standard tabs content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@neoLargeValue} size="lg" theme={resolvedTheme}>
+                <TabsList size="lg" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="large-a"
+                        activeValue={@neoLargeValue}
+                        size="lg"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoLargeValue = value}
+                    >
+                        {'Large'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="large-b"
+                        activeValue={@neoLargeValue}
+                        size="lg"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoLargeValue = value}
+                    >
+                        {'Comfortable'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="large-a"
+                    activeValue={@neoLargeValue}
+                    size="lg"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist large tabs content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="large-b"
+                    activeValue={@neoLargeValue}
+                    size="lg"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist comfortable tabs content.'}</p>
+                </TabsContent>
+            </Tabs>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Tabs value={@neoFullWidthValue} variant="primary" theme={resolvedTheme} fullWidth>
+                <TabsList variant="primary" theme={resolvedTheme} fullWidth>
+                    <TabsTrigger
+                        value="overview"
+                        activeValue={@neoFullWidthValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        fullWidth
+                        onClick={(value) => @neoFullWidthValue = value}
+                    >
+                        {'Overview'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="details"
+                        activeValue={@neoFullWidthValue}
+                        variant="primary"
+                        theme={resolvedTheme}
+                        fullWidth
+                        onClick={(value) => @neoFullWidthValue = value}
+                    >
+                        {'Details'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="overview"
+                    activeValue={@neoFullWidthValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                    fullWidth
+                >
+                    <p>{'Neobrutalist full width overview content.'}</p>
+                </TabsContent>
+
+                <TabsContent
+                    value="details"
+                    activeValue={@neoFullWidthValue}
+                    variant="primary"
+                    theme={resolvedTheme}
+                    fullWidth
+                >
+                    <p>{'Neobrutalist full width details content.'}</p>
+                </TabsContent>
+            </Tabs>
+
+            <Tabs value={@neoDisabledValue} variant="secondary" theme={resolvedTheme}>
+                <TabsList variant="secondary" theme={resolvedTheme}>
+                    <TabsTrigger
+                        value="enabled"
+                        activeValue={@neoDisabledValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        onClick={(value) => @neoDisabledValue = value}
+                    >
+                        {'Enabled'}
+                    </TabsTrigger>
+
+                    <TabsTrigger
+                        value="disabled"
+                        activeValue={@neoDisabledValue}
+                        variant="secondary"
+                        theme={resolvedTheme}
+                        disabled
+                    >
+                        {'Disabled'}
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent
+                    value="enabled"
+                    activeValue={@neoDisabledValue}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <p>{'Neobrutalist enabled tab content.'}</p>
+                </TabsContent>
+            </Tabs>
+        </div>
+
+        <p>{'Selected: '}{@neoPrimaryValue}</p>
+    </div>
+}

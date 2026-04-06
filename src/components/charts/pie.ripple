@@ -1,0 +1,111 @@
+// components/charts/pie-chart.ripple
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+
+interface PieChartProps {
+  data: Record<string, unknown>[];
+  categoryField: string;
+  valueField: string;
+  title?: string;
+  categoryTitle?: string;
+  valueTitle?: string;
+  innerRadius?: number;
+  theme?: ChartTheme;
+  width?: number;
+  height?: number;
+  actions?: boolean;
+  renderer?: VegaLiteRenderer;
+  class?: string;
+}
+
+function buildPieChartSpec(
+  categoryField: string,
+  valueField: string,
+  title?: string,
+  categoryTitle?: string,
+  valueTitle?: string,
+  innerRadius?: number,
+  theme?: ChartTheme,
+): VisualizationSpec {
+  const palette = getChartPalette(resolveDemoTheme(theme));
+
+  return {
+    $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+    title,
+    mark: {
+      type: 'arc',
+      innerRadius: innerRadius ?? 0,
+      stroke: theme === 'neobrutalist' ? '#000000' : undefined,
+      strokeWidth: theme === 'neobrutalist' ? 2 : undefined,
+    },
+    encoding: {
+      theta: {
+        field: valueField,
+        type: 'quantitative',
+      },
+      color: {
+        field: categoryField,
+        type: 'nominal',
+        title: categoryTitle,
+        scale: {
+          range: palette.categorical,
+        },
+      },
+      tooltip: [
+        {
+          field: categoryField,
+          type: 'nominal',
+          title: categoryTitle ?? categoryField,
+        },
+        {
+          field: valueField,
+          type: 'quantitative',
+          title: valueTitle ?? valueField,
+        },
+      ],
+    },
+    view: {
+      stroke: null,
+    },
+  };
+}
+
+export component PieChart({
+  data,
+  categoryField,
+  valueField,
+  title,
+  categoryTitle,
+  valueTitle,
+  innerRadius,
+  theme,
+  width,
+  height,
+  actions,
+  renderer,
+  class: className,
+}: PieChartProps) {
+  <VegaLiteChart
+    spec={buildPieChartSpec(
+      categoryField,
+      valueField,
+      title,
+      categoryTitle,
+      valueTitle,
+      innerRadius,
+      theme,
+    )}
+    data={data}
+    theme={resolveDemoTheme(theme)}
+    width={width}
+    height={height}
+    actions={actions}
+    renderer={renderer ?? 'svg'}
+    class={className}
+    refreshKey={`${categoryField}:${valueField}:${innerRadius ?? 0}:${resolveDemoTheme(theme)}`}
+  />
+}

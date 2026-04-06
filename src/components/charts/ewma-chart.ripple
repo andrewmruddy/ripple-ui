@@ -1,0 +1,431 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type EwmaChartXType = 'quantitative' | 'temporal' | 'ordinal';
+
+interface EwmaChartProps {
+	data: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	xType?: EwmaChartXType;
+	lambda?: number;
+	target?: number;
+	sigma?: number;
+	widthSigma?: number;
+	showRawSeries?: boolean;
+	showPoints?: boolean;
+	highlightOutOfControl?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+interface YScaleDomain {
+	min: number;
+	max: number;
+}
+
+function toNumber(value: unknown, fallback: number): number {
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function computeMean(values: number[]): number {
+	if (values.length === 0) {
+		return 0;
+	}
+
+	return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function computeSigma(values: number[], mean: number): number {
+	if (values.length <= 1) {
+		return 0;
+	}
+
+	const variance =
+		values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
+
+	return Math.sqrt(variance);
+}
+
+function buildEwmaRows(
+	data: Record<string, unknown>[],
+	xField: string,
+	yField: string,
+	lambda: number,
+	target: number,
+	sigma: number,
+	widthSigma: number,
+): Record<string, unknown>[] {
+	const rows: Record<string, unknown>[] = [];
+	let previousEwma = target;
+
+	for (let index = 0; index < data.length; index++) {
+		const row = data[index];
+		const value = toNumber(row[yField], target);
+		const ewma = lambda * value + (1 - lambda) * previousEwma;
+		const limitFactor = Math.sqrt(
+			(lambda / (2 - lambda)) * (1 - (1 - lambda) ** (2 * (index + 1))),
+		);
+		const ucl = target + widthSigma * sigma * limitFactor;
+		const lcl = target - widthSigma * sigma * limitFactor;
+
+		rows.push(
+			{
+				...row,
+				[xField]: row[xField],
+				[yField]: value,
+				ewma,
+				ucl,
+				lcl,
+				target,
+				outOfControl: ewma > ucl || ewma < lcl,
+			},
+		);
+
+		previousEwma = ewma;
+	}
+
+	return rows;
+}
+
+function buildYScaleDomain(rows: Record<string, unknown>[], yField: string): YScaleDomain {
+	if (rows.length === 0) {
+		return {
+			min: 0,
+			max: 1,
+		};
+	}
+
+	const values: number[] = [];
+
+	for (const row of rows) {
+		values.push(toNumber(row[yField], 0));
+		values.push(toNumber(row.ewma, 0));
+		values.push(toNumber(row.ucl, 0));
+		values.push(toNumber(row.lcl, 0));
+		values.push(toNumber(row.target, 0));
+	}
+
+	let min = Math.min(...values);
+	let max = Math.max(...values);
+
+	if (min === max) {
+		const padding =
+			Math.abs(min) > 0 ? Math.abs(min) * 0.05 : 1;
+
+		return {
+			min: min - padding,
+			max: max + padding,
+		};
+	}
+
+	const range = max - min;
+	const padding = Math.max(range * 0.12, 0.25);
+
+	min -= padding;
+	max += padding;
+
+	return {
+		min,
+		max,
+	};
+}
+
+function buildEwmaChartSpec(
+	xField: string,
+	yField: string,
+	title: string | undefined,
+	xTitle: string | undefined,
+	yTitle: string | undefined,
+	xType: EwmaChartXType,
+	showRawSeries: boolean,
+	showPoints: boolean,
+	highlightOutOfControl: boolean,
+	theme: ChartTheme,
+	yDomain: YScaleDomain,
+): VisualizationSpec {
+	const palette = getChartPalette(theme);
+	const layers: Record<string, unknown>[] = [];
+
+	if (showRawSeries) {
+		layers.push(
+			{
+				mark: {
+					type: 'line',
+					strokeDash: [4, 4],
+					opacity: 0.45,
+					color: palette.neutral,
+					point: false,
+				},
+				encoding: {
+					x: {
+						field: xField,
+						type: xType,
+						title: xTitle,
+					},
+					y: {
+						field: yField,
+						type: 'quantitative',
+						title: yTitle,
+						scale: {
+							domain: [yDomain.min, yDomain.max],
+						},
+					},
+				},
+			},
+		);
+	}
+
+	layers.push(
+		{
+			mark: {
+				type: 'line',
+				point: showPoints,
+				color: palette.accent,
+			},
+			encoding: {
+				x: {
+					field: xField,
+					type: xType,
+					title: xTitle,
+				},
+				y: {
+					field: 'ewma',
+					type: 'quantitative',
+					title: yTitle,
+					scale: {
+						domain: [yDomain.min, yDomain.max],
+					},
+				},
+				tooltip: [
+					{
+						field: xField,
+						type: xType,
+						title: xTitle ?? xField,
+					},
+					{
+						field: yField,
+						type: 'quantitative',
+						title: `Observed ${yTitle ?? yField}`,
+					},
+					{
+						field: 'ewma',
+						type: 'quantitative',
+						title: 'EWMA',
+					},
+					{
+						field: 'ucl',
+						type: 'quantitative',
+						title: 'UCL',
+					},
+					{
+						field: 'lcl',
+						type: 'quantitative',
+						title: 'LCL',
+					},
+				],
+			},
+		},
+	);
+
+	if (highlightOutOfControl) {
+		layers.push(
+			{
+				transform: [
+					{ filter: 'datum.outOfControl === true' },
+				],
+				mark: {
+					type: 'point',
+					filled: true,
+					size: theme === 'neobrutalist' ? 150 : 120,
+					strokeWidth: theme === 'neobrutalist' ? 2 : 1.5,
+					stroke: theme === 'neobrutalist' ? '#000000' : '#ffffff',
+				},
+				encoding: {
+					x: {
+						field: xField,
+						type: xType,
+					},
+					y: {
+						field: 'ewma',
+						type: 'quantitative',
+						scale: {
+							domain: [yDomain.min, yDomain.max],
+						},
+					},
+					color: {
+						value: palette.negative,
+					},
+				},
+			},
+		);
+	}
+
+	layers.push(
+		{
+			mark: {
+				type: 'line',
+				strokeDash: [10, 4],
+				color: palette.negative,
+			},
+			encoding: {
+				x: {
+					field: xField,
+					type: xType,
+				},
+				y: {
+					field: 'ucl',
+					type: 'quantitative',
+					scale: {
+						domain: [yDomain.min, yDomain.max],
+					},
+				},
+			},
+		},
+		{
+			mark: {
+				type: 'line',
+				strokeDash: [10, 4],
+				color: palette.negative,
+			},
+			encoding: {
+				x: {
+					field: xField,
+					type: xType,
+				},
+				y: {
+					field: 'lcl',
+					type: 'quantitative',
+					scale: {
+						domain: [yDomain.min, yDomain.max],
+					},
+				},
+			},
+		},
+		{
+			mark: {
+				type: 'rule',
+				strokeDash: [6, 4],
+				color: palette.neutral,
+			},
+			encoding: {
+				y: {
+					field: 'target',
+					type: 'quantitative',
+					scale: {
+						domain: [yDomain.min, yDomain.max],
+					},
+				},
+				tooltip: [
+					{
+						field: 'target',
+						type: 'quantitative',
+						title: 'Target',
+					},
+				],
+			},
+		},
+	);
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: layers,
+	};
+}
+
+export component EwmaChart({
+	data,
+	xField,
+	yField,
+	title,
+	xTitle,
+	yTitle,
+	xType,
+	lambda,
+	target,
+	sigma,
+	widthSigma,
+	showRawSeries,
+	showPoints,
+	highlightOutOfControl,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: EwmaChartProps) {
+	function getResolvedLambda(): number {
+		return lambda ?? 0.2;
+	}
+
+	function getResolvedWidthSigma(): number {
+		return widthSigma ?? 3;
+	}
+
+	function getComputedTarget(): number {
+		const values = data.map((row) => toNumber(row[yField], 0));
+		return target ?? computeMean(values);
+	}
+
+	function getComputedSigma(): number {
+		const values = data.map((row) => toNumber(row[yField], 0));
+		return sigma ?? computeSigma(values, getComputedTarget());
+	}
+
+	function getEwmaRows(): Record<string, unknown>[] {
+		return buildEwmaRows(
+			data,
+			xField,
+			yField,
+			getResolvedLambda(),
+			getComputedTarget(),
+			getComputedSigma(),
+			getResolvedWidthSigma(),
+		);
+	}
+
+	function getYDomain(): YScaleDomain {
+		return buildYScaleDomain(getEwmaRows(), yField);
+	}
+
+	<VegaLiteChart
+		spec={buildEwmaChartSpec(
+			xField,
+			yField,
+			title,
+			xTitle,
+			yTitle,
+			xType ?? 'quantitative',
+			showRawSeries ?? true,
+			showPoints ?? true,
+			highlightOutOfControl ?? true,
+			resolveDemoTheme(theme),
+			getYDomain(),
+		)}
+		data={getEwmaRows()}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${xField}:${yField}:${
+			xType ?? 'quantitative'
+		}:${getResolvedLambda()}:${getComputedTarget()}:${getComputedSigma()}:${getResolvedWidthSigma()}:${
+			showRawSeries ?? true
+		}:${showPoints ?? true}:${highlightOutOfControl ?? true}:${resolveDemoTheme(theme)}`}
+	/>
+}

@@ -1,0 +1,299 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type LineChartXType = 'quantitative' | 'temporal' | 'ordinal';
+
+interface LineChartProps {
+	data: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	xType?: LineChartXType;
+	seriesField?: string;
+	showLegend?: boolean;
+	showPoints?: boolean;
+	showAverageRule?: boolean;
+	secondaryYField?: string;
+	secondaryYTitle?: string;
+	secondarySeriesLabel?: string;
+	secondarySeriesColor?: string;
+	secondaryShowPoints?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function buildPrimaryTooltip(
+	xField: string,
+	yField: string,
+	xType: LineChartXType,
+	xTitle?: string,
+	yTitle?: string,
+	seriesField?: string,
+): Record<string, unknown>[] {
+	return [
+		...(seriesField
+			? [
+					{
+						field: seriesField,
+						type: 'nominal',
+						title: 'Series',
+					},
+				]
+			: []),
+		{
+			field: xField,
+			type: xType,
+			title: xTitle ?? xField,
+		},
+		{
+			field: yField,
+			type: 'quantitative',
+			title: yTitle ?? yField,
+		},
+	];
+}
+
+function buildLineChartSpec(
+	xField: string,
+	yField: string,
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+	xType?: LineChartXType,
+	seriesField?: string,
+	showLegend?: boolean,
+	showPoints?: boolean,
+	showAverageRule?: boolean,
+	secondaryYField?: string,
+	secondaryYTitle?: string,
+	secondarySeriesLabel?: string,
+	secondarySeriesColor?: string,
+	secondaryShowPoints?: boolean,
+	theme?: ChartTheme,
+): VisualizationSpec {
+	const resolvedXType = xType ?? 'quantitative';
+	const resolvedTheme = resolveDemoTheme(theme);
+	const palette = getChartPalette(resolvedTheme);
+	const resolvedSecondaryColor = secondarySeriesColor ?? palette.negative;
+
+	const primaryLineLayer: Record<string, unknown> = {
+		mark: {
+			type: 'line',
+			point: showPoints ?? true,
+		},
+		encoding: {
+			x: {
+				field: xField,
+				type: resolvedXType,
+				title: xTitle,
+			},
+			y: {
+				field: yField,
+				type: 'quantitative',
+				title: yTitle,
+				axis: secondaryYField
+					? {
+							orient: 'left',
+							titleColor: palette.accent,
+						}
+					: undefined,
+			},
+			...(seriesField
+				? {
+						color: {
+							field: seriesField,
+							type: 'nominal',
+							legend: showLegend ?? true,
+						},
+					}
+				: {}),
+			tooltip: buildPrimaryTooltip(
+				xField,
+				yField,
+				resolvedXType,
+				xTitle,
+				yTitle,
+				seriesField,
+			),
+		},
+	};
+
+	const layers: Record<string, unknown>[] = [primaryLineLayer];
+
+	if (showAverageRule ?? false) {
+		layers.push(
+			{
+				mark: {
+					type: 'rule',
+					strokeDash: [6, 4],
+					color: seriesField ? undefined : palette.neutral,
+				},
+				encoding: {
+					y: {
+						aggregate: 'mean',
+						field: yField,
+						type: 'quantitative',
+						title: yTitle,
+					},
+					...(seriesField
+						? {
+								detail: {
+									field: seriesField,
+									type: 'nominal',
+								},
+								color: {
+									field: seriesField,
+									type: 'nominal',
+									legend: null,
+								},
+							}
+						: {}),
+					tooltip: [
+						...(seriesField
+							? [
+									{
+										field: seriesField,
+										type: 'nominal',
+										title: 'Series',
+									},
+								]
+							: []),
+						{
+							aggregate: 'mean',
+							field: yField,
+							type: 'quantitative',
+							title: `Average ${yTitle ?? yField}`,
+						},
+					],
+				},
+			},
+		);
+	}
+
+	if (secondaryYField) {
+		layers.push(
+			{
+				mark: {
+					type: 'line',
+					point: secondaryShowPoints ?? showPoints ?? true,
+					strokeDash: resolvedTheme === 'neobrutalist' ? [10, 4] : [6, 4],
+					color: resolvedSecondaryColor,
+				},
+				encoding: {
+					x: {
+						field: xField,
+						type: resolvedXType,
+						title: xTitle,
+					},
+					y: {
+						field: secondaryYField,
+						type: 'quantitative',
+						title: secondaryYTitle,
+						axis: {
+							orient: 'right',
+							titleColor: resolvedSecondaryColor,
+							labelColor: resolvedSecondaryColor,
+							grid: false,
+						},
+					},
+					tooltip: [
+						{
+							field: xField,
+							type: resolvedXType,
+							title: xTitle ?? xField,
+						},
+						{
+							field: secondaryYField,
+							type: 'quantitative',
+							title: secondarySeriesLabel ?? secondaryYTitle ?? secondaryYField,
+						},
+					],
+				},
+			},
+		);
+	}
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: layers,
+		...(secondaryYField
+			? {
+					resolve: {
+						scale: {
+							y: 'independent',
+						},
+					},
+				}
+			: {}),
+	};
+}
+
+export component LineChart({
+	data,
+	xField,
+	yField,
+	title,
+	xTitle,
+	yTitle,
+	xType,
+	seriesField,
+	showLegend,
+	showPoints,
+	showAverageRule,
+	secondaryYField,
+	secondaryYTitle,
+	secondarySeriesLabel,
+	secondarySeriesColor,
+	secondaryShowPoints,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: LineChartProps) {
+	<VegaLiteChart
+		spec={buildLineChartSpec(
+			xField,
+			yField,
+			title,
+			xTitle,
+			yTitle,
+			xType,
+			seriesField,
+			showLegend,
+			showPoints,
+			showAverageRule,
+			secondaryYField,
+			secondaryYTitle,
+			secondarySeriesLabel,
+			secondarySeriesColor,
+			secondaryShowPoints,
+			theme,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${xField}:${yField}:${xType ?? 'quantitative'}:${seriesField ?? ''}:${
+			showLegend ?? true
+		}:${showPoints ?? true}:${showAverageRule ?? false}:${secondaryYField ?? ''}:${
+			secondaryYTitle ?? ''
+		}:${secondarySeriesLabel ?? ''}:${secondarySeriesColor ?? ''}:${
+			secondaryShowPoints ?? showPoints ?? true
+		}:${resolveDemoTheme(theme)}`}
+	/>
+}

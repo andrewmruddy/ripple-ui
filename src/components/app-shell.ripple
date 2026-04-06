@@ -1,0 +1,121 @@
+import type { Component } from 'ripple';
+
+interface AppShellProps {
+	children?: Component;
+	padded?: boolean;
+}
+
+interface AppHeaderProps {
+	children?: Component;
+}
+
+interface AppBodyProps {
+	children?: Component;
+}
+
+interface AppSidebarProps {
+	children?: Component;
+	open?: boolean;
+	modal?: boolean;
+	showBackdrop?: boolean;
+	closeOnBackdropClick?: boolean;
+	onClose?: () => void;
+}
+
+interface AppContentProps {
+	children?: Component;
+}
+
+export component AppShell({ children, padded }: AppShellProps) {
+	<div class="h-screen overflow-hidden bg-inherit">
+		<div
+			class={[
+				'flex h-full min-h-0 flex-col overflow-hidden',
+				padded ? 'p-4 md:p-6 gap-4 md:gap-6' : 'p-0 gap-0',
+			]}
+		>
+			if (children) {
+				<children />
+			}
+		</div>
+	</div>
+}
+
+export component AppHeader({ children }: AppHeaderProps) {
+	<header class="flex shrink-0 items-center gap-3 md:hidden">
+		if (children) {
+			<children />
+		}
+	</header>
+}
+
+export component AppBody({ children }: AppBodyProps) {
+	<div class="flex min-h-0 flex-1 overflow-hidden">
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component AppSidebar({
+	children,
+	open,
+	modal,
+	showBackdrop,
+	closeOnBackdropClick,
+	onClose,
+}: AppSidebarProps) {
+	const isModal = modal ?? false;
+	const shouldShowBackdrop = showBackdrop ?? isModal;
+	const shouldCloseOnBackdropClick = closeOnBackdropClick ?? true;
+
+	function handleBackdropClick(event: MouseEvent) {
+		if (!shouldShowBackdrop || !shouldCloseOnBackdropClick) {
+			return;
+		}
+
+		event.preventDefault();
+		event.stopPropagation();
+		onClose?.();
+	}
+
+	<div class="contents">
+		<aside class="hidden h-full min-h-0 shrink-0 overflow-hidden md:flex">
+			if (children) {
+				<children />
+			}
+		</aside>
+
+		<div
+			class={[
+				'fixed inset-0 z-[9998] bg-black/40 transition-opacity duration-200 md:hidden',
+				open && shouldShowBackdrop
+					? 'pointer-events-auto opacity-100'
+					: 'pointer-events-none opacity-0',
+			]}
+			onClick={handleBackdropClick}
+		/>
+
+		<aside
+			class={[
+				'fixed inset-y-0 left-0 z-[9999] w-[min(20rem,85vw)] max-w-full transform transition-transform duration-200 md:hidden',
+				open ? 'translate-x-0' : '-translate-x-full',
+			]}
+			aria-modal={isModal && open ? 'true' : 'false'}
+		>
+			<div class="h-full min-h-0 overflow-hidden bg-inherit p-4">
+				if (children) {
+					<children />
+				}
+			</div>
+		</aside>
+	</div>
+}
+
+export component AppContent({ children }: AppContentProps) {
+	<main class="h-full min-w-0 flex-1 overflow-auto">
+		if (children) {
+			<children />
+		}
+	</main>
+}

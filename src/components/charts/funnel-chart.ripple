@@ -1,0 +1,241 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+
+interface FunnelChartProps {
+	data: Record<string, unknown>[];
+	stageField: string;
+	valueField: string;
+	title?: string;
+	stageTitle?: string;
+	valueTitle?: string;
+	showConversion?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function toNumber(value: unknown, fallback: number): number {
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function buildFunnelRows(
+	data: Record<string, unknown>[],
+	stageField: string,
+	valueField: string,
+): Record<string, unknown>[] {
+	const maxValue = Math.max(...data.map((row) => toNumber(row[valueField], 0)), 1);
+
+	return data.map((row, index) => {
+		const value = toNumber(row[valueField], 0);
+		const stage = String(row[stageField] ?? `Stage ${index + 1}`);
+		const normalizedWidth = value / maxValue;
+		const halfWidth = normalizedWidth * 50;
+		const previousValue =
+			index > 0 ? toNumber(data[index - 1][valueField], value) : value;
+		const conversion =
+			previousValue > 0 ? value / previousValue : 0;
+
+		return {
+			stage,
+			value,
+			order: index,
+			left: 50 - halfWidth,
+			right: 50 + halfWidth,
+			center: 50,
+			conversion,
+			conversionLabel: `${Math.round(conversion * 100)}%`,
+			valueLabel: String(value),
+		};
+	});
+}
+
+function buildFunnelChartSpec(
+	title: string | undefined,
+	stageTitle: string | undefined,
+	valueTitle: string | undefined,
+	showConversion: boolean,
+	theme: ChartTheme,
+): VisualizationSpec {
+	const palette = getChartPalette(theme);
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: [
+			{
+				mark: {
+					type: 'bar',
+					cornerRadius: theme === 'neobrutalist' ? 0 : 6,
+				},
+				encoding: {
+					x: {
+						field: 'left',
+						type: 'quantitative',
+						scale: {
+							domain: [0, 100],
+						},
+						axis: null,
+					},
+					x2: {
+						field: 'right',
+					},
+					y: {
+						field: 'stage',
+						type: 'ordinal',
+						title: stageTitle,
+						sort: {
+							field: 'order',
+							order: 'ascending',
+						},
+					},
+					color: {
+						field: 'order',
+						type: 'ordinal',
+						scale: {
+							range: [
+								palette.accent,
+								palette.categorical[1],
+								palette.categorical[2],
+								palette.categorical[3],
+								palette.categorical[4],
+								palette.categorical[5],
+							],
+						},
+						legend: null,
+					},
+					tooltip: [
+						{
+							field: 'stage',
+							type: 'nominal',
+							title: stageTitle ?? 'Stage',
+						},
+						{
+							field: 'value',
+							type: 'quantitative',
+							title: valueTitle ?? 'Value',
+						},
+						{
+							field: 'conversion',
+							type: 'quantitative',
+							format: '.0%',
+							title: 'Conversion',
+						},
+					],
+				},
+			},
+			{
+				mark: {
+					type: 'text',
+					fontWeight: theme === 'neobrutalist' ? 900 : 700,
+					color: theme === 'neobrutalist' ? '#000000' : '#ffffff',
+				},
+				encoding: {
+					x: {
+						field: 'center',
+						type: 'quantitative',
+						scale: {
+							domain: [0, 100],
+						},
+						axis: null,
+					},
+					y: {
+						field: 'stage',
+						type: 'ordinal',
+						sort: {
+							field: 'order',
+							order: 'ascending',
+						},
+					},
+					text: {
+						field: 'valueLabel',
+						type: 'nominal',
+					},
+				},
+			},
+			...(showConversion
+				? [
+						{
+							mark: {
+								type: 'text',
+								align: 'left',
+								dx: 12,
+								fontWeight: theme === 'neobrutalist' ? 900 : 600,
+								color: theme === 'neobrutalist' ? '#000000' : '#3f3f46',
+							},
+							encoding: {
+								x: {
+									datum: 100,
+									type: 'quantitative',
+									scale: {
+										domain: [0, 100],
+									},
+									axis: null,
+								},
+								y: {
+									field: 'stage',
+									type: 'ordinal',
+									sort: {
+										field: 'order',
+										order: 'ascending',
+									},
+								},
+								text: {
+									field: 'conversionLabel',
+									type: 'nominal',
+								},
+							},
+						},
+					]
+				: []),
+		],
+		config: {
+			view: {
+				stroke: null,
+			},
+		},
+	};
+}
+
+export component FunnelChart({
+	data,
+	stageField,
+	valueField,
+	title,
+	stageTitle,
+	valueTitle,
+	showConversion,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: FunnelChartProps) {
+	const funnelRows = buildFunnelRows(data, stageField, valueField);
+
+	<VegaLiteChart
+		spec={buildFunnelChartSpec(
+			title,
+			stageTitle,
+			valueTitle,
+			showConversion ?? true,
+			resolveDemoTheme(theme),
+		)}
+		data={funnelRows}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${stageField}:${valueField}:${showConversion ?? true}:${resolveDemoTheme(theme)}`}
+	/>
+}

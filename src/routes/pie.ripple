@@ -1,0 +1,205 @@
+// routes/pie-chart-demo.ripple
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { PieChart } from '../components/charts/pie.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type PieChartDemoTheme = 'default' | 'neobrutalist';
+type PieVariant = 'pie' | 'donut';
+
+const wasteCategoryData = [
+	{ category: 'Value Add', seconds: 42 },
+	{ category: 'Walking', seconds: 11 },
+	{ category: 'Waiting', seconds: 7 },
+	{ category: 'Inspection', seconds: 9 },
+	{ category: 'Handling', seconds: 6 },
+];
+
+const downtimeReasonData = [
+	{ reason: 'Tool Change', minutes: 92 },
+	{ reason: 'Material Wait', minutes: 71 },
+	{ reason: 'Program Adjust', minutes: 48 },
+	{ reason: 'Inspection Hold', minutes: 31 },
+	{ reason: 'Operator Assist', minutes: 19 },
+	{ reason: 'Cleaning', minutes: 12 },
+];
+
+const defectMixData = [
+	{ defect: 'Missing Part', count: 34 },
+	{ defect: 'Misalignment', count: 26 },
+	{ defect: 'Torque Issue', count: 18 },
+	{ defect: 'Wrong Label', count: 11 },
+	{ defect: 'Scratch', count: 7 },
+	{ defect: 'Packaging', count: 4 },
+];
+
+export component PieChartDemo({ theme: sharedTheme }: { theme?: PieChartDemoTheme }) {
+	let theme = track<PieChartDemoTheme>(sharedTheme ?? 'default');
+	let variant = track<PieVariant>('pie');
+	let editableWasteRows = track(
+		wasteCategoryData.map(
+			(row) => ({
+				category: row.category,
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function updateEditableWasteRows(rowIndex: number, key: string, value: string) {
+		@editableWasteRows = @editableWasteRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableWasteData() {
+		return @editableWasteRows.map(
+			(row) => ({
+				category: row.category,
+				seconds: toNonNegativeNumber(row.seconds),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Pie Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Pie and donut chart wrapper built on top of VegaLiteChart.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Chart Variant'}
+			</h3>
+
+			<div class="flex items-center gap-2">
+				<Button
+					{@theme}
+					variant={@variant === 'pie' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@variant = 'pie')}
+				>
+					{'Pie'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@variant === 'donut' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@variant = 'donut')}
+				>
+					{'Donut'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Time Breakdown Example'}
+				</h3>
+
+				<PieChart
+					data={getEditableWasteData()}
+					categoryField="category"
+					valueField="seconds"
+					title={@variant === 'donut'
+						? 'Time Breakdown by Activity (Donut)'
+						: 'Time Breakdown by Activity'}
+					categoryTitle="Category"
+					valueTitle="Seconds"
+					innerRadius={@variant === 'donut' ? 70 : 0}
+					{@theme}
+					height={360}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableWasteRows}
+					columns={[
+						{ key: 'category', label: 'Category' },
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableWasteRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Downtime Mix Example'}
+				</h3>
+
+				<PieChart
+					data={downtimeReasonData}
+					categoryField="reason"
+					valueField="minutes"
+					title={@variant === 'donut' ? 'Downtime Mix (Donut)' : 'Downtime Mix'}
+					categoryTitle="Reason"
+					valueTitle="Minutes"
+					innerRadius={@variant === 'donut' ? 70 : 0}
+					{@theme}
+					height={360}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Defect Mix Example'}
+			</h3>
+
+			<PieChart
+				data={defectMixData}
+				categoryField="defect"
+				valueField="count"
+				title={@variant === 'donut' ? 'Defect Mix (Donut)' : 'Defect Mix'}
+				categoryTitle="Defect"
+				valueTitle="Count"
+				innerRadius={@variant === 'donut' ? 80 : 0}
+				{@theme}
+				height={400}
+			/>
+		</div>
+	</div>
+}

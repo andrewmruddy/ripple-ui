@@ -1,0 +1,61 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { track } from 'ripple';
+import { Button } from './button.ripple';
+
+type CodeBlockTheme = 'default' | 'neobrutalist';
+
+interface CodeBlockProps {
+  code: string;
+  theme?: CodeBlockTheme;
+}
+
+export component CodeBlock({
+  code,
+  theme,
+}: CodeBlockProps) {
+  let copied = track(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      @copied = true;
+
+      setTimeout(() => {
+        @copied = false;
+      }, 1500);
+    } catch (e) {
+      console.error('Copy failed', e);
+    }
+  }
+
+  const containerClasses: Record<CodeBlockTheme, string> = {
+    default:
+      'relative rounded-md border bg-zinc-900 text-zinc-100',
+    neobrutalist:
+      'relative rounded-none border-2 border-black bg-black text-white',
+  };
+
+  <div class="flex flex-col gap-2">
+    <div
+      class={[
+        'relative overflow-auto text-xs',
+        containerClasses[resolveDemoTheme(theme)],
+      ]}
+    >
+      <pre class="p-4 whitespace-pre-wrap">
+        <code>{code}</code>
+      </pre>
+
+      <div class="absolute right-2 top-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          theme={resolveDemoTheme(theme)}
+          onClick={handleCopy}
+        >
+          <span>{@copied ? 'Copied' : 'Copy'}</span>
+        </Button>
+      </div>
+    </div>
+  </div>
+}

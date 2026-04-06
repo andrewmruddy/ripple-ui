@@ -1,0 +1,306 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { track, effect } from 'ripple';
+import { embed } from './vega-embed-shim';
+import type { VisualizationSpec, Result } from './vega-embed-shim';
+import { getChartConfig, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+
+interface VegaLiteChartProps {
+  spec: VisualizationSpec;
+  data?: Record<string, unknown>[] | { values: Record<string, unknown>[] };
+  theme?: ChartTheme;
+  width?: number;
+  height?: number;
+  actions?: boolean;
+  renderer?: VegaLiteRenderer;
+  class?: string;
+  emptyMessage?: string;
+  loading?: boolean;
+  refreshKey?: string | number;
+  children?: Component;
+}
+
+function hasInlineValues(
+  input?: VegaLiteChartProps['data'],
+): boolean {
+  if (!input) {
+    return false;
+  }
+
+  if (Array.isArray(input)) {
+    return input.length > 0;
+  }
+
+  if ('values' in input && Array.isArray(input.values)) {
+    return input.values.length > 0;
+  }
+
+  return false;
+}
+
+function specHasEmbeddedData(input?: VisualizationSpec): boolean {
+  if (!input) {
+    return false;
+  }
+
+  const candidate = input as Record<string, unknown>;
+
+  if (candidate.data) {
+    return true;
+  }
+
+  if (Array.isArray(candidate.layer)) {
+    for (const layer of candidate.layer as Record<string, unknown>[]) {
+      if (layer?.data) {
+        return true;
+      }
+    }
+  }
+
+  if (candidate.spec && typeof candidate.spec === 'object') {
+    if (specHasEmbeddedData(candidate.spec as VisualizationSpec)) {
+      return true;
+    }
+  }
+
+  if (Array.isArray(candidate.concat)) {
+    for (const child of candidate.concat as Record<string, unknown>[]) {
+      if (specHasEmbeddedData(child as VisualizationSpec)) {
+        return true;
+      }
+    }
+  }
+
+  if (Array.isArray(candidate.hconcat)) {
+    for (const child of candidate.hconcat as Record<string, unknown>[]) {
+      if (specHasEmbeddedData(child as VisualizationSpec)) {
+        return true;
+      }
+    }
+  }
+
+  if (Array.isArray(candidate.vconcat)) {
+    for (const child of candidate.vconcat as Record<string, unknown>[]) {
+      if (specHasEmbeddedData(child as VisualizationSpec)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+export component VegaLiteChart({
+  spec,
+  data,
+  theme,
+  width,
+  height,
+  actions,
+  renderer,
+  class: className,
+  emptyMessage,
+  loading,
+  refreshKey,
+  children,
+}: VegaLiteChartProps) {
+  let mounted = track(false);
+  let errorMessage = track('');
+  let isRendering = track(false);
+  let hasRendered = track(false);
+
+  let container: HTMLDivElement | null = null;
+  let viewHandle: Result | null = null;
+  let renderToken = 0;
+
+  function hasAnyData(): boolean {
+    return hasInlineValues(data) || specHasEmbeddedData(spec);
+  }
+
+  function buildSpec(): VisualizationSpec {
+    const mergedSpec = {
+      ...spec,
+      width: width ?? 'container',
+      config: {
+        ...getChartConfig(resolveDemoTheme(theme)),
+        ...(spec.config ?? {}),
+      },
+    } as VisualizationSpec;
+
+    if (data) {
+      mergedSpec.data = Array.isArray(data) ? { values: data } : data;
+    }
+
+    return mergedSpec;
+  }
+
+  async function destroyChart() {
+    const currentViewHandle = viewHandle;
+    const currentContainer = container;
+
+    viewHandle = null;
+
+    if (currentViewHandle?.view) {
+      try {
+        await currentViewHandle.view.finalize();
+      } catch (error) {
+        console.error('Failed to finalize Vega view.', error);
+      }
+    }
+
+    if (currentContainer) {
+      currentContainer.innerHTML = '';
+    }
+  }
+
+  async function renderChart() {
+    const currentContainer = container;
+    const currentToken = ++renderToken;
+
+    if (!currentContainer || !hasAnyData()) {
+      return;
+    }
+
+    @isRendering = true;
+    @errorMessage = '';
+
+    await destroyChart();
+
+    try {
+      const result = await embed(currentContainer, buildSpec(), {
+        actions: actions ?? false,
+        renderer: renderer ?? 'svg',
+        height,
+      });
+
+      if (currentToken !== renderToken) {
+        try {
+          await result.view.finalize();
+        } catch (error) {
+          console.error('Failed to finalize stale Vega view.', error);
+        }
+        return;
+      }
+
+      viewHandle = result;
+      @hasRendered = true;
+    } catch (error) {
+      console.error('Failed to render Vega-Lite chart.', error);
+      @errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Unknown Vega-Lite rendering error.';
+      @hasRendered = false;
+    } finally {
+      if (currentToken === renderToken) {
+        @isRendering = false;
+      }
+    }
+  }
+
+  effect(() => {
+    const isMounted = @mounted;
+
+    spec;
+    data;
+    theme;
+    width;
+    height;
+    actions;
+    renderer;
+    refreshKey;
+
+    if (!isMounted) {
+      return;
+    }
+
+    if (!hasAnyData()) {
+      @hasRendered = false;
+      @errorMessage = '';
+      void destroyChart();
+      return;
+    }
+
+    void renderChart();
+
+    return () => {
+      void destroyChart();
+    };
+  });
+
+  <div
+    class={[
+      'flex w-full flex-col gap-2',
+      className,
+    ]}
+  >
+    <div
+      class={[
+        'relative min-h-[220px] w-full overflow-hidden rounded-lg border border-zinc-200 bg-white',
+        theme === 'neobrutalist' &&
+          'rounded-none border-2 border-black bg-[#fff8dc]',
+      ]}
+    >
+      <div
+        {ref (node: HTMLDivElement | null) => {
+          container = node;
+          @mounted = !!node;
+
+          return () => {
+            container = null;
+            @mounted = false;
+            void destroyChart();
+          };
+        }}
+        class="h-full w-full"
+      />
+
+      if (loading || @isRendering) {
+        <div
+          class={[
+            'absolute inset-0 flex items-center justify-center bg-white/80 text-sm text-zinc-500 backdrop-blur-[1px]',
+            theme === 'neobrutalist' &&
+              'bg-[#fff8dc]/90 text-black font-black uppercase',
+          ]}
+        >
+          <span>{'Rendering chart...'}</span>
+        </div>
+      } else if (@errorMessage) {
+        <div
+          class={[
+            'absolute inset-0 flex items-center justify-center bg-red-50/95 px-4 text-sm text-red-700',
+            theme === 'neobrutalist' &&
+              'bg-red-200 text-black font-black uppercase',
+          ]}
+        >
+          <span>{'Chart failed to render: '}{@errorMessage}</span>
+        </div>
+      } else if (!hasAnyData() && !children) {
+        <div
+          class={[
+            'absolute inset-0 flex items-center justify-center bg-zinc-50/95 text-sm text-zinc-500',
+            theme === 'neobrutalist' &&
+              'bg-white text-black font-black uppercase',
+          ]}
+        >
+          <span>{emptyMessage ?? 'No chart data provided.'}</span>
+        </div>
+      } else if (!@hasRendered && !children) {
+        <div
+          class={[
+            'absolute inset-0 flex items-center justify-center bg-zinc-50/60 text-sm text-zinc-400',
+            theme === 'neobrutalist' &&
+              'bg-[#fff8dc]/60 text-black/70 font-black uppercase',
+          ]}
+        >
+          <span>{'Preparing chart...'}</span>
+        </div>
+      }
+    </div>
+
+    if (children) {
+      <children />
+    }
+  </div>
+}

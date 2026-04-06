@@ -1,0 +1,206 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { Dialog, DialogHeader, DialogContent, DialogFooter } from '../components/dialog.ripple';
+
+type DialogDemoTheme = 'default' | 'neobrutalist';
+
+export component DialogDemo({ theme }: { theme?: DialogDemoTheme }) {
+
+    let defaultOpen = track(false);
+    let defaultDangerOpen = track(false);
+    let neoOpen = track(false);
+    let neoDangerOpen = track(false);
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Button variant="primary" onClick={() => @defaultOpen = true}>
+                {'Open Default Dialog'}
+            </Button>
+
+            <Button variant="danger" onClick={() => @defaultDangerOpen = true}>
+                {'Open Danger Dialog'}
+            </Button>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Button size="sm" variant="secondary" onClick={() => @defaultOpen = true}>
+                {'Small Trigger'}
+            </Button>
+
+            <Button size="md" variant="secondary" onClick={() => @defaultOpen = true}>
+                {'Medium Trigger'}
+            </Button>
+
+            <Button size="lg" variant="secondary" onClick={() => @defaultOpen = true}>
+                {'Large Trigger'}
+            </Button>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Button fullWidth variant="primary" onClick={() => @defaultOpen = true}>
+                {'Full width trigger'}
+            </Button>
+
+            <Button fullWidth variant="ghost" onClick={() => @defaultDangerOpen = true}>
+                {'Open destructive dialog'}
+            </Button>
+        </div>
+
+        <p>{'Default dialogs are controlled by buttons so you can test the transitions.'}</p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Button theme={resolvedTheme} variant="primary" onClick={() => @neoOpen = true}>
+                {'Open Neo Dialog'}
+            </Button>
+
+            <Button theme={resolvedTheme} variant="danger" onClick={() => @neoDangerOpen = true}>
+                {'Open Neo Danger'}
+            </Button>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Button theme={resolvedTheme} size="sm" variant="secondary" onClick={() => @neoOpen = true}>
+                {'Small Trigger'}
+            </Button>
+
+            <Button theme={resolvedTheme} size="md" variant="secondary" onClick={() => @neoOpen = true}>
+                {'Medium Trigger'}
+            </Button>
+
+            <Button theme={resolvedTheme} size="lg" variant="secondary" onClick={() => @neoOpen = true}>
+                {'Large Trigger'}
+            </Button>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Button theme={resolvedTheme} fullWidth variant="primary" onClick={() => @neoOpen = true}>
+                {'Full width trigger'}
+            </Button>
+
+            <Button theme={resolvedTheme} fullWidth variant="ghost" onClick={() => @neoDangerOpen = true}>
+                {'Open destructive dialog'}
+            </Button>
+        </div>
+
+        <p>{'Neobrutalist dialogs use the same trigger pattern for animation demos.'}</p>
+    </div>
+
+    <Dialog
+        open={@defaultOpen}
+        variant="primary"
+        size="md"
+        theme={resolvedTheme}
+        onClose={() => @defaultOpen = false}
+    >
+        <DialogHeader>
+            <h3 class="text-lg font-semibold">{'Default Dialog'}</h3>
+            <p class="text-sm opacity-80">{'This is the default themed dialog.'}</p>
+        </DialogHeader>
+
+        <DialogContent>
+            <p class="text-sm opacity-80">
+                {'Open and close this modal using the buttons or by clicking the overlay to preview the transition.'}
+            </p>
+        </DialogContent>
+
+        <DialogFooter>
+            <Button variant="ghost" onClick={() => @defaultOpen = false}>
+                {'Cancel'}
+            </Button>
+
+            <Button variant="primary" onClick={() => @defaultOpen = false}>
+                {'Confirm'}
+            </Button>
+        </DialogFooter>
+    </Dialog>
+
+    <Dialog
+        open={@defaultDangerOpen}
+        variant="danger"
+        size="sm"
+        theme={resolvedTheme}
+        onClose={() => @defaultDangerOpen = false}
+    >
+        <DialogHeader>
+            <h3 class="text-lg font-semibold">{'Delete Item?'}</h3>
+            <p class="text-sm opacity-80">{'This action cannot be undone.'}</p>
+        </DialogHeader>
+
+        <DialogContent>
+            <p class="text-sm opacity-80">
+                {'Use this example to demo a smaller destructive confirmation dialog.'}
+            </p>
+        </DialogContent>
+
+        <DialogFooter>
+            <Button variant="ghost" onClick={() => @defaultDangerOpen = false}>
+                {'Back'}
+            </Button>
+
+            <Button variant="danger" onClick={() => @defaultDangerOpen = false}>
+                {'Delete'}
+            </Button>
+        </DialogFooter>
+    </Dialog>
+
+    <Dialog
+        open={@neoOpen}
+        variant="primary"
+        size="md"
+        theme={resolvedTheme}
+        onClose={() => @neoOpen = false}
+    >
+        <DialogHeader>
+            <h3 class="text-lg font-black uppercase">{'Neo Dialog'}</h3>
+            <p class="text-sm">{'This is the neobrutalist themed dialog.'}</p>
+        </DialogHeader>
+
+        <DialogContent>
+            <p class="text-sm">
+                {'This version keeps the same structure but uses the heavier neobrutalist visual language.'}
+            </p>
+        </DialogContent>
+
+        <DialogFooter>
+            <Button theme={resolvedTheme} variant="ghost" onClick={() => @neoOpen = false}>
+                {'Cancel'}
+            </Button>
+
+            <Button theme={resolvedTheme} variant="primary" onClick={() => @neoOpen = false}>
+                {'Confirm'}
+            </Button>
+        </DialogFooter>
+    </Dialog>
+
+    <Dialog
+        open={@neoDangerOpen}
+        variant="danger"
+        size="lg"
+        theme={resolvedTheme}
+        onClose={() => @neoDangerOpen = false}
+    >
+        <DialogHeader>
+            <h3 class="text-lg font-black uppercase">{'Danger Zone'}</h3>
+            <p class="text-sm">{'Large neobrutalist destructive dialog.'}</p>
+        </DialogHeader>
+
+        <DialogContent>
+            <p class="text-sm">
+                {'This larger example is useful for showing the scale animation and the overlay transition.'}
+            </p>
+        </DialogContent>
+
+        <DialogFooter>
+            <Button theme={resolvedTheme} variant="secondary" onClick={() => @neoDangerOpen = false}>
+                {'Close'}
+            </Button>
+
+            <Button theme={resolvedTheme} variant="danger" onClick={() => @neoDangerOpen = false}>
+                {'Proceed'}
+            </Button>
+        </DialogFooter>
+    </Dialog>
+}

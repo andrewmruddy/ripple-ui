@@ -1,0 +1,473 @@
+import { effect, track } from 'ripple';
+import {
+	DropdownMenu,
+	DropdownMenuTrigger,
+	DropdownMenuContent,
+	DropdownMenuItem,
+} from '../components/dropdown-menu.ripple';
+
+type DemoTheme = 'default' | 'neobrutalist';
+type MenuKey = 'primary' | 'secondary' | 'ghost' | 'danger' | 'fullWidth' | 'disabled' | 'small' | 'medium' | 'large';
+
+export component DropdownMenuDemo({ theme }: { theme?: DemoTheme }) {
+	const resolvedTheme = theme ?? 'default';
+	let selected = track('None');
+	let primaryOpen = track(false);
+	let secondaryOpen = track(false);
+	let ghostOpen = track(false);
+	let dangerOpen = track(false);
+	let fullWidthOpen = track(false);
+	let disabledExampleOpen = track(false);
+	let smallOpen = track(false);
+	let mediumOpen = track(false);
+	let largeOpen = track(false);
+
+	function closeAllMenus() {
+		@primaryOpen = false;
+		@secondaryOpen = false;
+		@ghostOpen = false;
+		@dangerOpen = false;
+		@fullWidthOpen = false;
+		@disabledExampleOpen = false;
+		@smallOpen = false;
+		@mediumOpen = false;
+		@largeOpen = false;
+	}
+
+	function toggleMenu(menu: MenuKey) {
+		const shouldOpen =
+			menu === 'primary' && !@primaryOpen || menu === 'secondary' && !@secondaryOpen ||
+				menu === 'ghost' && !@ghostOpen ||
+				menu === 'danger' && !@dangerOpen ||
+				menu === 'fullWidth' && !@fullWidthOpen ||
+				menu === 'disabled' && !@disabledExampleOpen ||
+				menu === 'small' && !@smallOpen ||
+				menu === 'medium' && !@mediumOpen ||
+				menu === 'large' && !@largeOpen;
+
+		closeAllMenus();
+
+		if (!shouldOpen) {
+			return;
+		}
+
+		if (menu === 'primary') @primaryOpen = true;
+		if (menu === 'secondary') @secondaryOpen = true;
+		if (menu === 'ghost') @ghostOpen = true;
+		if (menu === 'danger') @dangerOpen = true;
+		if (menu === 'fullWidth') @fullWidthOpen = true;
+		if (menu === 'disabled') @disabledExampleOpen = true;
+		if (menu === 'small') @smallOpen = true;
+		if (menu === 'medium') @mediumOpen = true;
+		if (menu === 'large') @largeOpen = true;
+	}
+
+	function selectItem(label: string) {
+		@selected = label;
+		closeAllMenus();
+	}
+
+	effect(() => {
+		function handleDocumentMouseDown(event: MouseEvent) {
+			const target = event.target as HTMLElement | null;
+			if (!target) {
+				return;
+			}
+
+			if (target.closest('[data-dropdown-demo-menu]')) {
+				return;
+			}
+
+			closeAllMenus();
+		}
+
+		document.addEventListener('mousedown', handleDocumentMouseDown);
+
+		return () => {
+			document.removeEventListener('mousedown', handleDocumentMouseDown);
+		};
+	});
+
+	<div class="flex flex-col gap-8 p-6">
+		<div class="flex items-start justify-between gap-4">
+			<div class="max-w-3xl space-y-2">
+				<h1
+					class={[
+						'text-3xl',
+						resolvedTheme === 'default' && 'font-semibold text-zinc-950',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase text-black',
+					]}
+				>
+					{'Dropdown Menu Demo'}
+				</h1>
+
+				<p
+					class={[
+						'text-base',
+						resolvedTheme === 'default' && 'text-zinc-600',
+						resolvedTheme === 'neobrutalist' && 'font-bold text-black',
+					]}
+				>
+					{'Dropdown menus provide compact action lists for profile controls, row actions, and contextual menus.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="space-y-4">
+			<h2
+				class={[
+					'text-xl',
+					resolvedTheme === 'default' && 'font-semibold text-zinc-950',
+					resolvedTheme === 'neobrutalist' && 'font-black uppercase text-black',
+				]}
+			>
+				{'Variants'}
+			</h2>
+
+			<div class="flex flex-wrap gap-4">
+				<DropdownMenu open={@primaryOpen} variant="primary" theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							variant="primary"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('primary')}
+						>
+							{'Primary Menu'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@primaryOpen}
+							variant="primary"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="ghost"
+								onClick={() => selectItem('Profile')}
+							>
+								<span>{'Profile'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="ghost"
+								onClick={() => selectItem('Settings')}
+							>
+								<span>{'Settings'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="danger"
+								onClick={() => selectItem('Delete')}
+							>
+								<span>{'Delete'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+
+				<DropdownMenu open={@secondaryOpen} variant="secondary" theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							variant="secondary"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('secondary')}
+						>
+							{'Secondary Menu'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@secondaryOpen}
+							variant="secondary"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="secondary"
+								onClick={() => selectItem('Edit')}
+							>
+								<span>{'Edit'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="secondary"
+								onClick={() => selectItem('Duplicate')}
+							>
+								<span>{'Duplicate'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem theme={resolvedTheme} variant="secondary" disabled>
+								<span>{'Disabled Item'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+
+				<DropdownMenu open={@ghostOpen} variant="ghost" theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							variant="ghost"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('ghost')}
+						>
+							{'Ghost Menu'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@ghostOpen}
+							variant="ghost"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="ghost"
+								onClick={() => selectItem('Share')}
+							>
+								<span>{'Share'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="ghost"
+								onClick={() => selectItem('Archive')}
+							>
+								<span>{'Archive'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+
+				<DropdownMenu open={@dangerOpen} variant="danger" theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							variant="danger"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('danger')}
+						>
+							{'Danger Menu'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@dangerOpen}
+							variant="danger"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="danger"
+								onClick={() => selectItem('Remove')}
+							>
+								<span>{'Remove'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="danger"
+								onClick={() => selectItem('Reset')}
+							>
+								<span>{'Reset'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+			</div>
+		</div>
+
+		<div class="space-y-4">
+			<h2
+				class={[
+					'text-xl',
+					resolvedTheme === 'default' && 'font-semibold text-zinc-950',
+					resolvedTheme === 'neobrutalist' && 'font-black uppercase text-black',
+				]}
+			>
+				{'Sizes and Width'}
+			</h2>
+
+			<div class="flex flex-wrap gap-4">
+				<DropdownMenu open={@smallOpen} theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							size="sm"
+							variant="secondary"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('small')}
+						>
+							{'Small Trigger'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@smallOpen}
+							variant="secondary"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="secondary"
+								onClick={() => selectItem('Small / Quick Action')}
+							>
+								<span>{'Quick Action'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+
+				<DropdownMenu open={@mediumOpen} theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							size="md"
+							variant="secondary"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('medium')}
+						>
+							{'Medium Trigger'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@mediumOpen}
+							variant="secondary"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="secondary"
+								onClick={() => selectItem('Medium / Review Item')}
+							>
+								<span>{'Review Item'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+
+				<DropdownMenu open={@largeOpen} theme={resolvedTheme}>
+					<div data-dropdown-demo-menu>
+						<DropdownMenuTrigger
+							size="lg"
+							variant="secondary"
+							theme={resolvedTheme}
+							onClick={() => toggleMenu('large')}
+						>
+							{'Large Trigger'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@largeOpen}
+							variant="secondary"
+							theme={resolvedTheme}
+							align="start"
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="secondary"
+								onClick={() => selectItem('Large / Escalate Review')}
+							>
+								<span>{'Escalate Review'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+			</div>
+
+			<div class="max-w-sm">
+				<DropdownMenu
+					open={@fullWidthOpen}
+					variant="primary"
+					theme={resolvedTheme}
+					fullWidth
+				>
+					<div data-dropdown-demo-menu class="w-full">
+						<DropdownMenuTrigger
+							variant="primary"
+							theme={resolvedTheme}
+							fullWidth
+							onClick={() => toggleMenu('fullWidth')}
+						>
+							{'Full Width Trigger'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@fullWidthOpen}
+							variant="primary"
+							theme={resolvedTheme}
+							fullWidth
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="ghost"
+								onClick={() => selectItem('Assign Owner')}
+							>
+								<span>{'Assign Owner'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="ghost"
+								onClick={() => selectItem('Export Summary')}
+							>
+								<span>{'Export Summary'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+			</div>
+
+			<div class="max-w-sm">
+				<DropdownMenu
+					open={@disabledExampleOpen}
+					variant="secondary"
+					theme={resolvedTheme}
+					fullWidth
+				>
+					<div data-dropdown-demo-menu class="w-full">
+						<DropdownMenuTrigger
+							variant="secondary"
+							theme={resolvedTheme}
+							fullWidth
+							onClick={() => toggleMenu('disabled')}
+						>
+							{'Disabled Item Example'}
+						</DropdownMenuTrigger>
+
+						<DropdownMenuContent
+							open={@disabledExampleOpen}
+							variant="secondary"
+							theme={resolvedTheme}
+							fullWidth
+						>
+							<DropdownMenuItem
+								theme={resolvedTheme}
+								variant="secondary"
+								onClick={() => selectItem('Rename')}
+							>
+								<span>{'Rename'}</span>
+							</DropdownMenuItem>
+
+							<DropdownMenuItem theme={resolvedTheme} variant="secondary" disabled>
+								<span>{'Delete Permanently'}</span>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</div>
+				</DropdownMenu>
+			</div>
+		</div>
+
+		<p
+			class={[
+				'text-lg',
+				resolvedTheme === 'default' && 'font-medium text-zinc-900',
+				resolvedTheme === 'neobrutalist' && 'font-black uppercase text-black',
+			]}
+		>
+			{'Selected: '}
+			{@selected}
+		</p>
+	</div>
+}

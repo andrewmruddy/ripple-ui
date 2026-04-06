@@ -1,0 +1,208 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { Card } from '../components/card.ripple';
+import { Field, Label, HelperText } from '../components/field.ripple';
+import { Input } from '../components/input.ripple';
+
+type LoginDemoTheme = 'default' | 'neobrutalist';
+
+export component LoginPlaygroundDemo({ theme: sharedTheme }: { theme?: LoginDemoTheme }) {
+	let theme = track<LoginDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex max-w-3xl flex-col gap-2">
+			<h2
+				class={[
+					'text-base',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Login Playground'}
+			</h2>
+
+			<p class="text-sm opacity-75">
+				{'A centered authentication surface that shows how Ripple UI components can compose into a clean sign-in page.'}
+			</p>
+		</div>
+
+		<div
+			class={[
+				'relative flex min-h-[46rem] items-center justify-center overflow-hidden border p-6',
+				@theme === 'default' && 'rounded-3xl border-zinc-200 bg-zinc-100 text-zinc-900',
+				@theme === 'neobrutalist' &&
+					'border-2 border-black bg-yellow-300 text-black shadow-[8px_8px_0px_0px_black]',
+			]}
+		>
+			<div class="relative z-10 flex w-full max-w-sm flex-col gap-5">
+				<div
+					class={[
+						'flex items-center justify-between',
+						@theme === 'default' && 'text-zinc-600',
+						@theme === 'neobrutalist' && 'text-black',
+					]}
+				>
+					<div class="flex items-center gap-3">
+						<div
+							class={[
+								'flex h-10 w-10 items-center justify-center text-xs',
+								@theme === 'default' &&
+									'rounded-2xl border border-white/70 bg-white/90 font-semibold text-blue-600 shadow-sm',
+								@theme === 'neobrutalist' &&
+									'border-2 border-black bg-white font-black shadow-[4px_4px_0px_0px_black]',
+							]}
+						>
+							{'UI'}
+						</div>
+
+						<div class="flex flex-col">
+							<span
+								class={[
+									'text-sm',
+									@theme === 'default' && 'font-semibold text-zinc-900',
+									@theme === 'neobrutalist' && 'font-black uppercase',
+								]}
+							>
+								{'Ripple UI'}
+							</span>
+							<span class="text-xs opacity-70">{'Secure workspace access'}</span>
+						</div>
+					</div>
+
+					<div
+						class={[
+							'px-3 py-1.5 text-xs',
+							@theme === 'default' &&
+								'rounded-full border border-white/70 bg-white/80 font-medium text-zinc-600 shadow-sm',
+							@theme === 'neobrutalist' &&
+								'border-2 border-black bg-white font-black uppercase shadow-[3px_3px_0px_0px_black]',
+						]}
+					>
+						{'Member Access'}
+					</div>
+				</div>
+
+				<Card
+					{@theme}
+					padding="lg"
+					variant={@theme === 'default' ? 'primary' : 'secondary'}
+					fullWidth
+				>
+					<div class="flex flex-col gap-2">
+						<h3
+							class={[
+								'text-2xl',
+								@theme === 'default' && 'font-semibold text-zinc-950',
+								@theme === 'neobrutalist' && 'font-black uppercase text-black',
+							]}
+						>
+							{'Login to your account'}
+						</h3>
+
+						<p
+							class={[
+								'text-sm',
+								@theme === 'default' && 'text-zinc-500',
+								@theme === 'neobrutalist' && 'text-black/70',
+							]}
+						>
+							{'Enter your email below to login to your account.'}
+						</p>
+					</div>
+
+					<div class="flex flex-col gap-4">
+						<Field {@theme} fullWidth>
+							<Label htmlFor="playground-login-email" {@theme}>{'Email'}</Label>
+							<Input
+								id="playground-login-email"
+								type="email"
+								{@theme}
+								variant={@theme === 'default' ? 'primary' : 'secondary'}
+								fullWidth
+								placeholder="m@example.com"
+								autocomplete="email"
+							/>
+						</Field>
+
+						<Field {@theme} fullWidth>
+							<div class="flex items-center justify-between gap-4">
+								<Label htmlFor="playground-login-password" {@theme}>
+									{'Password'}
+								</Label>
+								<button
+									type="button"
+									class={[
+										'text-sm underline underline-offset-4',
+										@theme === 'default' && 'text-zinc-600 hover:text-zinc-900',
+										@theme === 'neobrutalist' && 'font-bold text-black',
+									]}
+								>
+									{'Forgot your password?'}
+								</button>
+							</div>
+							<Input
+								id="playground-login-password"
+								type="password"
+								{@theme}
+								variant={@theme === 'default' ? 'primary' : 'secondary'}
+								fullWidth
+								autocomplete="current-password"
+							/>
+						</Field>
+
+						<div class="flex flex-col gap-3 pt-2">
+							<Button {@theme} type="submit" fullWidth>{'Login'}</Button>
+							<Button {@theme} variant="secondary" fullWidth>
+								{'Login with Google'}
+							</Button>
+						</div>
+					</div>
+
+					<div class="flex flex-col gap-3">
+						<HelperText {@theme}>
+							{'Use any placeholder credentials for this demo surface.'}
+						</HelperText>
+
+						<p
+							class={[
+								'text-center text-sm',
+								@theme === 'default' && 'text-zinc-500',
+								@theme === 'neobrutalist' && 'text-black/75',
+							]}
+						>
+							{'Don\'t have an account? '}
+							<button
+								type="button"
+								class={[
+									'underline underline-offset-4',
+									@theme === 'default' && 'text-zinc-900',
+									@theme === 'neobrutalist' && 'font-bold text-black',
+								]}
+							>
+								{'Sign up'}
+							</button>
+						</p>
+					</div>
+				</Card>
+
+				<div
+					class={[
+						'flex items-center justify-center gap-3 text-xs',
+						@theme === 'default' && 'text-zinc-500',
+						@theme === 'neobrutalist' && 'font-bold uppercase text-black/70',
+					]}
+				>
+					<span>{'SOC 2 Ready'}</span>
+					<span class="opacity-40">{'•'}</span>
+					<span>{'SSO Friendly'}</span>
+					<span class="opacity-40">{'•'}</span>
+					<span>{'Audit Logged'}</span>
+				</div>
+			</div>
+		</div>
+	</div>
+}

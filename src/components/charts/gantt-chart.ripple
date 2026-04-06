@@ -1,0 +1,385 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type TimelineAxisType = 'temporal' | 'quantitative';
+
+interface GanttDependency {
+	from: string;
+	to: string;
+}
+
+interface GanttChartProps {
+	data: Record<string, unknown>[];
+	itemField: string;
+	startField: string;
+	endField: string;
+	colorField?: string;
+	dependencies?: GanttDependency[];
+	title?: string;
+	itemTitle?: string;
+	startTitle?: string;
+	endTitle?: string;
+	criticalPathField?: string;
+	highlightCriticalPath?: boolean;
+	showDependencies?: boolean;
+	xType?: TimelineAxisType;
+	showText?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function buildDependencyData(
+	data: Record<string, unknown>[],
+	itemField: string,
+	startField: string,
+	endField: string,
+	dependencies?: GanttDependency[],
+): Record<string, unknown>[] {
+	if (!dependencies || dependencies.length === 0) {
+		return [];
+	}
+
+	const rowByItem = new Map<string, Record<string, unknown>>();
+
+	for (const row of data) {
+		rowByItem.set(String(row[itemField] ?? ''), row);
+	}
+
+	const dependencyRows = dependencies.map((dependency) => {
+		const source = rowByItem.get(dependency.from);
+		const target = rowByItem.get(dependency.to);
+
+		if (!source || !target) {
+			return null;
+		}
+
+		return {
+			from: dependency.from,
+			to: dependency.to,
+			sourceEnd: source[endField],
+			targetStart: target[startField],
+			sourceItem: source[itemField],
+			targetItem: target[itemField],
+		};
+	}).filter(Boolean);
+
+	return dependencyRows as Record<string, unknown>[];
+}
+
+function buildGanttChartSpec(
+	data: Record<string, unknown>[],
+	itemField: string,
+	startField: string,
+	endField: string,
+	colorField?: string,
+	dependencies?: GanttDependency[],
+	title?: string,
+	itemTitle?: string,
+	startTitle?: string,
+	endTitle?: string,
+	criticalPathField?: string,
+	highlightCriticalPath?: boolean,
+	showDependencies?: boolean,
+	xType?: TimelineAxisType,
+	showText?: boolean,
+	theme?: ChartTheme,
+): VisualizationSpec {
+	const resolvedTheme = resolveDemoTheme(theme);
+	const palette = getChartPalette(resolvedTheme);
+	const resolvedXType = xType ?? 'temporal';
+	const hasColorField = !!colorField;
+	const hasCriticalPathField = !!criticalPathField;
+	const shouldShowDependencies = showDependencies ?? false;
+	const shouldHighlightCriticalPath = highlightCriticalPath ?? false;
+	const dependencyData = buildDependencyData(data, itemField, startField, endField, dependencies);
+
+	const sharedEncoding = {
+		x: {
+			field: startField,
+			type: resolvedXType,
+			title: startTitle ?? 'Start',
+		},
+		x2: {
+			field: endField,
+		},
+		y: {
+			field: itemField,
+			type: 'nominal',
+			title: itemTitle,
+			sort: null,
+		},
+		...(hasColorField
+			? {
+					color: {
+						field: colorField!,
+						type: 'nominal',
+						title: colorField,
+						scale: {
+							range: palette.categorical,
+						},
+					},
+				}
+			: {}),
+		...(shouldHighlightCriticalPath && hasCriticalPathField
+			? {
+					opacity: {
+						condition: {
+							test: `datum.${criticalPathField} === true`,
+							value: 1,
+						},
+						value: 0.32,
+					},
+					strokeWidth: {
+						condition: {
+							test: `datum.${criticalPathField} === true`,
+							value: resolvedTheme === 'neobrutalist' ? 3 : 2,
+						},
+						value: resolvedTheme === 'neobrutalist' ? 2 : 1,
+					},
+					stroke: {
+						condition: {
+							test: `datum.${criticalPathField} === true`,
+							value: resolvedTheme === 'neobrutalist' ? '#ef4444' : '#b91c1c',
+						},
+						value: resolvedTheme === 'neobrutalist' ? '#000000' : '#ffffff',
+					},
+				}
+			: {}),
+		tooltip: [
+			{
+				field: itemField,
+				type: 'nominal',
+				title: itemTitle ?? itemField,
+			},
+			...(hasColorField
+				? [
+						{
+							field: colorField!,
+							type: 'nominal',
+							title: colorField,
+						},
+					]
+				: []),
+			{
+				field: startField,
+				type: resolvedXType,
+				title: startTitle ?? startField,
+			},
+			{
+				field: endField,
+				type: resolvedXType,
+				title: endTitle ?? endField,
+			},
+			...(hasCriticalPathField
+				? [
+						{
+							field: criticalPathField!,
+							type: 'nominal',
+							title: 'Critical Path',
+						},
+					]
+				: []),
+		],
+	};
+
+	const layers: Record<string, unknown>[] = [
+		{
+			mark: {
+				type: 'bar',
+				cornerRadius: resolvedTheme === 'neobrutalist' ? 0 : 4,
+				height: {
+					band: 0.7,
+				},
+			},
+			encoding: sharedEncoding,
+		},
+	];
+
+	if (shouldShowDependencies && dependencyData.length > 0) {
+		layers.push(
+			{
+				data: {
+					values: dependencyData,
+				},
+				mark: {
+					type: 'rule',
+					strokeCap: 'round',
+					strokeWidth: resolvedTheme === 'neobrutalist' ? 3 : 2,
+					stroke: resolvedTheme === 'neobrutalist' ? '#000000' : palette.neutral,
+				},
+				encoding: {
+					x: {
+						field: 'sourceEnd',
+						type: resolvedXType,
+					},
+					x2: {
+						field: 'targetStart',
+					},
+					y: {
+						field: 'sourceItem',
+						type: 'nominal',
+						sort: null,
+					},
+					y2: {
+						field: 'targetItem',
+					},
+					tooltip: [
+						{
+							field: 'from',
+							type: 'nominal',
+							title: 'Depends On',
+						},
+						{
+							field: 'to',
+							type: 'nominal',
+							title: 'Next Task',
+						},
+					],
+				},
+			},
+		);
+
+		layers.push(
+			{
+				data: {
+					values: dependencyData,
+				},
+				mark: {
+					type: 'point',
+					filled: true,
+					size: resolvedTheme === 'neobrutalist' ? 90 : 55,
+					strokeWidth: resolvedTheme === 'neobrutalist' ? 2 : 1,
+					stroke: resolvedTheme === 'neobrutalist' ? '#000000' : '#ffffff',
+				},
+				encoding: {
+					x: {
+						field: 'targetStart',
+						type: resolvedXType,
+					},
+					y: {
+						field: 'targetItem',
+						type: 'nominal',
+						sort: null,
+					},
+					color: {
+						value: resolvedTheme === 'neobrutalist' ? '#000000' : palette.neutral,
+					},
+				},
+			},
+		);
+	}
+
+	if (showText ?? false) {
+		layers.push(
+			{
+				mark: {
+					type: 'text',
+					align: 'left',
+					baseline: 'middle',
+					dx: 6,
+					fontWeight: 700,
+				},
+				encoding: {
+					x: {
+						field: startField,
+						type: resolvedXType,
+					},
+					y: {
+						field: itemField,
+						type: 'nominal',
+						sort: null,
+					},
+					text: {
+						field: itemField,
+						type: 'nominal',
+					},
+					color: {
+						value: resolvedTheme === 'neobrutalist' ? '#000000' : '#ffffff',
+					},
+					opacity: shouldHighlightCriticalPath && hasCriticalPathField
+						? {
+								condition: {
+									test: `datum.${criticalPathField} === true`,
+									value: 1,
+								},
+								value: 0.5,
+							}
+						: undefined,
+				},
+			},
+		);
+	}
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: layers,
+	};
+}
+
+export component GanttChart({
+	data,
+	itemField,
+	startField,
+	endField,
+	colorField,
+	dependencies,
+	title,
+	itemTitle,
+	startTitle,
+	endTitle,
+	criticalPathField,
+	highlightCriticalPath,
+	showDependencies,
+	xType,
+	showText,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: GanttChartProps) {
+	const dependencyKey =
+		dependencies?.map((dependency) => `${dependency.from}->${dependency.to}`).join('|') ?? '';
+
+	<VegaLiteChart
+		spec={buildGanttChartSpec(
+			data,
+			itemField,
+			startField,
+			endField,
+			colorField,
+			dependencies,
+			title,
+			itemTitle,
+			startTitle,
+			endTitle,
+			criticalPathField,
+			highlightCriticalPath,
+			showDependencies,
+			xType,
+			showText,
+			theme,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${itemField}:${startField}:${endField}:${colorField ?? ''}:${dependencyKey}:${
+			criticalPathField ?? ''
+		}:${highlightCriticalPath ?? false}:${showDependencies ?? false}:${xType ?? 'temporal'}:${
+			showText ?? false
+		}:${resolveDemoTheme(theme)}`}
+	/>
+}

@@ -1,0 +1,212 @@
+import { resolveDemoTheme } from '../demo-theme';
+// dropdown-menu.ripple
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+import { Card } from './card.ripple';
+
+type DropdownMenuVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type DropdownMenuSize = 'sm' | 'md' | 'lg';
+type DropdownMenuTheme = 'default' | 'neobrutalist';
+type DropdownMenuAlign = 'start' | 'end';
+
+interface DropdownMenuProps {
+	children?: Component;
+	open?: boolean;
+	variant?: DropdownMenuVariant;
+	size?: DropdownMenuSize;
+	theme?: DropdownMenuTheme;
+	align?: DropdownMenuAlign;
+	fullWidth?: boolean;
+}
+
+interface DropdownMenuTriggerProps {
+	children?: Component;
+	variant?: DropdownMenuVariant;
+	size?: DropdownMenuSize;
+	theme?: DropdownMenuTheme;
+	fullWidth?: boolean;
+	disabled?: boolean;
+	onClick?: (event: MouseEvent) => void;
+}
+
+interface DropdownMenuContentProps {
+	children?: Component;
+	open?: boolean;
+	variant?: DropdownMenuVariant;
+	size?: DropdownMenuSize;
+	theme?: DropdownMenuTheme;
+	align?: DropdownMenuAlign;
+	fullWidth?: boolean;
+}
+
+interface DropdownMenuItemProps {
+	children?: Component;
+	variant?: DropdownMenuVariant;
+	size?: DropdownMenuSize;
+	theme?: DropdownMenuTheme;
+	disabled?: boolean;
+	onClick?: (event: MouseEvent) => void;
+}
+
+export component DropdownMenu({
+	children,
+	open,
+	variant,
+	size,
+	theme,
+	align,
+	fullWidth,
+}: DropdownMenuProps) {
+	<div
+		class={[
+			'relative inline-flex flex-col',
+			fullWidth && 'w-full',
+		]}
+		data-open={open ? 'true' : 'false'}
+		data-variant={variant ?? 'primary'}
+		data-size={size ?? 'md'}
+		data-theme={resolveDemoTheme(theme)}
+		data-align={align ?? 'start'}
+	>
+		if (children) {
+			<children />
+		} else {
+			<DropdownMenuTrigger
+				variant={variant ?? 'primary'}
+				size={size ?? 'md'}
+				theme={resolveDemoTheme(theme)}
+				{fullWidth}
+			>
+				{'Open menu'}
+			</DropdownMenuTrigger>
+
+			<DropdownMenuContent
+				{open}
+				variant={variant ?? 'primary'}
+				size={size ?? 'md'}
+				theme={resolveDemoTheme(theme)}
+				align={align ?? 'start'}
+				{fullWidth}
+			>
+				<DropdownMenuItem theme={resolveDemoTheme(theme)}>{'Menu item'}</DropdownMenuItem>
+			</DropdownMenuContent>
+		}
+	</div>
+}
+
+export component DropdownMenuTrigger({
+	children,
+	variant,
+	size,
+	theme,
+	fullWidth,
+	disabled,
+	onClick,
+}: DropdownMenuTriggerProps) {
+	const isDisabled = !!disabled;
+
+	function handleClick(event: MouseEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onClick?.(event);
+	}
+
+	<Button
+		variant={variant ?? 'primary'}
+		size={size ?? 'md'}
+		theme={resolveDemoTheme(theme)}
+		{fullWidth}
+		disabled={isDisabled}
+		onClick={handleClick}
+	>
+		if (children) {
+			<children />
+		} else {
+			{'Trigger'}
+		}
+	</Button>
+}
+
+export component DropdownMenuContent({
+	children,
+	open,
+	variant,
+	size,
+	theme,
+	align,
+	fullWidth,
+}: DropdownMenuContentProps) {
+	const sizeClasses: Record<DropdownMenuSize, string> = {
+		sm: 'min-w-40',
+		md: 'min-w-48',
+		lg: 'min-w-56',
+	};
+
+	const alignClasses: Record<DropdownMenuAlign, string> = {
+		start: 'left-0',
+		end: 'right-0',
+	};
+
+	const openClasses = 'pointer-events-auto opacity-100 translate-y-0 scale-100';
+	const closedClasses = 'pointer-events-none opacity-0 -translate-y-1 scale-95';
+
+	<div
+		class={[
+			'absolute top-full z-50 mt-2 transition-all duration-150',
+			sizeClasses[size ?? 'md'],
+			alignClasses[align ?? 'start'],
+			fullWidth && 'w-full',
+			open ? openClasses : closedClasses,
+		]}
+	>
+		<Card variant={variant ?? 'primary'} padding="sm" theme={resolveDemoTheme(theme)} fullWidth>
+			<div class="flex flex-col gap-1">
+				if (children) {
+					<children />
+				}
+			</div>
+		</Card>
+	</div>
+}
+
+export component DropdownMenuItem({
+	children,
+	variant,
+	size,
+	theme,
+	disabled,
+	onClick,
+}: DropdownMenuItemProps) {
+	const isDisabled = !!disabled;
+
+	function handleClick(event: MouseEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onClick?.(event);
+	}
+
+	<Button
+		variant={variant ?? 'ghost'}
+		size={size ?? 'sm'}
+		theme={resolveDemoTheme(theme)}
+		fullWidth
+		disabled={isDisabled}
+		onClick={handleClick}
+	>
+		<span class="flex w-full items-center justify-between gap-2">
+			if (children) {
+				<children />
+			} else {
+				<span>{'Item'}</span>
+			}
+		</span>
+	</Button>
+}

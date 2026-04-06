@@ -1,0 +1,74 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type AvatarVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type AvatarSize = 'sm' | 'md' | 'lg';
+type AvatarTheme = 'default' | 'neobrutalist';
+
+interface AvatarProps {
+  children?: Component;
+  src?: string;
+  alt?: string;
+  fallback?: string;
+  variant?: AvatarVariant;
+  size?: AvatarSize;
+  theme?: AvatarTheme;
+}
+
+export component Avatar({
+  children,
+  src,
+  alt,
+  fallback,
+  variant,
+  size,
+  theme,
+}: AvatarProps) {
+  const sizeClasses: Record<AvatarSize, string> = {
+    sm: 'size-8 text-xs',
+    md: 'size-10 text-sm',
+    lg: 'size-14 text-base',
+  };
+
+  const themeBaseClasses: Record<AvatarTheme, string> = {
+    default: 'inline-flex items-center justify-center overflow-hidden rounded-full border font-medium',
+    neobrutalist: 'inline-flex items-center justify-center overflow-hidden rounded-none border-2 border-black font-black uppercase',
+  };
+
+  const themeVariantClasses: Record<AvatarTheme, Record<AvatarVariant, string>> = {
+    default: {
+      primary: 'bg-blue-100 text-blue-700 border-blue-200',
+      secondary: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+      ghost: 'bg-white text-zinc-700 border-zinc-300',
+      danger: 'bg-red-100 text-red-700 border-red-200',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300 text-black',
+      secondary: 'bg-white text-black',
+      ghost: 'bg-lime-200 text-black',
+      danger: 'bg-red-500 text-white',
+    },
+  };
+
+  <span
+    class={[
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      if (src) {
+        <img
+          src={src}
+          alt={alt ?? 'Avatar'}
+          class="h-full w-full object-cover"
+        />
+      } else {
+        <span>{fallback ?? 'AR'}</span>
+      }
+    }
+  </span>
+}

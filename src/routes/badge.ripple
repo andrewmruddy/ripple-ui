@@ -1,0 +1,141 @@
+import { track } from 'ripple';
+import { Badge } from '../components/badge.ripple';
+
+type BadgeDemoTheme = 'default' | 'neobrutalist';
+
+export component BadgeDemo({ theme }: { theme?: BadgeDemoTheme }) {
+    let count = track(3);
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Badge variant="primary">
+                {'Primary'}
+            </Badge>
+
+            <Badge variant="secondary">
+                {'Secondary'}
+            </Badge>
+
+            <Badge variant="ghost">
+                {'Ghost'}
+            </Badge>
+
+            <Badge variant="danger">
+                {'Danger'}
+            </Badge>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Badge size="sm">
+                {'Small'}
+            </Badge>
+
+            <Badge size="md">
+                {'Medium'}
+            </Badge>
+
+            <Badge size="lg">
+                {'Large'}
+            </Badge>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <div class="flex flex-wrap gap-3">
+                <Badge rounded>
+                    {'Rounded'}
+                </Badge>
+
+                <Badge withDot variant="primary">
+                    {'Online'}
+                </Badge>
+
+                <Badge withDot variant="danger">
+                    {'Offline'}
+                </Badge>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <Badge variant="secondary">
+                    {'Notifications'}
+                </Badge>
+
+                <Badge variant="primary" rounded>
+                    {@count}
+                </Badge>
+
+                <Badge variant="danger" rounded>
+                    {'99+'}
+                </Badge>
+            </div>
+        </div>
+
+        <p>{'Badge count: '}{@count}</p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Badge theme={resolvedTheme} variant="primary">
+                {'Primary'}
+            </Badge>
+
+            <Badge theme={resolvedTheme} variant="secondary">
+                {'Secondary'}
+            </Badge>
+
+            <Badge theme={resolvedTheme} variant="ghost">
+                {'Ghost'}
+            </Badge>
+
+            <Badge theme={resolvedTheme} variant="danger">
+                {'Danger'}
+            </Badge>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Badge theme={resolvedTheme} size="sm">
+                {'Small'}
+            </Badge>
+
+            <Badge theme={resolvedTheme} size="md">
+                {'Medium'}
+            </Badge>
+
+            <Badge theme={resolvedTheme} size="lg">
+                {'Large'}
+            </Badge>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <div class="flex flex-wrap gap-3">
+                <Badge theme={resolvedTheme} rounded>
+                    {'Rounded'}
+                </Badge>
+
+                <Badge theme={resolvedTheme} withDot variant="primary">
+                    {'Online'}
+                </Badge>
+
+                <Badge theme={resolvedTheme} withDot variant="danger">
+                    {'Offline'}
+                </Badge>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <Badge theme={resolvedTheme} variant="secondary">
+                    {'Notifications'}
+                </Badge>
+
+                <Badge theme={resolvedTheme} variant="primary" rounded>
+                    {@count}
+                </Badge>
+
+                <Badge theme={resolvedTheme} variant="danger" rounded>
+                    {'99+'}
+                </Badge>
+            </div>
+        </div>
+
+        <p>{'Badge count: '}{@count}</p>
+    </div>
+}

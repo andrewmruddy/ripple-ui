@@ -1,0 +1,250 @@
+// routes/box-plot-demo.ripple
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { BoxPlot } from '../components/charts/boxplot.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type BoxPlotDemoTheme = 'default' | 'neobrutalist';
+
+const operatorCycleTimeData = [
+	{ operator: 'A', seconds: 42 },
+	{ operator: 'A', seconds: 39 },
+	{ operator: 'A', seconds: 44 },
+	{ operator: 'A', seconds: 41 },
+	{ operator: 'A', seconds: 40 },
+	{ operator: 'A', seconds: 43 },
+	{ operator: 'A', seconds: 38 },
+	{ operator: 'A', seconds: 47 },
+	{ operator: 'B', seconds: 51 },
+	{ operator: 'B', seconds: 49 },
+	{ operator: 'B', seconds: 54 },
+	{ operator: 'B', seconds: 50 },
+	{ operator: 'B', seconds: 48 },
+	{ operator: 'B', seconds: 52 },
+	{ operator: 'B', seconds: 56 },
+	{ operator: 'B', seconds: 47 },
+	{ operator: 'C', seconds: 36 },
+	{ operator: 'C', seconds: 38 },
+	{ operator: 'C', seconds: 35 },
+	{ operator: 'C', seconds: 39 },
+	{ operator: 'C', seconds: 37 },
+	{ operator: 'C', seconds: 40 },
+	{ operator: 'C', seconds: 34 },
+	{ operator: 'C', seconds: 42 },
+	{ operator: 'D', seconds: 45 },
+	{ operator: 'D', seconds: 46 },
+	{ operator: 'D', seconds: 43 },
+	{ operator: 'D', seconds: 48 },
+	{ operator: 'D', seconds: 44 },
+	{ operator: 'D', seconds: 47 },
+	{ operator: 'D', seconds: 41 },
+	{ operator: 'D', seconds: 58 },
+];
+
+const stationSetupTimeData = [
+	{ station: 'Cell A', minutes: 18 },
+	{ station: 'Cell A', minutes: 21 },
+	{ station: 'Cell A', minutes: 19 },
+	{ station: 'Cell A', minutes: 17 },
+	{ station: 'Cell A', minutes: 22 },
+	{ station: 'Cell A', minutes: 20 },
+	{ station: 'Cell B', minutes: 26 },
+	{ station: 'Cell B', minutes: 24 },
+	{ station: 'Cell B', minutes: 27 },
+	{ station: 'Cell B', minutes: 25 },
+	{ station: 'Cell B', minutes: 23 },
+	{ station: 'Cell B', minutes: 29 },
+	{ station: 'Cell C', minutes: 14 },
+	{ station: 'Cell C', minutes: 13 },
+	{ station: 'Cell C', minutes: 16 },
+	{ station: 'Cell C', minutes: 15 },
+	{ station: 'Cell C', minutes: 12 },
+	{ station: 'Cell C', minutes: 17 },
+	{ station: 'Cell D', minutes: 31 },
+	{ station: 'Cell D', minutes: 28 },
+	{ station: 'Cell D', minutes: 30 },
+	{ station: 'Cell D', minutes: 27 },
+	{ station: 'Cell D', minutes: 29 },
+	{ station: 'Cell D', minutes: 35 },
+];
+
+const overallDistributionData = [
+	{ seconds: 42 },
+	{ seconds: 39 },
+	{ seconds: 44 },
+	{ seconds: 41 },
+	{ seconds: 40 },
+	{ seconds: 43 },
+	{ seconds: 38 },
+	{ seconds: 47 },
+	{ seconds: 51 },
+	{ seconds: 49 },
+	{ seconds: 54 },
+	{ seconds: 50 },
+	{ seconds: 48 },
+	{ seconds: 52 },
+	{ seconds: 56 },
+	{ seconds: 47 },
+	{ seconds: 36 },
+	{ seconds: 38 },
+	{ seconds: 35 },
+	{ seconds: 39 },
+	{ seconds: 37 },
+	{ seconds: 40 },
+	{ seconds: 34 },
+	{ seconds: 42 },
+	{ seconds: 45 },
+	{ seconds: 46 },
+	{ seconds: 43 },
+	{ seconds: 48 },
+	{ seconds: 44 },
+	{ seconds: 47 },
+	{ seconds: 41 },
+	{ seconds: 58 },
+];
+
+export component BoxPlotDemo({ theme: sharedTheme }: { theme?: BoxPlotDemoTheme }) {
+	let theme = track<BoxPlotDemoTheme>(sharedTheme ?? 'default');
+	let showOutliers = track(true);
+	let editableOperatorRows = track(
+		operatorCycleTimeData.map(
+			(row) => ({
+				operator: row.operator,
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function updateEditableOperatorRows(rowIndex: number, key: string, value: string) {
+		@editableOperatorRows = @editableOperatorRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableOperatorData() {
+		return @editableOperatorRows.map(
+			(row) => ({
+				operator: row.operator,
+				seconds: toNonNegativeNumber(row.seconds),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Box Plot Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Wrapper component built on top of VegaLiteChart for variation and spread analysis.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@showOutliers ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showOutliers = !@showOutliers)}
+				>
+					{@showOutliers ? 'Hide Outliers Toggle Active' : 'Show Outliers Toggle Active'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Cycle Time by Operator'}
+				</h3>
+
+				<BoxPlot
+					data={getEditableOperatorData()}
+					xField="operator"
+					yField="seconds"
+					title="Cycle Time Variation by Operator"
+					xTitle="Operator"
+					yTitle="Cycle Time (seconds)"
+					{@showOutliers}
+					{@theme}
+					height={360}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableOperatorRows}
+					columns={[
+						{ key: 'operator', label: 'Operator' },
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableOperatorRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Setup Time by Station'}
+				</h3>
+
+				<BoxPlot
+					data={stationSetupTimeData}
+					xField="station"
+					yField="minutes"
+					title="Setup Time Spread by Station"
+					xTitle="Station"
+					yTitle="Setup Time (minutes)"
+					{@showOutliers}
+					{@theme}
+					height={360}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Overall Distribution'}
+			</h3>
+
+			<BoxPlot
+				data={overallDistributionData}
+				yField="seconds"
+				title="Overall Cycle Time Distribution"
+				yTitle="Cycle Time (seconds)"
+				{@showOutliers}
+				{@theme}
+				height={300}
+			/>
+		</div>
+	</div>
+}

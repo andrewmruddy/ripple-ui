@@ -1,0 +1,334 @@
+import { effect, track } from 'ripple';
+import { Badge } from '../components/badge.ripple';
+import { Button } from '../components/button.ripple';
+import { Card } from '../components/card.ripple';
+import { Input } from '../components/input.ripple';
+
+type MailInboxDemoTheme = 'default' | 'neobrutalist';
+type MailPane = 'meeting' | 'project' | 'budget';
+
+export component MailInboxPlaygroundDemo({ theme: sharedTheme }: { theme?: MailInboxDemoTheme }) {
+	let theme = track<MailInboxDemoTheme>(sharedTheme ?? 'default');
+	let selectedPane = track<MailPane>('meeting');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function getSubject() {
+		if (@selectedPane === 'project') return 'Re: Project Update';
+		if (@selectedPane === 'budget') return 'Re: Question about Budget';
+		return 'Meeting Tomorrow';
+	}
+
+	function getSender() {
+		if (@selectedPane === 'project') return 'Alice Smith';
+		if (@selectedPane === 'budget') return 'Emily Davis';
+		return 'William Smith';
+	}
+
+	function getPreviewCardTitle() {
+		if (@selectedPane === 'project') return 'Implementation notes';
+		if (@selectedPane === 'budget') return 'Budget tradeoffs';
+		return 'Agenda summary';
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex max-w-3xl flex-col gap-2">
+			<h2
+				class={[
+					'text-base',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Mail Inbox Playground'}
+			</h2>
+
+			<p class="text-sm opacity-75">
+				{'A mail-style workspace with its own internal sidebar, message list, and reading pane.'}
+			</p>
+		</div>
+
+		<Card {@theme} padding="sm" fullWidth>
+			<div
+				class="grid min-h-[48rem] grid-cols-1 gap-0 xl:grid-cols-[3.5rem_18rem_minmax(0,1fr)]"
+			>
+				<div
+					class={[
+						'flex flex-col items-center gap-3 border-b p-3 xl:border-b-0 xl:border-r',
+						@theme === 'default' && 'border-zinc-200',
+						@theme === 'neobrutalist' && 'border-black',
+					]}
+				>
+					<Button {@theme}>{'IN'}</Button>
+					<Button {@theme} variant="ghost">{'DR'}</Button>
+					<Button {@theme} variant="ghost">{'SN'}</Button>
+					<Button {@theme} variant="ghost">{'AR'}</Button>
+					<Button {@theme} variant="ghost">{'TR'}</Button>
+				</div>
+
+				<div
+					class={[
+						'flex min-h-0 flex-col border-b xl:border-b-0 xl:border-r',
+						@theme === 'default' && 'border-zinc-200',
+						@theme === 'neobrutalist' && 'border-black',
+					]}
+				>
+					<div
+						class={[
+							'flex items-center justify-between gap-3 border-b p-4',
+							@theme === 'default' && 'border-zinc-200',
+							@theme === 'neobrutalist' && 'border-black',
+						]}
+					>
+						<h3
+							class={[
+								'text-base',
+								@theme === 'default' && 'font-semibold',
+								@theme === 'neobrutalist' && 'font-black uppercase',
+							]}
+						>
+							{'Inbox'}
+						</h3>
+
+						<Badge {@theme} variant="secondary">{'Unread'}</Badge>
+					</div>
+
+					<div class="p-4">
+						<Input type="search" {@theme} fullWidth placeholder="Type to search..." />
+					</div>
+
+					<div class="flex min-h-0 flex-1 flex-col overflow-auto">
+						<button
+							type="button"
+							class="w-full text-left"
+							onClick={() => (@selectedPane = 'meeting')}
+						>
+							<div
+								class={[
+									'flex flex-col gap-2 border-t p-4',
+									@theme === 'default' && 'border-zinc-200',
+									@theme === 'neobrutalist' && 'border-black border-t-2',
+									@selectedPane === 'meeting' && 'bg-white',
+								]}
+							>
+								<div class="flex items-center justify-between gap-3">
+									<span
+										class={[
+											@theme === 'default'
+												? 'font-semibold text-sm'
+												: 'font-black uppercase text-sm',
+										]}
+									>
+										{'William Smith'}
+									</span>
+									<span class="text-xs opacity-60">{'09:34 AM'}</span>
+								</div>
+								<p
+									class={[
+										@theme === 'default'
+											? 'font-semibold text-sm'
+											: 'font-black text-sm',
+									]}
+								>
+									{'Meeting Tomorrow'}
+								</p>
+								<p class="text-sm opacity-75">
+									{'Hi team, just a reminder about our meeting tomorrow at 10 AM...'}
+								</p>
+							</div>
+						</button>
+
+						<button
+							type="button"
+							class="w-full text-left"
+							onClick={() => (@selectedPane = 'project')}
+						>
+							<div
+								class={[
+									'flex flex-col gap-2 border-t p-4',
+									@theme === 'default' && 'border-zinc-200',
+									@theme === 'neobrutalist' && 'border-black border-t-2',
+									@selectedPane === 'project' && 'bg-white',
+								]}
+							>
+								<div class="flex items-center justify-between gap-3">
+									<span
+										class={[
+											@theme === 'default'
+												? 'font-semibold text-sm'
+												: 'font-black uppercase text-sm',
+										]}
+									>
+										{'Alice Smith'}
+									</span>
+									<span class="text-xs opacity-60">{'Yesterday'}</span>
+								</div>
+								<p
+									class={[
+										@theme === 'default'
+											? 'font-semibold text-sm'
+											: 'font-black text-sm',
+									]}
+								>
+									{'Re: Project Update'}
+								</p>
+								<p class="text-sm opacity-75">
+									{'Thanks for the update. The progress looks great so far...'}
+								</p>
+							</div>
+						</button>
+
+						<button
+							type="button"
+							class="w-full text-left"
+							onClick={() => (@selectedPane = 'budget')}
+						>
+							<div
+								class={[
+									'flex flex-col gap-2 border-t p-4',
+									@theme === 'default' && 'border-zinc-200',
+									@theme === 'neobrutalist' && 'border-black border-t-2',
+									@selectedPane === 'budget' && 'bg-white',
+								]}
+							>
+								<div class="flex items-center justify-between gap-3">
+									<span
+										class={[
+											@theme === 'default'
+												? 'font-semibold text-sm'
+												: 'font-black uppercase text-sm',
+										]}
+									>
+										{'Emily Davis'}
+									</span>
+									<span class="text-xs opacity-60">{'2 days ago'}</span>
+								</div>
+								<p
+									class={[
+										@theme === 'default'
+											? 'font-semibold text-sm'
+											: 'font-black text-sm',
+									]}
+								>
+									{'Re: Question about Budget'}
+								</p>
+								<p class="text-sm opacity-75">
+									{'I reviewed the budget numbers you sent over and there are two line items...'}
+								</p>
+							</div>
+						</button>
+					</div>
+				</div>
+
+				<div class="flex min-h-0 flex-col">
+					<div
+						class={[
+							'flex items-center justify-between gap-3 border-b p-4',
+							@theme === 'default' && 'border-zinc-200',
+							@theme === 'neobrutalist' && 'border-black',
+						]}
+					>
+						<div class="flex items-center gap-2">
+							<Badge {@theme} variant="secondary">{'All Inboxes'}</Badge>
+							<span class="text-sm opacity-60">{'>'}</span>
+							<span
+								class={[
+									@theme === 'default'
+										? 'font-semibold text-sm'
+										: 'font-black uppercase text-sm',
+								]}
+							>
+								{'Inbox'}
+							</span>
+						</div>
+
+						<div class="flex gap-2">
+							<Button {@theme} size="sm" variant="ghost">{'Reply'}</Button>
+							<Button {@theme} size="sm" variant="secondary">{'Archive'}</Button>
+						</div>
+					</div>
+
+					<div class="flex min-h-0 flex-1 flex-col gap-6 overflow-auto p-6">
+						<div class="flex flex-wrap items-start justify-between gap-4">
+							<div class="flex flex-col gap-2">
+								<p
+									class={[
+										@theme === 'default'
+											? 'font-semibold text-xl'
+											: 'font-black uppercase text-xl',
+									]}
+								>
+									{getSubject()}
+								</p>
+
+								<div class="flex flex-wrap items-center gap-2 text-sm opacity-75">
+									<span>{getSender()}</span>
+									<span>{'•'}</span>
+									<span>{'Today'}</span>
+								</div>
+							</div>
+
+							<Badge {@theme} variant="primary">{'Unread'}</Badge>
+						</div>
+
+						<Card {@theme} padding="lg" variant="ghost" fullWidth>
+							<div class="flex flex-col gap-4">
+								<p class="text-sm leading-7 opacity-85">
+									{'Hi team, just a reminder about our meeting tomorrow at 10 AM in the project room.'}
+								</p>
+								<p class="text-sm leading-7 opacity-85">
+									{'Please bring the revised staffing notes, the cycle time snapshot, and your open supplier issues.'}
+								</p>
+								<p class="text-sm leading-7 opacity-85">
+									{'I want to leave that session with one clear recovery plan for next week.'}
+								</p>
+							</div>
+						</Card>
+
+						<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+							<Card {@theme} padding="lg" variant="ghost" fullWidth>
+								<div class="flex flex-col gap-3">
+									<p
+										class={[
+											@theme === 'default'
+												? 'font-semibold text-sm'
+												: 'font-black uppercase text-sm',
+										]}
+									>
+										{'Follow-up Actions'}
+									</p>
+									<Button {@theme} fullWidth>{'Reply to Thread'}</Button>
+									<Button {@theme} variant="secondary" fullWidth>
+										{'Create Task'}
+									</Button>
+									<Button {@theme} variant="ghost" fullWidth>
+										{'Forward to Team'}
+									</Button>
+								</div>
+							</Card>
+
+							<Card {@theme} padding="lg" variant="ghost" fullWidth>
+								<div class="flex flex-col gap-3">
+									<p
+										class={[
+											@theme === 'default'
+												? 'font-semibold text-sm'
+												: 'font-black uppercase text-sm',
+										]}
+									>
+										{getPreviewCardTitle()}
+									</p>
+									<p class="text-sm opacity-75">{'Staffing review follow-up'}</p>
+									<p class="text-sm opacity-75">{'Cycle time checkpoint'}</p>
+									<p class="text-sm opacity-75">{'Friday director summary'}</p>
+								</div>
+							</Card>
+						</div>
+					</div>
+				</div>
+			</div>
+		</Card>
+	</div>
+}

@@ -1,0 +1,386 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type StepperVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type StepperSize = 'sm' | 'md' | 'lg';
+type StepperTheme = 'default' | 'neobrutalist';
+type StepperOrientation = 'horizontal' | 'vertical';
+
+interface StepperStep {
+	value: string;
+	title: string;
+	description?: string;
+	optional?: boolean;
+	disabled?: boolean;
+}
+
+interface StepperProps {
+	steps: StepperStep[];
+	activeValue?: string;
+	completedValues?: string[];
+	variant?: StepperVariant;
+	size?: StepperSize;
+	theme?: StepperTheme;
+	orientation?: StepperOrientation;
+	fullWidth?: boolean;
+	clickable?: boolean;
+	onStepClick?: (step: StepperStep, index: number, event?: MouseEvent) => void;
+}
+
+interface WizardProps {
+	children?: Component;
+	variant?: StepperVariant;
+	size?: StepperSize;
+	theme?: StepperTheme;
+	fullWidth?: boolean;
+}
+
+interface WizardSectionProps {
+	children?: Component;
+	variant?: StepperVariant;
+	size?: StepperSize;
+	theme?: StepperTheme;
+	fullWidth?: boolean;
+}
+
+export component Stepper({
+	steps,
+	activeValue,
+	completedValues,
+	variant,
+	size,
+	theme,
+	orientation,
+	fullWidth,
+	clickable,
+	onStepClick,
+}: StepperProps) {
+	const indicatorSizeClasses: Record<StepperSize, string> = {
+		sm: 'h-8 w-8 text-xs',
+		md: 'h-10 w-10 text-sm',
+		lg: 'h-12 w-12 text-base',
+	};
+
+	const textGapClasses: Record<StepperSize, string> = {
+		sm: 'gap-1 text-xs',
+		md: 'gap-1.5 text-sm',
+		lg: 'gap-2 text-base',
+	};
+
+	const connectorClasses: Record<StepperOrientation, string> = {
+		horizontal: 'h-0.5 flex-1 self-start mt-5',
+		vertical: 'ml-5 h-8 w-0.5',
+	};
+
+	const themeBaseClasses: Record<StepperTheme, string> = {
+		default: 'text-zinc-900',
+		neobrutalist: 'text-black',
+	};
+
+	const indicatorBaseClasses: Record<StepperTheme, string> = {
+		default: 'rounded-full border font-semibold transition-colors duration-150',
+		neobrutalist: 'rounded-none border-2 border-black font-black shadow-[4px_4px_0px_0px_black] transition-all duration-75',
+	};
+
+	const indicatorStateClasses: Record<StepperTheme, Record<'active' | 'completed' | 'upcoming' | 'disabled', Record<StepperVariant, string>>> = {
+		default: {
+			active: {
+				primary: 'border-blue-600 bg-blue-600 text-white',
+				secondary: 'border-zinc-700 bg-zinc-700 text-white',
+				ghost: 'border-zinc-700 bg-zinc-100 text-zinc-900',
+				danger: 'border-red-600 bg-red-600 text-white',
+			},
+			completed: {
+				primary: 'border-blue-200 bg-blue-100 text-blue-900',
+				secondary: 'border-zinc-300 bg-zinc-200 text-zinc-900',
+				ghost: 'border-lime-300 bg-lime-100 text-zinc-900',
+				danger: 'border-red-200 bg-red-100 text-red-900',
+			},
+			upcoming: {
+				primary: 'border-zinc-300 bg-white text-zinc-500',
+				secondary: 'border-zinc-300 bg-white text-zinc-500',
+				ghost: 'border-zinc-300 bg-white text-zinc-500',
+				danger: 'border-zinc-300 bg-white text-zinc-500',
+			},
+			disabled: {
+				primary: 'border-zinc-200 bg-zinc-100 text-zinc-400',
+				secondary: 'border-zinc-200 bg-zinc-100 text-zinc-400',
+				ghost: 'border-zinc-200 bg-zinc-100 text-zinc-400',
+				danger: 'border-zinc-200 bg-zinc-100 text-zinc-400',
+			},
+		},
+		neobrutalist: {
+			active: {
+				primary: 'bg-yellow-300 text-black',
+				secondary: 'bg-white text-black',
+				ghost: 'bg-lime-200 text-black',
+				danger: 'bg-red-500 text-white',
+			},
+			completed: {
+				primary: 'bg-lime-200 text-black',
+				secondary: 'bg-yellow-100 text-black',
+				ghost: 'bg-lime-300 text-black',
+				danger: 'bg-orange-300 text-black',
+			},
+			upcoming: {
+				primary: 'bg-white text-black/70',
+				secondary: 'bg-white text-black/70',
+				ghost: 'bg-white text-black/70',
+				danger: 'bg-white text-black/70',
+			},
+			disabled: {
+				primary: 'bg-zinc-200 text-black/40 shadow-none',
+				secondary: 'bg-zinc-200 text-black/40 shadow-none',
+				ghost: 'bg-zinc-200 text-black/40 shadow-none',
+				danger: 'bg-zinc-200 text-black/40 shadow-none',
+			},
+		},
+	};
+
+	const connectorThemeClasses: Record<StepperTheme, Record<'active' | 'upcoming', Record<StepperVariant, string>>> = {
+		default: {
+			active: {
+				primary: 'bg-blue-300',
+				secondary: 'bg-zinc-400',
+				ghost: 'bg-lime-300',
+				danger: 'bg-red-300',
+			},
+			upcoming: {
+				primary: 'bg-zinc-200',
+				secondary: 'bg-zinc-200',
+				ghost: 'bg-zinc-200',
+				danger: 'bg-zinc-200',
+			},
+		},
+		neobrutalist: {
+			active: {
+				primary: 'bg-black',
+				secondary: 'bg-black',
+				ghost: 'bg-black',
+				danger: 'bg-black',
+			},
+			upcoming: {
+				primary: 'bg-black/30',
+				secondary: 'bg-black/30',
+				ghost: 'bg-black/30',
+				danger: 'bg-black/30',
+			},
+		},
+	};
+
+	function getResolvedTheme(): StepperTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): StepperVariant {
+		return variant ?? 'primary';
+	}
+
+	function getResolvedSize(): StepperSize {
+		return size ?? 'md';
+	}
+
+	function getResolvedOrientation(): StepperOrientation {
+		return orientation ?? 'horizontal';
+	}
+
+	function isCompleted(step: StepperStep) {
+		return (completedValues ?? []).includes(step.value);
+	}
+
+	function isActive(step: StepperStep) {
+		return step.value === activeValue;
+	}
+
+	function getState(step: StepperStep): 'active' | 'completed' | 'upcoming' | 'disabled' {
+		if (step.disabled) {
+			return 'disabled';
+		}
+
+		if (isActive(step)) {
+			return 'active';
+		}
+
+		if (isCompleted(step)) {
+			return 'completed';
+		}
+
+		return 'upcoming';
+	}
+
+	function getStepButtonClasses(step: StepperStep) {
+		return [
+			'group flex min-w-0 items-start gap-3 text-left',
+			getResolvedOrientation() === 'horizontal' && 'flex-1',
+			!step.disabled && clickable && 'cursor-pointer',
+			step.disabled || !clickable && 'cursor-default',
+		];
+	}
+
+	function handleStepClick(step: StepperStep, index: number, event: MouseEvent) {
+		if (!clickable || step.disabled) {
+			event.preventDefault();
+			return;
+		}
+
+		onStepClick?.(step, index, event);
+	}
+
+	<div
+		class={[
+			'flex',
+			getResolvedOrientation() === 'horizontal'
+				? 'flex-col gap-4 lg:flex-row lg:items-start lg:gap-3'
+				: 'flex-col gap-3',
+			themeBaseClasses[getResolvedTheme()],
+			fullWidth && 'w-full',
+		]}
+	>
+		for (const [index, step] of steps.entries()) {
+			<div
+				class={[
+					'flex min-w-0',
+					getResolvedOrientation() === 'horizontal'
+						? 'flex-1 items-start gap-3'
+						: 'flex-col',
+				]}
+			>
+				<button
+					type="button"
+					disabled={!clickable || !!step.disabled}
+					aria-current={isActive(step) ? 'step' : 'false'}
+					class={getStepButtonClasses(step)}
+					onClick={(event) => handleStepClick(step, index, event)}
+				>
+					<span
+						class={[
+							'inline-flex shrink-0 items-center justify-center',
+							indicatorSizeClasses[getResolvedSize()],
+							indicatorBaseClasses[getResolvedTheme()],
+							indicatorStateClasses[getResolvedTheme()][getState(
+								step,
+							)][getResolvedVariant()],
+						]}
+					>
+						{isCompleted(step) ? '✓' : `${index + 1}`}
+					</span>
+
+					<span class={['flex min-w-0 flex-col', textGapClasses[getResolvedSize()]]}>
+						<span
+							class={[
+								'truncate',
+								getResolvedTheme() === 'default' && 'font-semibold',
+								getResolvedTheme() === 'neobrutalist' && 'font-black uppercase',
+								step.disabled && 'opacity-50',
+							]}
+						>
+							{step.title}
+						</span>
+
+						if (step.description || step.optional) {
+							<span class={['text-xs opacity-70', step.disabled && 'opacity-40']}>
+								{step.description ?? ''}
+								{step.description && step.optional ? ' · ' : ''}
+								{step.optional ? 'Optional' : ''}
+							</span>
+						}
+					</span>
+				</button>
+
+				if (index < steps.length - 1) {
+					<div
+						aria-hidden="true"
+						class={[
+							'shrink-0',
+							connectorClasses[getResolvedOrientation()],
+							connectorThemeClasses[getResolvedTheme()][isCompleted(step) ||
+							isActive(step)
+								? 'active'
+								: 'upcoming'][getResolvedVariant()],
+						]}
+					/>
+				}
+			</div>
+		}
+	</div>
+}
+
+export component Wizard({ children, variant, size, theme, fullWidth }: WizardProps) {
+	const themeBaseClasses: Record<StepperTheme, string> = {
+		default: 'rounded-2xl border bg-white text-zinc-900 border-zinc-200',
+		neobrutalist: 'rounded-none border-2 border-black bg-white text-black shadow-[8px_8px_0px_0px_black]',
+	};
+
+	const variantAccentClasses: Record<StepperTheme, Record<StepperVariant, string>> = {
+		default: {
+			primary: 'shadow-sm',
+			secondary: 'bg-zinc-50',
+			ghost: 'bg-transparent',
+			danger: 'bg-red-50 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-100',
+			secondary: 'bg-white',
+			ghost: 'bg-lime-100',
+			danger: 'bg-red-100',
+		},
+	};
+
+	const paddingClasses: Record<StepperSize, string> = {
+		sm: 'p-4 gap-4',
+		md: 'p-5 gap-5',
+		lg: 'p-6 gap-6',
+	};
+
+	<div
+		class={[
+			'flex flex-col',
+			themeBaseClasses[resolveDemoTheme(theme)],
+			variantAccentClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+			paddingClasses[size ?? 'md'],
+			fullWidth && 'w-full',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component WizardHeader({ children, theme, fullWidth }: WizardSectionProps) {
+	<div
+		class={[
+			'flex flex-col gap-2',
+			fullWidth && 'w-full',
+			theme === 'neobrutalist' && 'border-b-2 border-black pb-4',
+			theme === 'default' && 'border-b border-zinc-200 pb-4',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component WizardBody({ children, fullWidth }: WizardSectionProps) {
+	<div class={['flex flex-col gap-4', fullWidth && 'w-full']}>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component WizardFooter({ children, theme, fullWidth }: WizardSectionProps) {
+	<div
+		class={[
+			'flex flex-wrap items-center justify-between gap-3 pt-2',
+			fullWidth && 'w-full',
+			theme === 'neobrutalist' && 'border-t-2 border-black',
+			theme === 'default' && 'border-t border-zinc-200',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}

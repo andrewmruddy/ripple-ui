@@ -1,0 +1,295 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { BarChart } from '../components/charts/bar-chart.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type BarChartDemoTheme = 'default' | 'neobrutalist';
+type MultiSeriesMode = 'stacked' | 'normalized' | 'grouped';
+
+const stepTimeData = [
+	{ step: 'Load', seconds: 22 },
+	{ step: 'Inspect', seconds: 15 },
+	{ step: 'Assemble', seconds: 41 },
+	{ step: 'Test', seconds: 33 },
+	{ step: 'Unload', seconds: 18 },
+];
+
+const countByCategoryData = [
+	{ category: 'Waiting', count: 7 },
+	{ category: 'Walking', count: 4 },
+	{ category: 'Reaching', count: 6 },
+	{ category: 'Inspection', count: 3 },
+	{ category: 'Handling', count: 5 },
+];
+
+const opportunityData = [
+	{ opportunity: 'POU Storage', savings: 18 },
+	{ opportunity: 'Fixture Prep', savings: 11 },
+	{ opportunity: 'Tool Staging', savings: 9 },
+	{ opportunity: 'Dual Bin Setup', savings: 6 },
+];
+
+const stackedCategoryData = [
+	{ station: 'Cell A', category: 'Value Add', seconds: 42 },
+	{ station: 'Cell A', category: 'Walking', seconds: 11 },
+	{ station: 'Cell A', category: 'Waiting', seconds: 7 },
+	{ station: 'Cell B', category: 'Value Add', seconds: 38 },
+	{ station: 'Cell B', category: 'Walking', seconds: 14 },
+	{ station: 'Cell B', category: 'Waiting', seconds: 10 },
+	{ station: 'Cell C', category: 'Value Add', seconds: 45 },
+	{ station: 'Cell C', category: 'Walking', seconds: 9 },
+	{ station: 'Cell C', category: 'Waiting', seconds: 6 },
+	{ station: 'Cell D', category: 'Value Add', seconds: 36 },
+	{ station: 'Cell D', category: 'Walking', seconds: 16 },
+	{ station: 'Cell D', category: 'Waiting', seconds: 12 },
+];
+
+const normalizedStackedData = [
+	{ operator: 'A', activity: 'Value Add', seconds: 39 },
+	{ operator: 'A', activity: 'Walking', seconds: 13 },
+	{ operator: 'A', activity: 'Inspection', seconds: 8 },
+	{ operator: 'B', activity: 'Value Add', seconds: 33 },
+	{ operator: 'B', activity: 'Walking', seconds: 18 },
+	{ operator: 'B', activity: 'Inspection', seconds: 9 },
+	{ operator: 'C', activity: 'Value Add', seconds: 41 },
+	{ operator: 'C', activity: 'Walking', seconds: 10 },
+	{ operator: 'C', activity: 'Inspection', seconds: 7 },
+	{ operator: 'D', activity: 'Value Add', seconds: 35 },
+	{ operator: 'D', activity: 'Walking', seconds: 15 },
+	{ operator: 'D', activity: 'Inspection', seconds: 11 },
+];
+
+export component BarChartDemo({ theme: sharedTheme }: { theme?: BarChartDemoTheme }) {
+	let theme = track<BarChartDemoTheme>(sharedTheme ?? 'default');
+	let multiSeriesMode = track<MultiSeriesMode>('stacked');
+	let editableStepRows = track(
+		stepTimeData.map(
+			(row) => ({
+				step: row.step,
+				seconds: String(row.seconds),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function updateEditableStepRows(rowIndex: number, key: string, value: string) {
+		@editableStepRows = @editableStepRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableStepData() {
+		return @editableStepRows.map(
+			(row) => ({
+				step: row.step,
+				seconds: toNonNegativeNumber(row.seconds),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Bar Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Wrapper component built on top of VegaLiteChart, including regular, stacked, normalized, and grouped modes.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Regular Bar Chart · Step Duration'}
+				</h3>
+
+				<BarChart
+					data={getEditableStepData()}
+					xField="step"
+					yField="seconds"
+					title="Step Time by Operation"
+					xTitle="Step"
+					yTitle="Seconds"
+					{@theme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableStepRows}
+					columns={[
+						{ key: 'step', label: 'Step' },
+						{ key: 'seconds', label: 'Seconds', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableStepRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Regular Bar Chart · Count by Category'}
+				</h3>
+
+				<BarChart
+					data={countByCategoryData}
+					xField="category"
+					yField="count"
+					title="Observed Events by Category"
+					xTitle="Category"
+					yTitle="Count"
+					{@theme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Regular Bar Chart · Opportunity Savings'}
+			</h3>
+
+			<BarChart
+				data={opportunityData}
+				xField="opportunity"
+				yField="savings"
+				title="Estimated Savings by Opportunity"
+				xTitle="Opportunity"
+				yTitle="Seconds Saved"
+				{@theme}
+				height={340}
+			/>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Multi-Series Bar Charts'}
+			</h3>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@multiSeriesMode === 'stacked' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@multiSeriesMode = 'stacked')}
+				>
+					{'Stacked'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@multiSeriesMode === 'normalized' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@multiSeriesMode = 'normalized')}
+				>
+					{'100% Stacked'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@multiSeriesMode === 'grouped' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@multiSeriesMode = 'grouped')}
+				>
+					{'Grouped'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Time Breakdown by Station'}
+				</h3>
+
+				<BarChart
+					data={stackedCategoryData}
+					xField="station"
+					yField="seconds"
+					seriesField="category"
+					barMode={@multiSeriesMode}
+					title={@multiSeriesMode === 'grouped'
+						? 'Time Breakdown by Station · Grouped'
+						: @multiSeriesMode === 'normalized'
+							? 'Time Breakdown by Station · 100% Stacked'
+							: 'Time Breakdown by Station · Stacked'}
+					xTitle="Station"
+					yTitle={@multiSeriesMode === 'normalized' ? 'Share of Total Time' : 'Seconds'}
+					{@theme}
+					height={340}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Operator Activity Mix'}
+				</h3>
+
+				<BarChart
+					data={normalizedStackedData}
+					xField="operator"
+					yField="seconds"
+					seriesField="activity"
+					barMode={@multiSeriesMode}
+					title={@multiSeriesMode === 'grouped'
+						? 'Operator Activity Mix · Grouped'
+						: @multiSeriesMode === 'normalized'
+							? 'Operator Activity Mix · 100% Stacked'
+							: 'Operator Activity Mix · Stacked'}
+					xTitle="Operator"
+					yTitle={@multiSeriesMode === 'normalized' ? 'Share of Total Time' : 'Seconds'}
+					{@theme}
+					height={340}
+				/>
+			</div>
+		</div>
+	</div>
+}

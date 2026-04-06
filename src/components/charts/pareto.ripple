@@ -1,0 +1,365 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import type { ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type ParetoColumnMode = 'single' | 'stacked';
+
+interface ParetoChartProps {
+	data: Record<string, unknown>[];
+	sortData?: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	seriesField?: string;
+	totalFields?: string[];
+	columnMode?: ParetoColumnMode;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	cumulativeTitle?: string;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+interface ParetoTotalRow {
+	category: string;
+	total: number;
+}
+
+interface ParetoLineRow {
+	category: string;
+	total: number;
+	cumulative: number;
+}
+
+function toNumber(value: unknown): number {
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function getSortTotal(
+	row: Record<string, unknown>,
+	yField: string,
+	totalFields?: string[],
+): number {
+	if (totalFields && totalFields.length > 0) {
+		return totalFields.reduce((sum, field) => sum + toNumber(row[field]), 0);
+	}
+
+	return toNumber(row[yField]);
+}
+
+function buildCategoryTotals(
+	data: Record<string, unknown>[],
+	xField: string,
+	yField: string,
+	totalFields?: string[],
+): ParetoTotalRow[] {
+	const totals = new Map<string, number>();
+
+	for (const row of data) {
+		const category = String(row[xField] ?? '');
+		const value = getSortTotal(row, yField, totalFields);
+		totals.set(category, totals.get(category) ?? 0 + value);
+	}
+
+	const sortedTotals = Array.from(totals.entries()).map(
+		([category, total]) => ({
+			category,
+			total,
+		}),
+	).sort((a, b) => b.total - a.total);
+
+	return sortedTotals;
+}
+
+function buildParetoLineData(totals: ParetoTotalRow[]): ParetoLineRow[] {
+	const grandTotal = totals.reduce((sum, row) => sum + row.total, 0);
+
+	let runningTotal = 0;
+
+	return totals.map((row) => {
+		runningTotal += row.total;
+
+		return {
+			category: row.category,
+			total: row.total,
+			cumulative: grandTotal > 0 ? runningTotal / grandTotal : 0,
+		};
+	});
+}
+
+function buildSingleBarData(totals: ParetoTotalRow[]): Record<string, unknown>[] {
+	return totals.map(
+		(row) => ({
+			category: row.category,
+			total: row.total,
+		}),
+	);
+}
+
+function buildStackedBarData(
+	data: Record<string, unknown>[],
+	xField: string,
+	yField: string,
+	seriesField: string,
+	sortOrder: string[],
+): Record<string, unknown>[] {
+	const orderIndex = new Map<string, number>();
+	sortOrder.forEach((category, index) => {
+		orderIndex.set(category, index);
+	});
+
+	const grouped = new Map<string, number>();
+
+	for (const row of data) {
+		const category = String(row[xField] ?? '');
+		const series = String(row[seriesField] ?? '');
+		const value = toNumber(row[yField]);
+		const key = `${category}|||${series}`;
+
+		grouped.set(key, grouped.get(key) ?? 0 + value);
+	}
+
+	const rows = Array.from(grouped.entries()).map(([key, total]) => {
+		const [category, series] = key.split('|||');
+
+		return {
+			category,
+			series,
+			total,
+		};
+	});
+
+	const sortedRows = rows.sort((a, b) => {
+		const categoryOrder =
+			orderIndex.get(String(a.category)) ?? Number.MAX_SAFE_INTEGER -
+			orderIndex.get(String(b.category)) ?? Number.MAX_SAFE_INTEGER;
+
+		if (categoryOrder !== 0) {
+			return categoryOrder;
+		}
+
+		return String(a.series).localeCompare(String(b.series));
+	});
+
+	return sortedRows;
+}
+
+function buildParetoSpec(
+	data: Record<string, unknown>[],
+	sortData: Record<string, unknown>[] | undefined,
+	xField: string,
+	yField: string,
+	seriesField?: string,
+	totalFields?: string[],
+	columnMode?: ParetoColumnMode,
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+	cumulativeTitle?: string,
+): VisualizationSpec {
+	const resolvedMode = columnMode ?? 'single';
+	const hasSeries = !!seriesField && resolvedMode === 'stacked';
+	const totals = buildCategoryTotals(sortData ?? data, xField, yField, totalFields);
+	const paretoLineData = buildParetoLineData(totals);
+	const sortOrder = totals.map((row) => row.category);
+
+	const barLayer =
+		hasSeries
+			? {
+					data: {
+						values: buildStackedBarData(data, xField, yField, seriesField!, sortOrder),
+					},
+					mark: 'bar',
+					encoding: {
+						x: {
+							field: 'category',
+							type: 'nominal',
+							title: xTitle,
+							sort: sortOrder,
+						},
+						y: {
+							field: 'total',
+							type: 'quantitative',
+							title: yTitle,
+							stack: 'zero',
+						},
+						color: {
+							field: 'series',
+							type: 'nominal',
+							title: seriesField,
+						},
+						tooltip: [
+							{
+								field: 'category',
+								type: 'nominal',
+								title: xTitle ?? xField,
+							},
+							{
+								field: 'series',
+								type: 'nominal',
+								title: seriesField,
+							},
+							{
+								field: 'total',
+								type: 'quantitative',
+								title: yTitle ?? yField,
+							},
+						],
+					},
+				}
+			: {
+					data: {
+						values: buildSingleBarData(totals),
+					},
+					mark: 'bar',
+					encoding: {
+						x: {
+							field: 'category',
+							type: 'nominal',
+							title: xTitle,
+							sort: sortOrder,
+						},
+						y: {
+							field: 'total',
+							type: 'quantitative',
+							title: yTitle,
+						},
+						tooltip: [
+							{
+								field: 'category',
+								type: 'nominal',
+								title: xTitle ?? xField,
+							},
+							{
+								field: 'total',
+								type: 'quantitative',
+								title: yTitle ?? yField,
+							},
+						],
+					},
+				};
+
+	const lineLayer = {
+		data: {
+			values: paretoLineData,
+		},
+		mark: {
+			type: 'line',
+			point: true,
+		},
+		encoding: {
+			x: {
+				field: 'category',
+				type: 'nominal',
+				title: xTitle,
+				sort: sortOrder,
+			},
+			y: {
+				field: 'cumulative',
+				type: 'quantitative',
+				title: cumulativeTitle ?? 'Cumulative %',
+				axis: {
+					orient: 'right',
+					format: '.0%',
+				},
+			},
+			tooltip: [
+				{
+					field: 'category',
+					type: 'nominal',
+					title: xTitle ?? xField,
+				},
+				{
+					field: 'total',
+					type: 'quantitative',
+					title: yTitle ?? yField,
+				},
+				{
+					field: 'cumulative',
+					type: 'quantitative',
+					title: cumulativeTitle ?? 'Cumulative %',
+					format: '.1%',
+				},
+			],
+		},
+	};
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: [barLayer, lineLayer],
+		resolve: {
+			scale: {
+				y: 'independent',
+			},
+		},
+	};
+}
+
+export component ParetoChart({
+	data,
+	sortData,
+	xField,
+	yField,
+	seriesField,
+	totalFields,
+	columnMode,
+	title,
+	xTitle,
+	yTitle,
+	cumulativeTitle,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: ParetoChartProps) {
+	function getRefreshKey() {
+		return JSON.stringify(
+			{
+				xField,
+				yField,
+				sortDataLength: sortData?.length ?? 0,
+				seriesField: seriesField ?? '',
+				totalFields: totalFields ?? [],
+				columnMode: columnMode ?? 'single',
+				title: title ?? '',
+				xTitle: xTitle ?? '',
+				yTitle: yTitle ?? '',
+				cumulativeTitle: cumulativeTitle ?? '',
+				data,
+			},
+		);
+	}
+
+	<VegaLiteChart
+		spec={buildParetoSpec(
+			data,
+			sortData,
+			xField,
+			yField,
+			seriesField,
+			totalFields,
+			columnMode,
+			title,
+			xTitle,
+			yTitle,
+			cumulativeTitle,
+		)}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={getRefreshKey()}
+	/>
+}

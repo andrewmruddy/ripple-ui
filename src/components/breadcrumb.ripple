@@ -1,0 +1,198 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+
+type BreadcrumbVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type BreadcrumbSize = 'sm' | 'md' | 'lg';
+type BreadcrumbTheme = 'default' | 'neobrutalist';
+
+interface BreadcrumbProps {
+  children?: Component;
+  variant?: BreadcrumbVariant;
+  size?: BreadcrumbSize;
+  theme?: BreadcrumbTheme;
+}
+
+interface BreadcrumbListProps {
+  children?: Component;
+  variant?: BreadcrumbVariant;
+  size?: BreadcrumbSize;
+  theme?: BreadcrumbTheme;
+}
+
+interface BreadcrumbItemProps {
+  children?: Component;
+  current?: boolean;
+  variant?: BreadcrumbVariant;
+  size?: BreadcrumbSize;
+  theme?: BreadcrumbTheme;
+  onClick?: (event: MouseEvent) => void;
+}
+
+interface BreadcrumbSeparatorProps {
+  children?: Component;
+  size?: BreadcrumbSize;
+  theme?: BreadcrumbTheme;
+}
+
+export component Breadcrumb({
+  children,
+  variant,
+  size,
+  theme,
+}: BreadcrumbProps) {
+  <nav
+    aria-label="Breadcrumb"
+    class="w-full"
+    data-variant={variant ?? 'primary'}
+    data-size={size ?? 'md'}
+    data-theme={resolveDemoTheme(theme)}
+  >
+    if (children) {
+      <children />
+    } else {
+      <BreadcrumbList
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+      >
+        <BreadcrumbItem
+          variant={variant ?? 'primary'}
+          size={size ?? 'md'}
+          theme={resolveDemoTheme(theme)}
+        >
+          {'Home'}
+        </BreadcrumbItem>
+
+        <BreadcrumbSeparator
+          size={size ?? 'md'}
+          theme={resolveDemoTheme(theme)}
+        />
+
+        <BreadcrumbItem
+          current
+          variant={variant ?? 'primary'}
+          size={size ?? 'md'}
+          theme={resolveDemoTheme(theme)}
+        >
+          {'Current'}
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    }
+  </nav>
+}
+
+export component BreadcrumbList({
+  children,
+  variant,
+  size,
+  theme,
+}: BreadcrumbListProps) {
+  const sizeClasses: Record<BreadcrumbSize, string> = {
+    sm: 'gap-1 text-xs',
+    md: 'gap-1.5 text-sm',
+    lg: 'gap-2 text-base',
+  };
+
+  const themeClasses: Record<BreadcrumbTheme, string> = {
+    default: 'text-zinc-600',
+    neobrutalist: 'text-black',
+  };
+
+  <ol
+    class={[
+      'flex flex-wrap items-center',
+      sizeClasses[size ?? 'md'],
+      themeClasses[resolveDemoTheme(theme)],
+    ]}
+  >
+    if (children) {
+      <children />
+    }
+  </ol>
+}
+
+export component BreadcrumbItem({
+  children,
+  current,
+  variant,
+  size,
+  theme,
+  onClick,
+}: BreadcrumbItemProps) {
+  const sizeTextClasses: Record<BreadcrumbSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-base',
+  };
+
+  const currentClassesByTheme: Record<BreadcrumbTheme, string> = {
+    default: 'font-semibold text-zinc-900',
+    neobrutalist: 'font-black uppercase tracking-wide text-black',
+  };
+
+  if (current) {
+    <li class="inline-flex items-center">
+      <span
+        aria-current="page"
+        class={[
+          sizeTextClasses[size ?? 'md'],
+          currentClassesByTheme[resolveDemoTheme(theme)],
+        ]}
+      >
+        if (children) {
+          <children />
+        } else {
+          {'Current'}
+        }
+      </span>
+    </li>
+  } else {
+    <li class="inline-flex items-center">
+      <Button
+        variant="ghost"
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+        onClick={onClick}
+      >
+        if (children) {
+          <children />
+        } else {
+          {'Item'}
+        }
+      </Button>
+    </li>
+  }
+}
+
+export component BreadcrumbSeparator({
+  children,
+  size,
+  theme,
+}: BreadcrumbSeparatorProps) {
+  const sizeClasses: Record<BreadcrumbSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-base',
+  };
+
+  const themeClasses: Record<BreadcrumbTheme, string> = {
+    default: 'text-zinc-400',
+    neobrutalist: 'text-black',
+  };
+
+  <li
+    aria-hidden="true"
+    class={[
+      'inline-flex items-center px-1 select-none',
+      sizeClasses[size ?? 'md'],
+      themeClasses[resolveDemoTheme(theme)],
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      <span>{'/'}</span>
+    }
+  </li>
+}

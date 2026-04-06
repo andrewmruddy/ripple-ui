@@ -1,0 +1,197 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+	Alert,
+	AlertTitle,
+	AlertDescription,
+	AlertActions,
+	AlertAction,
+} from '../components/alert.ripple';
+
+type AlertDemoTheme = 'default' | 'neobrutalist';
+
+export component AlertDemo({ theme: sharedTheme }: { theme?: AlertDemoTheme }) {
+	let theme = track<AlertDemoTheme>(sharedTheme ?? 'default');
+	let showBanner = track(true);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Alert Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Inline alerts are good for page-level warnings, validation reminders, operational status messaging, and contextual callouts that should stay visible until the user acts.'}
+				</p>
+			</div>
+		</div>
+
+		if (@showBanner) {
+			<Alert
+				variant="primary"
+				{@theme}
+				fullWidth
+				dismissible
+				onDismiss={() => (@showBanner = false)}
+			>
+				<AlertTitle>
+					<h3
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Kaizen Event Still In Progress'}
+					</h3>
+				</AlertTitle>
+
+				<AlertDescription>
+					<p class="text-sm opacity-85">
+						{'Three action items are still open, so the event board should stay visible on the production review page until owners confirm completion.'}
+					</p>
+				</AlertDescription>
+
+				<AlertActions>
+					<AlertAction {@theme} variant="secondary">{'View Actions'}</AlertAction>
+
+					<AlertAction {@theme} variant="ghost">{'Remind Owners'}</AlertAction>
+				</AlertActions>
+			</Alert>
+		} else {
+			<div class="flex">
+				<Button {@theme} variant="secondary" onClick={() => (@showBanner = true)}>
+					{'Show Banner Again'}
+				</Button>
+			</div>
+		}
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Status Variants'}
+				</h3>
+
+				<div class="flex flex-col gap-4">
+					<Alert variant="primary" size="sm" {@theme} fullWidth>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Savings posted successfully'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'The latest Project VIPER savings update has been published to the weekly operations scorecard.'}
+							</p>
+						</AlertDescription>
+					</Alert>
+
+					<Alert variant="secondary" {@theme} fullWidth>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Review scheduled'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'The next process review is booked for Friday at 8:30 AM with engineering, quality, and production leadership.'}
+							</p>
+						</AlertDescription>
+					</Alert>
+
+					<Alert variant="ghost" size="lg" {@theme} fullWidth>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Helpful context'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'Use the ghost variant when the message is informative rather than urgent, like a note about filters, assumptions, or how a metric was calculated.'}
+							</p>
+						</AlertDescription>
+					</Alert>
+
+					<Alert variant="danger" {@theme} fullWidth>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Containment action required'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'A control-chart breach was detected on line B. Hold shipments until the quality lead signs off on the containment plan.'}
+							</p>
+						</AlertDescription>
+						<AlertActions>
+							<AlertAction {@theme} variant="danger">{'Escalate'}</AlertAction>
+							<AlertAction {@theme} variant="secondary">{'Open NCR'}</AlertAction>
+						</AlertActions>
+					</Alert>
+				</div>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Practical Patterns'}
+				</h3>
+
+				<div class="flex flex-col gap-4">
+					<Alert variant="secondary" size="sm" {@theme} fullWidth>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Inline form reminder'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'This pattern works well above a form or filter panel when users need one short reminder before they submit changes.'}
+							</p>
+						</AlertDescription>
+					</Alert>
+
+					<Alert variant="ghost" {@theme} fullWidth dismissible onDismiss={() => {}}>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Dismissible advisory'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'Use a dismissible alert when the message matters now but does not need to stay on screen forever, like a rollout note or temporary maintenance advisory.'}
+							</p>
+						</AlertDescription>
+					</Alert>
+
+					<Alert variant="primary" size="lg" {@theme} fullWidth>
+						<AlertTitle>
+							<h3 class="text-sm font-semibold">{'Page-level summary alert'}</h3>
+						</AlertTitle>
+						<AlertDescription>
+							<p class="text-sm opacity-85">
+								{'A larger alert gives enough room for a short explanation plus actions, which makes it a good fit for dashboards, audit summaries, and status pages.'}
+							</p>
+						</AlertDescription>
+						<AlertActions>
+							<AlertAction {@theme} variant="secondary">
+								{'Open Dashboard'}
+							</AlertAction>
+							<AlertAction {@theme}>{'Export Summary'}</AlertAction>
+						</AlertActions>
+					</Alert>
+				</div>
+			</div>
+		</div>
+	</div>
+}

@@ -1,0 +1,187 @@
+import { resolveDemoTheme } from '../demo-theme';
+type TextareaVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type TextareaSize = 'sm' | 'md' | 'lg';
+type TextareaTheme = 'default' | 'neobrutalist';
+type TextareaResize = 'none' | 'vertical' | 'horizontal' | 'both';
+
+interface TextareaProps {
+	value?: string;
+	variant?: TextareaVariant;
+	size?: TextareaSize;
+	theme?: TextareaTheme;
+	disabled?: boolean;
+	fullWidth?: boolean;
+	placeholder?: string;
+	name?: string;
+	id?: string;
+	rows?: number;
+	readonly?: boolean;
+	autocomplete?: string;
+	resize?: TextareaResize;
+	resizable?: boolean;
+	allowHorizontalResize?: boolean;
+	allowVerticalResize?: boolean;
+	onInput?: (event: Event) => void;
+	onChange?: (event: Event) => void;
+	onFocus?: (event: FocusEvent) => void;
+	onBlur?: (event: FocusEvent) => void;
+}
+
+export component Textarea({
+	value,
+	variant,
+	size,
+	theme,
+	disabled,
+	fullWidth,
+	placeholder,
+	name,
+	id,
+	rows,
+	readonly,
+	autocomplete,
+	resize,
+	resizable,
+	allowHorizontalResize,
+	allowVerticalResize,
+	onInput,
+	onChange,
+	onFocus,
+	onBlur,
+}: TextareaProps) {
+	const isDisabled = !!disabled;
+	const isReadonly = !!readonly;
+
+	const baseClasses = 'inline-flex select-none leading-relaxed';
+
+	const sizeClasses: Record<TextareaSize, string> = {
+		sm: 'min-h-24 px-3 py-2 text-sm',
+		md: 'min-h-28 px-4 py-3 text-sm',
+		lg: 'min-h-36 px-5 py-4 text-base',
+	};
+
+	const resizeClasses: Record<TextareaResize, string> = {
+		none: 'resize-none',
+		vertical: 'resize-y',
+		horizontal: 'resize-x',
+		both: 'resize',
+	};
+
+	const themeBaseClasses: Record<TextareaTheme, string> = {
+		default: 'rounded-lg font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2',
+		neobrutalist: 'rounded-none border-2 border-black font-black tracking-wide transition-all duration-75 shadow-[4px_4px_0px_0px_black] focus:outline-none',
+	};
+
+	const themeVariantClasses: Record<TextareaTheme, Record<TextareaVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border border-zinc-300 placeholder:text-zinc-400 focus:ring-blue-500 focus:border-blue-500',
+			secondary: 'bg-zinc-100 text-zinc-900 border border-zinc-200 placeholder:text-zinc-500 focus:ring-zinc-400 focus:border-zinc-400',
+			ghost: 'bg-transparent text-zinc-900 border border-zinc-300 placeholder:text-zinc-400 focus:ring-zinc-400 focus:border-zinc-500',
+			danger: 'bg-white text-zinc-900 border border-red-500 placeholder:text-zinc-400 focus:ring-red-500 focus:border-red-500',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black placeholder:text-black/60 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+			secondary: 'bg-white text-black placeholder:text-black/60 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+			ghost: 'bg-transparent text-black placeholder:text-black/60 hover:bg-lime-200 focus:bg-lime-200 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+			danger: 'bg-red-500 text-white placeholder:text-white/70 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+		},
+	};
+
+	const disabledClassesByTheme: Record<TextareaTheme, string> = {
+		default: 'cursor-not-allowed opacity-60',
+		neobrutalist: 'cursor-not-allowed opacity-60 shadow-none translate-x-0 translate-y-0',
+	};
+
+	const readonlyClassesByTheme: Record<TextareaTheme, string> = {
+		default: 'read-only:bg-zinc-50 read-only:text-zinc-700',
+		neobrutalist: 'read-only:bg-white',
+	};
+
+	function resolveResizeMode(): TextareaResize {
+		if (resize) {
+			return resize;
+		}
+
+		if (resizable === false) {
+			return 'none';
+		}
+
+		const canResizeX = allowHorizontalResize ?? false;
+		const canResizeY = allowVerticalResize ?? true;
+
+		if (canResizeX && canResizeY) {
+			return 'both';
+		}
+
+		if (canResizeX) {
+			return 'horizontal';
+		}
+
+		if (canResizeY) {
+			return 'vertical';
+		}
+
+		return 'none';
+	}
+
+	function handleInput(event: Event) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onInput?.(event);
+	}
+
+	function handleChange(event: Event) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onChange?.(event);
+	}
+
+	function handleFocus(event: FocusEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onFocus?.(event);
+	}
+
+	function handleBlur(event: FocusEvent) {
+		onBlur?.(event);
+	}
+
+	<textarea
+		{id}
+		{name}
+		rows={rows ?? 4}
+		value={value ?? ''}
+		{placeholder}
+		{autocomplete}
+		disabled={isDisabled}
+		readOnly={isReadonly}
+		aria-disabled={isDisabled ? 'true' : 'false'}
+		aria-readonly={isReadonly ? 'true' : 'false'}
+		class={[
+			baseClasses,
+			sizeClasses[size ?? 'md'],
+			resizeClasses[resolveResizeMode()],
+			themeBaseClasses[resolveDemoTheme(theme)],
+			themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+			readonlyClassesByTheme[resolveDemoTheme(theme)],
+			fullWidth && 'w-full',
+			isDisabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+		]}
+		onInput={handleInput}
+		onChange={handleChange}
+		onFocus={handleFocus}
+		onBlur={handleBlur}
+	/>
+}

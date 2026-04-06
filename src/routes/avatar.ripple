@@ -1,0 +1,36 @@
+import { Avatar } from '../components/avatar.ripple';
+
+type AvatarDemoTheme = 'default' | 'neobrutalist';
+
+export component AvatarDemo({ theme }: { theme?: AvatarDemoTheme }) {
+  const resolvedTheme = theme ?? 'default';
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Avatar variant="primary" fallback="AR" />
+      <Avatar variant="secondary" fallback="UI" />
+      <Avatar variant="ghost" fallback="OK" />
+      <Avatar variant="danger" fallback="QA" />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <Avatar size="sm" fallback="SM" />
+      <Avatar size="md" fallback="MD" />
+      <Avatar size="lg" fallback="LG" />
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Avatar theme={resolvedTheme} variant="primary" fallback="AR" />
+      <Avatar theme={resolvedTheme} variant="secondary" fallback="UI" />
+      <Avatar theme={resolvedTheme} variant="ghost" fallback="OK" />
+      <Avatar theme={resolvedTheme} variant="danger" fallback="QA" />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <Avatar theme={resolvedTheme} size="sm" fallback="SM" />
+      <Avatar theme={resolvedTheme} size="md" fallback="MD" />
+      <Avatar theme={resolvedTheme} size="lg" fallback="LG" />
+    </div>
+  </div>
+}

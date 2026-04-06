@@ -1,0 +1,198 @@
+// components/charts/scatter-plot.ripple
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import type { ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type ScatterRegressionMethod = 'linear' | 'log' | 'exp' | 'pow' | 'quad' | 'poly';
+
+export type ScatterTrendline = {
+	kind: ScatterRegressionMethod;
+	order?: number;
+	color?: string;
+	strokeDash?: number[];
+	strokeWidth?: number;
+} | {
+	kind: 'loess';
+	bandwidth?: number;
+	color?: string;
+	strokeDash?: number[];
+	strokeWidth?: number;
+};
+
+interface ScatterPlotProps {
+	data: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	trendline?: ScatterTrendline;
+	showRegressionLine?: boolean;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function buildTrendlineLayer(
+	xField: string,
+	yField: string,
+	trendline?: ScatterTrendline,
+	xTitle?: string,
+	yTitle?: string,
+): Record<string, unknown> | null {
+	if (!trendline) {
+		return null;
+	}
+
+	const mark = {
+		type: 'line',
+		color: trendline.color ?? '#dc2626',
+		strokeDash: trendline.strokeDash ?? [8, 6],
+		strokeWidth: trendline.strokeWidth ?? 2,
+	};
+
+	const encoding = {
+		x: {
+			field: xField,
+			type: 'quantitative',
+			title: xTitle,
+		},
+		y: {
+			field: yField,
+			type: 'quantitative',
+			title: yTitle,
+		},
+	};
+
+	if (trendline.kind === 'loess') {
+		return {
+			transform: [
+				{
+					loess: yField,
+					on: xField,
+					...(trendline.bandwidth !== undefined
+						? { bandwidth: trendline.bandwidth }
+						: {}),
+				},
+			],
+			mark,
+			encoding,
+		};
+	}
+
+	return {
+		transform: [
+			{
+				regression: yField,
+				on: xField,
+				method: trendline.kind,
+				...(trendline.kind === 'poly' && trendline.order !== undefined
+					? { order: trendline.order }
+					: {}),
+			},
+		],
+		mark,
+		encoding,
+	};
+}
+
+function buildScatterPlotSpec(
+	xField: string,
+	yField: string,
+	trendline?: ScatterTrendline,
+	showRegressionLine?: boolean,
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+): VisualizationSpec {
+	const layers: Record<string, unknown>[] = [
+		{
+			mark: {
+				type: 'point',
+				filled: true,
+			},
+			encoding: {
+				x: {
+					field: xField,
+					type: 'quantitative',
+					title: xTitle,
+				},
+				y: {
+					field: yField,
+					type: 'quantitative',
+					title: yTitle,
+				},
+				tooltip: [
+					{
+						field: xField,
+						type: 'quantitative',
+						title: xTitle ?? xField,
+					},
+					{
+						field: yField,
+						type: 'quantitative',
+						title: yTitle ?? yField,
+					},
+				],
+			},
+		},
+	];
+
+	const resolvedTrendline =
+		trendline ?? (showRegressionLine ? { kind: 'linear' as const } : undefined);
+	const trendlineLayer = buildTrendlineLayer(xField, yField, resolvedTrendline, xTitle, yTitle);
+
+	if (trendlineLayer) {
+		layers.push(trendlineLayer);
+	}
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: layers,
+	};
+}
+
+export component ScatterPlot({
+	data,
+	xField,
+	yField,
+	trendline,
+	showRegressionLine,
+	title,
+	xTitle,
+	yTitle,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: ScatterPlotProps) {
+	<VegaLiteChart
+		spec={buildScatterPlotSpec(
+			xField,
+			yField,
+			trendline,
+			showRegressionLine,
+			title,
+			xTitle,
+			yTitle,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${xField}:${yField}:${JSON.stringify(
+			trendline ?? (showRegressionLine ? { kind: 'linear' } : null),
+		)}:${title ?? ''}:${xTitle ?? ''}:${yTitle ?? ''}`}
+	/>
+}

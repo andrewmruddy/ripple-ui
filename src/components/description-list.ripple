@@ -1,0 +1,230 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type DescriptionListVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type DescriptionListSize = 'sm' | 'md' | 'lg';
+type DescriptionListTheme = 'default' | 'neobrutalist';
+type DescriptionListLayout = 'stacked' | 'inline';
+
+interface DescriptionListProps {
+	children?: Component;
+	variant?: DescriptionListVariant;
+	size?: DescriptionListSize;
+	theme?: DescriptionListTheme;
+	layout?: DescriptionListLayout;
+	fullWidth?: boolean;
+	divided?: boolean;
+}
+
+interface DescriptionItemProps {
+	children?: Component;
+	variant?: DescriptionListVariant;
+	size?: DescriptionListSize;
+	theme?: DescriptionListTheme;
+	layout?: DescriptionListLayout;
+	fullWidth?: boolean;
+	divided?: boolean;
+}
+
+interface DescriptionTermProps {
+	children?: Component;
+	variant?: DescriptionListVariant;
+	size?: DescriptionListSize;
+	theme?: DescriptionListTheme;
+}
+
+interface DescriptionDetailsProps {
+	children?: Component;
+	variant?: DescriptionListVariant;
+	size?: DescriptionListSize;
+	theme?: DescriptionListTheme;
+}
+
+export component DescriptionList({
+	children,
+	variant,
+	size,
+	theme,
+	layout,
+	fullWidth,
+	divided,
+}: DescriptionListProps) {
+	const gapClasses: Record<DescriptionListSize, string> = {
+		sm: 'gap-2',
+		md: 'gap-3',
+		lg: 'gap-4',
+	};
+
+	<dl
+		class={[
+			'flex flex-col',
+			gapClasses[size ?? 'md'],
+			fullWidth && 'w-full',
+		]}
+		data-variant={variant ?? 'primary'}
+		data-size={size ?? 'md'}
+		data-theme={resolveDemoTheme(theme)}
+		data-layout={layout ?? 'stacked'}
+		data-divided={divided ? 'true' : 'false'}
+	>
+		if (children) {
+			<children />
+		}
+	</dl>
+}
+
+export component DescriptionItem({
+	children,
+	variant,
+	size,
+	theme,
+	layout,
+	fullWidth,
+	divided,
+}: DescriptionItemProps) {
+	const paddingClasses: Record<DescriptionListSize, string> = {
+		sm: 'px-3 py-2.5',
+		md: 'px-4 py-3',
+		lg: 'px-5 py-4',
+	};
+
+	const layoutClasses: Record<DescriptionListLayout, string> = {
+		stacked: 'flex-col gap-1.5',
+		inline: 'flex-col gap-2 md:flex-row md:items-start md:justify-between md:gap-6',
+	};
+
+	const themeBaseClasses: Record<DescriptionListTheme, string> = {
+		default: 'rounded-xl border',
+		neobrutalist: 'rounded-none border-2 border-black shadow-[4px_4px_0px_0px_black]',
+	};
+
+	const themeVariantClasses: Record<DescriptionListTheme, Record<DescriptionListVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border-zinc-200',
+			secondary: 'bg-zinc-50 text-zinc-900 border-zinc-200',
+			ghost: 'bg-transparent text-zinc-900 border-zinc-300',
+			danger: 'bg-red-50 text-zinc-900 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black',
+			secondary: 'bg-white text-black',
+			ghost: 'bg-lime-200 text-black',
+			danger: 'bg-red-500 text-white',
+		},
+	};
+
+	const dividedClassesByTheme: Record<DescriptionListTheme, string> = {
+		default: 'rounded-none border-x-0 border-t-0 border-b border-zinc-200 shadow-none',
+		neobrutalist: 'rounded-none border-x-0 border-t-0 border-b-2 border-black shadow-none',
+	};
+
+	function getResolvedTheme(): DescriptionListTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): DescriptionListVariant {
+		return variant ?? 'primary';
+	}
+
+	function getResolvedSize(): DescriptionListSize {
+		return size ?? 'md';
+	}
+
+	function getResolvedLayout(): DescriptionListLayout {
+		return layout ?? 'stacked';
+	}
+
+	<div
+		class={[
+			'flex',
+			paddingClasses[getResolvedSize()],
+			layoutClasses[getResolvedLayout()],
+			divided
+				? dividedClassesByTheme[getResolvedTheme()]
+				: themeBaseClasses[getResolvedTheme()],
+			!divided && themeVariantClasses[getResolvedTheme()][getResolvedVariant()],
+			fullWidth && 'w-full',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component DescriptionTerm({ children, variant, size, theme }: DescriptionTermProps) {
+	const sizeClasses: Record<DescriptionListSize, string> = {
+		sm: 'text-xs',
+		md: 'text-sm',
+		lg: 'text-sm',
+	};
+
+	const themeVariantClasses: Record<DescriptionListTheme, Record<DescriptionListVariant, string>> = {
+		default: {
+			primary: 'text-zinc-500',
+			secondary: 'text-zinc-500',
+			ghost: 'text-zinc-500',
+			danger: 'text-red-600',
+		},
+		neobrutalist: {
+			primary: 'text-black/75',
+			secondary: 'text-black/75',
+			ghost: 'text-black/75',
+			danger: 'text-white/85',
+		},
+	};
+
+	<dt
+		class={[
+			sizeClasses[size ?? 'md'],
+			theme === 'default' && 'font-medium',
+			theme === 'neobrutalist' && 'font-black uppercase tracking-wide',
+			themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+		]}
+	>
+		if (children) {
+			<children />
+		} else {
+			{'Label'}
+		}
+	</dt>
+}
+
+export component DescriptionDetails({ children, variant, size, theme }: DescriptionDetailsProps) {
+	const sizeClasses: Record<DescriptionListSize, string> = {
+		sm: 'text-sm',
+		md: 'text-sm',
+		lg: 'text-base',
+	};
+
+	const themeVariantClasses: Record<DescriptionListTheme, Record<DescriptionListVariant, string>> = {
+		default: {
+			primary: 'text-zinc-900',
+			secondary: 'text-zinc-900',
+			ghost: 'text-zinc-900',
+			danger: 'text-zinc-900',
+		},
+		neobrutalist: {
+			primary: 'text-black',
+			secondary: 'text-black',
+			ghost: 'text-black',
+			danger: 'text-white',
+		},
+	};
+
+	<dd
+		class={[
+			'leading-relaxed',
+			sizeClasses[size ?? 'md'],
+			theme === 'default' && 'font-medium',
+			theme === 'neobrutalist' && 'font-medium',
+			themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+		]}
+	>
+		if (children) {
+			<children />
+		} else {
+			{'Value'}
+		}
+	</dd>
+}

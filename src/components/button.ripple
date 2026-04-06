@@ -1,0 +1,106 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
+type ButtonTheme = 'default' | 'neobrutalist';
+type ButtonType = 'button' | 'submit' | 'reset';
+
+interface ButtonProps {
+	children?: Component;
+	variant?: ButtonVariant;
+	size?: ButtonSize;
+	theme?: ButtonTheme;
+	disabled?: boolean;
+	loading?: boolean;
+	fullWidth?: boolean;
+	type?: ButtonType;
+	onClick?: (event: MouseEvent) => void;
+}
+
+export component Button({
+	children,
+	variant,
+	size,
+	theme,
+	disabled,
+	loading,
+	fullWidth,
+	type,
+	onClick,
+}: ButtonProps) {
+	function isDisabled() {
+		return !!disabled || !!loading;
+	}
+
+	const baseClasses = 'inline-flex items-center justify-center gap-2 select-none';
+
+	const sizeClasses: Record<ButtonSize, string> = {
+		sm: 'h-9 px-3 text-sm',
+		md: 'h-10 px-4 text-sm',
+		lg: 'h-12 px-5 text-base',
+	};
+
+	const themeBaseClasses: Record<ButtonTheme, string> = {
+		default: 'rounded-lg font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98]',
+		neobrutalist: 'rounded-none border-2 border-black font-black uppercase tracking-wide transition-all duration-75 shadow-[4px_4px_0px_0px_black] focus:outline-none',
+	};
+
+	const themeVariantClasses: Record<ButtonTheme, Record<ButtonVariant, string>> = {
+		default: {
+			primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
+			secondary: 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 focus:ring-zinc-400',
+			ghost: 'bg-transparent text-zinc-900 hover:bg-zinc-100 focus:ring-zinc-400',
+			danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none',
+			secondary: 'bg-white text-black hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none',
+			ghost: 'bg-transparent text-black hover:bg-lime-200 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none',
+			danger: 'bg-red-500 text-white hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none',
+		},
+	};
+
+	const disabledClassesByTheme: Record<ButtonTheme, string> = {
+		default: 'cursor-not-allowed opacity-60 active:scale-100',
+		neobrutalist: 'cursor-not-allowed opacity-60 shadow-none translate-x-0 translate-y-0',
+	};
+
+	function handleClick(event: MouseEvent) {
+		if (isDisabled()) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onClick?.(event);
+	}
+
+	<button
+		type={type ?? 'button'}
+		disabled={isDisabled()}
+		aria-busy={loading ? 'true' : 'false'}
+		class={[
+			baseClasses,
+			sizeClasses[size ?? 'md'],
+			themeBaseClasses[resolveDemoTheme(theme)],
+			themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+			fullWidth && 'w-full',
+			isDisabled() && disabledClassesByTheme[resolveDemoTheme(theme)],
+		]}
+		onClick={handleClick}
+	>
+		if (loading) {
+			<span
+				class="size-4 rounded-full border-2 border-current border-t-transparent animate-spin"
+				aria-hidden="true"
+			/>
+		}
+
+		if (children) {
+			<children />
+		} else {
+			<span>{'Button'}</span>
+		}
+	</button>
+}

@@ -1,0 +1,789 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { effect, track } from 'ripple';
+import type { Component } from 'ripple';
+
+type SidebarTheme = 'default' | 'neobrutalist';
+type SidebarSide = 'left' | 'right';
+type SidebarVariant = 'sidebar' | 'floating' | 'inset';
+type SidebarCollapsible = 'icon' | 'offcanvas' | 'none';
+type SidebarMenuButtonVariant = 'default' | 'outline';
+type SidebarMenuButtonSize = 'sm' | 'md' | 'lg';
+type SidebarLegacyVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+interface SidebarProviderProps {
+	children?: Component;
+	defaultOpen?: boolean;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	mobileOpen?: boolean;
+	onMobileOpenChange?: (open: boolean) => void;
+	width?: string;
+	mobileWidth?: string;
+	iconWidth?: string;
+	collapsible?: SidebarCollapsible;
+}
+
+interface SidebarProps {
+	children?: Component;
+	theme?: SidebarTheme;
+	side?: SidebarSide;
+	variant?: SidebarVariant;
+	collapsible?: SidebarCollapsible;
+	width?: string;
+	collapsedWidth?: string;
+	fullHeight?: boolean;
+	collapsed?: boolean;
+}
+
+interface SidebarRegionProps {
+	children?: Component;
+}
+
+interface SidebarTriggerProps {
+	children?: Component;
+	theme?: SidebarTheme;
+	size?: 'sm' | 'md' | 'lg';
+	variant?: SidebarLegacyVariant;
+}
+
+interface SidebarInsetProps {
+	children?: Component;
+	theme?: SidebarTheme;
+}
+
+interface SidebarGroupProps {
+	children?: Component;
+	theme?: SidebarTheme;
+}
+
+interface SidebarGroupLabelProps {
+	children?: Component;
+	theme?: SidebarTheme;
+}
+
+interface SidebarGroupContentProps {
+	children?: Component;
+}
+
+interface SidebarContentProps {
+	children?: Component;
+	scrollTop?: number;
+	onScrollTopChange?: (scrollTop: number) => void;
+}
+
+interface SidebarGroupActionProps {
+	children?: Component;
+	theme?: SidebarTheme;
+	onClick?: (event: MouseEvent) => void;
+}
+
+interface SidebarMenuProps {
+	children?: Component;
+}
+
+interface SidebarMenuItemProps {
+	children?: Component;
+}
+
+interface SidebarMenuButtonProps {
+	children?: Component;
+	icon?: string;
+	theme?: SidebarTheme;
+	size?: SidebarMenuButtonSize;
+	variant?: SidebarMenuButtonVariant;
+	isActive?: boolean;
+	disabled?: boolean;
+	onClick?: (event: MouseEvent) => void;
+}
+
+interface SidebarMenuActionProps {
+	children?: Component;
+	theme?: SidebarTheme;
+	disabled?: boolean;
+	onClick?: (event: MouseEvent) => void;
+}
+
+interface SidebarSectionProps {
+	children?: Component;
+	title?: string;
+	theme?: SidebarTheme;
+	size?: string;
+	variant?: string;
+	collapsed?: boolean;
+}
+
+interface SidebarItemProps {
+	children?: Component;
+	icon?: string;
+	active?: boolean;
+	theme?: SidebarTheme;
+	disabled?: boolean;
+	variant?: string;
+	size?: string;
+	collapsed?: boolean;
+	onClick?: (event: MouseEvent) => void;
+}
+
+function getResolvedDesktopOpen(controlledOpen?: boolean, fallback?: boolean): boolean {
+	if (controlledOpen !== undefined) {
+		return controlledOpen;
+	}
+
+	return fallback ?? true;
+}
+
+export component SidebarProvider({
+	children,
+	defaultOpen,
+	open,
+	onOpenChange,
+	mobileOpen: controlledMobileOpen,
+	onMobileOpenChange,
+	width,
+	mobileWidth,
+	iconWidth,
+	collapsible,
+}: SidebarProviderProps) {
+	let providerNode: HTMLDivElement | null = null;
+	let internalOpen = track(defaultOpen ?? true);
+	let internalMobileOpen = track(false);
+	let isMobile = track(false);
+	let mediaQuery: MediaQueryList | null = null;
+	const resolvedCollapsible = collapsible ?? 'icon';
+
+	function getDesktopOpen() {
+		return getResolvedDesktopOpen(open, @internalOpen);
+	}
+
+	function getSidebarState() {
+		if (resolvedCollapsible === 'none') {
+			return 'expanded';
+		}
+
+		return getDesktopOpen() ? 'expanded' : 'collapsed';
+	}
+
+	function setDesktopOpen(next: boolean) {
+		if (open === undefined) {
+			@internalOpen = next;
+		}
+
+		onOpenChange?.(next);
+	}
+
+	function getMobileOpen() {
+		if (controlledMobileOpen !== undefined) {
+			return controlledMobileOpen;
+		}
+
+		return @internalMobileOpen;
+	}
+
+	function setMobileOpen(next: boolean) {
+		if (controlledMobileOpen === undefined) {
+			@internalMobileOpen = next;
+		}
+
+		onMobileOpenChange?.(next);
+	}
+
+	function toggleSidebar() {
+		if (@isMobile) {
+			setMobileOpen(!getMobileOpen());
+			return;
+		}
+
+		if (resolvedCollapsible === 'none') {
+			return;
+		}
+
+		setDesktopOpen(!getDesktopOpen());
+	}
+
+	function closeMobileSidebar() {
+		setMobileOpen(false);
+	}
+
+	function syncMobileState() {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		if (!mediaQuery) {
+			mediaQuery = window.matchMedia('(max-width: 767px)');
+		}
+
+		@isMobile = mediaQuery.matches;
+		if (!mediaQuery.matches) {
+			setMobileOpen(false);
+		}
+	}
+
+	function handleDocumentKeyDown(event: KeyboardEvent) {
+		const isModifierPressed = event.metaKey || event.ctrlKey;
+		if (!isModifierPressed || event.key.toLowerCase() !== 'b') {
+			return;
+		}
+
+		event.preventDefault();
+		toggleSidebar();
+	}
+
+	function handleProviderClick(event: MouseEvent) {
+		const target = event.target as HTMLElement | null;
+		if (!target) {
+			return;
+		}
+
+		if (target.closest('[data-sidebar-backdrop]')) {
+			event.preventDefault();
+			event.stopPropagation();
+			closeMobileSidebar();
+			return;
+		}
+
+		if (target.closest('[data-sidebar-trigger]')) {
+			event.preventDefault();
+			event.stopPropagation();
+			toggleSidebar();
+			return;
+		}
+
+		if (target.closest('[data-sidebar-close-mobile]')) {
+			event.preventDefault();
+			event.stopPropagation();
+			closeMobileSidebar();
+		}
+	}
+
+	effect(() => {
+		getDesktopOpen();
+	});
+
+	<div
+		{ref (node: HTMLDivElement | null) => {
+			providerNode = node;
+			syncMobileState();
+
+			if (typeof window !== 'undefined') {
+				if (!mediaQuery) {
+					mediaQuery = window.matchMedia('(max-width: 767px)');
+				}
+
+				const handleMediaChange = () => {
+					syncMobileState();
+				};
+
+				mediaQuery.addEventListener('change', handleMediaChange);
+				window.addEventListener('keydown', handleDocumentKeyDown);
+
+				return () => {
+					mediaQuery?.removeEventListener('change', handleMediaChange);
+					window.removeEventListener('keydown', handleDocumentKeyDown);
+					providerNode = null;
+				};
+			}
+
+			return () => {
+				providerNode = null;
+			};
+		}}
+		onClick={handleProviderClick}
+		class="group/sidebar-provider relative flex h-full min-h-0 min-w-0"
+		data-state={getSidebarState()}
+		data-mobile-open={getMobileOpen() ? 'true' : 'false'}
+		data-collapsible={resolvedCollapsible}
+		data-mobile={@isMobile ? 'true' : 'false'}
+		style={`--sidebar-width: ${width ?? '16rem'}; --sidebar-width-mobile: ${
+			mobileWidth ?? '18rem'
+		}; --sidebar-width-icon: ${iconWidth ?? '4.5rem'};`}
+	>
+		if (children) {
+			<children />
+		}
+
+		<div
+			data-sidebar-backdrop
+			class={[
+				'fixed inset-0 z-40 bg-black/40 opacity-0 transition-opacity duration-200 md:hidden',
+				getMobileOpen() ? 'pointer-events-auto opacity-100' : 'pointer-events-none',
+			]}
+		/>
+	</div>
+}
+
+export component Sidebar({
+	children,
+	theme,
+	side,
+	variant,
+	collapsible,
+	width,
+	collapsedWidth,
+	fullHeight,
+	collapsed,
+}: SidebarProps) {
+	const sideClasses: Record<SidebarSide, string> = {
+		left: 'left-0 md:left-auto',
+		right: 'right-0 md:right-auto',
+	};
+
+	const mobileTransformClasses: Record<SidebarSide, string> = {
+		left: '-translate-x-full group-data-[mobile-open=true]/sidebar-provider:translate-x-0 md:translate-x-0',
+		right: 'translate-x-full group-data-[mobile-open=true]/sidebar-provider:translate-x-0 md:translate-x-0',
+	};
+
+	const desktopWidthClasses: Record<SidebarCollapsible, string> = {
+		icon: 'md:w-[var(--sidebar-width)] md:group-data-[state=collapsed]/sidebar-provider:w-[var(--sidebar-width-icon)]',
+		offcanvas: 'md:w-[var(--sidebar-width)] md:group-data-[state=collapsed]/sidebar-provider:w-0',
+		none: 'md:w-[var(--sidebar-width)]',
+	};
+
+	const frameClasses: Record<SidebarTheme, Record<SidebarVariant, string>> = {
+		default: {
+			sidebar: 'border-r border-zinc-200 bg-white text-zinc-900 shadow-sm',
+			floating: 'm-3 rounded-xl border border-zinc-200 bg-white text-zinc-900 shadow-sm',
+			inset: 'm-3 rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 shadow-sm',
+		},
+		neobrutalist: {
+			sidebar: 'border-r-2 border-black bg-yellow-300 text-black',
+			floating: 'm-3 border-2 border-black bg-yellow-300 text-black shadow-[6px_6px_0px_0px_black]',
+			inset: 'm-3 border-2 border-black bg-white text-black shadow-[6px_6px_0px_0px_black]',
+		},
+	};
+
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedSide(): SidebarSide {
+		return side ?? 'left';
+	}
+
+	function getResolvedVariant(): SidebarVariant {
+		return variant ?? 'sidebar';
+	}
+
+	function getResolvedCollapsible(): SidebarCollapsible {
+		return collapsible ?? 'icon';
+	}
+
+	<aside
+		class={[
+			'fixed inset-y-0 z-50 h-full min-h-0 w-[var(--sidebar-width-mobile)] shrink-0 transform transition-[transform,width] duration-200 ease-out md:relative md:z-auto',
+			sideClasses[getResolvedSide()],
+			mobileTransformClasses[getResolvedSide()],
+			desktopWidthClasses[getResolvedCollapsible()],
+			getResolvedSide() === 'right' && 'md:order-2',
+		]}
+		data-sidebar-root
+		data-theme={getResolvedTheme()}
+		data-variant={getResolvedVariant()}
+		data-collapsible={getResolvedCollapsible()}
+		data-side={getResolvedSide()}
+		data-legacy-collapsed={collapsed ? 'true' : 'false'}
+		style={[
+			width && `--sidebar-width: ${width};`,
+			collapsedWidth && `--sidebar-width-icon: ${collapsedWidth};`,
+			fullHeight && '--sidebar-height: 100%;',
+		].filter(Boolean).join(' ')}
+	>
+		<div
+			class={[
+				'flex h-full min-h-0 flex-col overflow-hidden',
+				frameClasses[getResolvedTheme()][getResolvedVariant()],
+				getResolvedCollapsible() === 'offcanvas' &&
+					'md:group-data-[state=collapsed]/sidebar-provider:pointer-events-none',
+			]}
+		>
+			if (children) {
+				<children />
+			}
+		</div>
+	</aside>
+}
+
+export component SidebarTrigger({ children, theme, size, variant }: SidebarTriggerProps) {
+	const sizeClasses: Record<'sm' | 'md' | 'lg', string> = {
+		sm: 'h-9 px-3 text-sm',
+		md: 'h-10 px-4 text-sm',
+		lg: 'h-12 px-5 text-base',
+	};
+
+	const themeBaseClasses: Record<SidebarTheme, string> = {
+		default: 'rounded-lg font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98]',
+		neobrutalist: 'rounded-none border-2 border-black font-black uppercase tracking-wide transition-all duration-75 shadow-[4px_4px_0px_0px_black] focus:outline-none',
+	};
+
+	const themeVariantClasses: Record<SidebarTheme, Record<SidebarLegacyVariant, string>> = {
+		default: {
+			primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
+			secondary: 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 focus:ring-zinc-400',
+			ghost: 'bg-white text-zinc-700 hover:bg-zinc-100 focus:ring-zinc-400 border border-zinc-200 shadow-sm',
+			danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black]',
+			secondary: 'bg-white text-black hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black]',
+			ghost: 'bg-transparent text-black hover:bg-lime-200 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black]',
+			danger: 'bg-red-500 text-white hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black]',
+		},
+	};
+
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedSize(): 'sm' | 'md' | 'lg' {
+		return size ?? 'sm';
+	}
+
+	function getResolvedVariant(): SidebarLegacyVariant {
+		return variant ?? 'ghost';
+	}
+
+	<button
+		type="button"
+		data-sidebar-trigger
+		class={[
+			'inline-flex items-center justify-center gap-2 select-none',
+			sizeClasses[getResolvedSize()],
+			themeBaseClasses[getResolvedTheme()],
+			themeVariantClasses[getResolvedTheme()][getResolvedVariant()],
+		]}
+	>
+		if (children) {
+			<children />
+		} else {
+			{'Toggle Sidebar'}
+		}
+	</button>
+}
+
+export component SidebarInset({ children, theme }: SidebarInsetProps) {
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	<div
+		class={[
+			'min-w-0 flex-1 overflow-auto transition-[padding] duration-200',
+			getResolvedTheme() === 'default' && 'bg-transparent',
+			getResolvedTheme() === 'neobrutalist' && 'bg-transparent',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarHeader({ children }: SidebarRegionProps) {
+	<div class="sticky top-0 z-10 shrink-0 px-2 py-2">
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarContent({
+	children,
+	scrollTop,
+	onScrollTopChange,
+}: SidebarContentProps) {
+	<div
+		{ref (node: HTMLDivElement | null) => {
+			if (node && scrollTop !== undefined && Math.abs(node.scrollTop - scrollTop) > 1) {
+				node.scrollTop = scrollTop;
+			}
+
+			return () => {};
+		}}
+		onScroll={(event) => {
+			onScrollTopChange?.((event.currentTarget as HTMLDivElement).scrollTop);
+		}}
+		class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-1"
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarFooter({ children }: SidebarRegionProps) {
+	<div class="sticky bottom-0 z-10 shrink-0 px-2 py-2">
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarGroup({ children, theme }: SidebarGroupProps) {
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	<div
+		class={[
+			'flex flex-col gap-2',
+			getResolvedTheme() === 'default' && 'bg-transparent',
+			getResolvedTheme() === 'neobrutalist' && 'bg-transparent',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarGroupLabel({ children, theme }: SidebarGroupLabelProps) {
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	<div
+		class={[
+			'px-2 text-[11px] uppercase tracking-[0.12em] md:group-data-[state=collapsed]/sidebar-provider:hidden',
+			getResolvedTheme() === 'default' && 'font-medium text-zinc-500',
+			getResolvedTheme() === 'neobrutalist' && 'font-black text-black',
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarGroupContent({ children }: SidebarGroupContentProps) {
+	<div class="flex flex-col gap-1">
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarGroupAction({ children, theme, onClick }: SidebarGroupActionProps) {
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	<button
+		type="button"
+		{onClick}
+		class={[
+			'inline-flex h-7 w-7 items-center justify-center transition-all duration-150 md:group-data-[state=collapsed]/sidebar-provider:hidden',
+			getResolvedTheme() === 'default' &&
+				'rounded-md border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:bg-zinc-100 hover:text-zinc-950',
+			getResolvedTheme() === 'neobrutalist' &&
+				'rounded-none border-2 border-black bg-white text-black shadow-[3px_3px_0px_0px_black]',
+		]}
+	>
+		if (children) {
+			<children />
+		} else {
+			{'+'}
+		}
+	</button>
+}
+
+export component SidebarMenu({ children }: SidebarMenuProps) {
+	<div class="flex flex-col gap-1">
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarMenuItem({ children }: SidebarMenuItemProps) {
+	<div class="group/sidebar-menu-item relative">
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component SidebarMenuButton({
+	children,
+	icon,
+	theme,
+	size,
+	variant,
+	isActive,
+	disabled,
+	onClick,
+}: SidebarMenuButtonProps) {
+	const isDisabled = !!disabled;
+
+	const sizeClasses: Record<SidebarMenuButtonSize, string> = {
+		sm: 'min-h-8 px-2 text-xs',
+		md: 'min-h-8.5 px-2.5 text-[13px]',
+		lg: 'min-h-9 px-3 text-sm',
+	};
+
+	const inactiveClasses: Record<SidebarTheme, Record<SidebarMenuButtonVariant, string>> = {
+		default: {
+			default: 'text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950',
+			outline: 'border border-zinc-200 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50',
+		},
+		neobrutalist: {
+			default: 'text-black hover:bg-lime-200',
+			outline: 'border-2 border-black bg-white text-black shadow-[4px_4px_0px_0px_black]',
+		},
+	};
+
+	const activeClasses: Record<SidebarTheme, string> = {
+		default: 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-600/20',
+		neobrutalist: 'border-2 border-black bg-yellow-300 text-black shadow-[4px_4px_0px_0px_black]',
+	};
+
+	const iconClasses: Record<SidebarTheme, string> = {
+		default: 'border border-zinc-200 bg-zinc-50 text-zinc-600 shadow-sm',
+		neobrutalist: 'border-2 border-black bg-white text-black',
+	};
+
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedSize(): SidebarMenuButtonSize {
+		return size ?? 'md';
+	}
+
+	function getResolvedVariant(): SidebarMenuButtonVariant {
+		return variant ?? 'default';
+	}
+
+	function handleClick(event: MouseEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onClick?.(event);
+	}
+
+	<button
+		type="button"
+		disabled={isDisabled}
+		onClick={handleClick}
+		class={[
+			'group inline-flex w-full items-center text-left transition-all duration-150 md:group-data-[state=collapsed]/sidebar-provider:justify-center',
+			sizeClasses[getResolvedSize()],
+			getResolvedTheme() === 'default' && 'rounded-xl',
+			getResolvedTheme() === 'neobrutalist' && 'rounded-none',
+			isActive
+				? activeClasses[getResolvedTheme()]
+				: inactiveClasses[getResolvedTheme()][getResolvedVariant()],
+			isDisabled && 'cursor-not-allowed opacity-45 shadow-none',
+		]}
+	>
+		<span
+			class="flex w-full items-center gap-2.5 md:group-data-[state=collapsed]/sidebar-provider:justify-center"
+		>
+			<span
+				aria-hidden="true"
+				class={[
+					'inline-flex h-5 w-5 shrink-0 items-center justify-center text-[9px] font-medium md:h-8 md:w-8',
+					getResolvedTheme() === 'default' && 'rounded-md',
+					getResolvedTheme() === 'neobrutalist' && 'rounded-none',
+					iconClasses[getResolvedTheme()],
+					isActive && getResolvedTheme() === 'default' &&
+						'border-blue-600 bg-white text-blue-600',
+				]}
+			>
+				{icon ?? '[]'}
+			</span>
+
+			<span
+				class="min-w-0 flex-1 truncate md:group-data-[state=collapsed]/sidebar-provider:hidden"
+			>
+				if (children) {
+					<children />
+				} else {
+					{'Menu item'}
+				}
+			</span>
+		</span>
+	</button>
+}
+
+export component SidebarMenuAction({ children, theme, disabled, onClick }: SidebarMenuActionProps) {
+	const isDisabled = !!disabled;
+
+	function getResolvedTheme(): SidebarTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function handleClick(event: MouseEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onClick?.(event);
+	}
+
+	<button
+		type="button"
+		disabled={isDisabled}
+		onClick={handleClick}
+		class={[
+			'absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center transition-all duration-150 md:group-data-[state=collapsed]/sidebar-provider:hidden',
+			getResolvedTheme() === 'default' &&
+				'rounded-md border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:bg-zinc-100 hover:text-zinc-950',
+			getResolvedTheme() === 'neobrutalist' &&
+				'rounded-none border-2 border-black bg-white text-black shadow-[3px_3px_0px_0px_black]',
+			isDisabled && 'cursor-not-allowed opacity-45',
+		]}
+	>
+		if (children) {
+			<children />
+		} else {
+			{'+'}
+		}
+	</button>
+}
+
+// Compatibility adapters for existing internal usages while demos/layouts migrate.
+export component SidebarSection({ children, title, theme }: SidebarSectionProps) {
+	<SidebarGroup theme={resolveDemoTheme(theme)}>
+		if (title) {
+			<SidebarGroupLabel theme={resolveDemoTheme(theme)}>{title}</SidebarGroupLabel>
+		}
+
+		<SidebarGroupContent>
+			<SidebarMenu>
+				if (children) {
+					<children />
+				}
+			</SidebarMenu>
+		</SidebarGroupContent>
+	</SidebarGroup>
+}
+
+export component SidebarItem({
+	children,
+	icon,
+	active,
+	theme,
+	disabled,
+	onClick,
+}: SidebarItemProps) {
+	<SidebarMenuItem>
+		<SidebarMenuButton
+			{icon}
+			theme={resolveDemoTheme(theme)}
+			isActive={!!active}
+			disabled={!!disabled}
+			{onClick}
+		>
+			if (children) {
+				<children />
+			} else {
+				{'Menu item'}
+			}
+		</SidebarMenuButton>
+	</SidebarMenuItem>
+}

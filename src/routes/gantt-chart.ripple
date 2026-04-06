@@ -1,0 +1,386 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { GanttChart } from '../components/charts/gantt-chart.ripple';
+
+type GanttChartDemoTheme = 'default' | 'neobrutalist';
+type TimelineColorMode = 'status' | 'owner';
+
+const implementationPlanData = [
+	{
+		task: 'Discovery',
+		start: '2026-04-01',
+		end: '2026-04-03',
+		status: 'Done',
+		owner: 'Research',
+		critical: true,
+	},
+	{
+		task: 'Wireframes',
+		start: '2026-04-02',
+		end: '2026-04-06',
+		status: 'Done',
+		owner: 'Design',
+		critical: false,
+	},
+	{
+		task: 'Data Contracts',
+		start: '2026-04-04',
+		end: '2026-04-08',
+		status: 'In Progress',
+		owner: 'Frontend',
+		critical: true,
+	},
+	{
+		task: 'Chart Wrapper',
+		start: '2026-04-06',
+		end: '2026-04-10',
+		status: 'In Progress',
+		owner: 'Frontend',
+		critical: true,
+	},
+	{
+		task: 'QA Pass',
+		start: '2026-04-10',
+		end: '2026-04-12',
+		status: 'Planned',
+		owner: 'QA',
+		critical: true,
+	},
+];
+
+const implementationPlanDependencies = [
+	{ from: 'Discovery', to: 'Data Contracts' },
+	{ from: 'Wireframes', to: 'Chart Wrapper' },
+	{ from: 'Data Contracts', to: 'Chart Wrapper' },
+	{ from: 'Chart Wrapper', to: 'QA Pass' },
+];
+
+const changeoverTimelineData = [
+	{
+		step: 'Shutdown',
+		startMinute: 0,
+		endMinute: 12,
+		phase: 'Internal',
+		critical: true,
+	},
+	{
+		step: 'Tool Swap',
+		startMinute: 12,
+		endMinute: 27,
+		phase: 'Internal',
+		critical: true,
+	},
+	{
+		step: 'Material Fetch',
+		startMinute: 8,
+		endMinute: 22,
+		phase: 'External',
+		critical: false,
+	},
+	{
+		step: 'Preset Verification',
+		startMinute: 22,
+		endMinute: 34,
+		phase: 'External',
+		critical: false,
+	},
+	{
+		step: 'First Piece Check',
+		startMinute: 34,
+		endMinute: 46,
+		phase: 'Internal',
+		critical: true,
+	},
+];
+
+const changeoverDependencies = [
+	{ from: 'Shutdown', to: 'Tool Swap' },
+	{ from: 'Material Fetch', to: 'Preset Verification' },
+	{ from: 'Tool Swap', to: 'First Piece Check' },
+	{ from: 'Preset Verification', to: 'First Piece Check' },
+];
+
+const rolloutByTeamData = [
+	{
+		workstream: 'API Contract',
+		start: '2026-04-07',
+		end: '2026-04-11',
+		owner: 'Platform',
+		status: 'In Progress',
+		critical: true,
+	},
+	{
+		workstream: 'UI Polish',
+		start: '2026-04-08',
+		end: '2026-04-14',
+		owner: 'Design',
+		status: 'Planned',
+		critical: false,
+	},
+	{
+		workstream: 'State Logic',
+		start: '2026-04-07',
+		end: '2026-04-13',
+		owner: 'Frontend',
+		status: 'In Progress',
+		critical: true,
+	},
+	{
+		workstream: 'Integration Test',
+		start: '2026-04-12',
+		end: '2026-04-16',
+		owner: 'QA',
+		status: 'Planned',
+		critical: true,
+	},
+	{
+		workstream: 'Pilot Release',
+		start: '2026-04-16',
+		end: '2026-04-18',
+		owner: 'Operations',
+		status: 'Planned',
+		critical: true,
+	},
+];
+
+const rolloutDependencies = [
+	{ from: 'API Contract', to: 'Integration Test' },
+	{ from: 'State Logic', to: 'Integration Test' },
+	{ from: 'UI Polish', to: 'Pilot Release' },
+	{ from: 'Integration Test', to: 'Pilot Release' },
+];
+
+export component GanttChartDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<GanttChartDemoTheme>(sharedTheme ?? 'default');
+	let editableImplementationRows = track(
+		implementationPlanData.map(
+			(row) => ({
+				task: row.task,
+				start: row.start,
+				end: row.end,
+				status: row.status,
+				owner: row.owner,
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let showLabels = track(true);
+	let colorMode = track<TimelineColorMode>('status');
+	let showDependencies = track(true);
+	let highlightCriticalPath = track(false);
+
+	function updateEditableImplementationRows(rowIndex: number, key: string, value: string) {
+		@editableImplementationRows = @editableImplementationRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableImplementationData() {
+		return @editableImplementationRows.map(
+			(row, index) => ({
+				task: implementationPlanData[index]?.task ?? row.task,
+				start: row.start,
+				end: row.end,
+				status: row.status,
+				owner: row.owner,
+				critical: implementationPlanData[index]?.critical ?? false,
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Gantt / Timeline Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Ranged-bar timelines for project plans, changeovers, and workstream scheduling, now with dependency links and critical-path highlighting.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@showLabels ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showLabels = !@showLabels)}
+				>
+					{@showLabels ? 'Hide Labels' : 'Show Labels'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@showDependencies ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showDependencies = !@showDependencies)}
+				>
+					{@showDependencies ? 'Hide Dependencies' : 'Show Dependencies'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@highlightCriticalPath ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@highlightCriticalPath = !@highlightCriticalPath)}
+				>
+					{@highlightCriticalPath ? 'Hide Critical Path' : 'Display Critical Path'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Project Plan Coloring'}
+			</h3>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@colorMode === 'status' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@colorMode = 'status')}
+				>
+					{'By Status'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@colorMode === 'owner' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@colorMode = 'owner')}
+				>
+					{'By Owner'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Implementation Schedule'}
+				</h3>
+
+				<GanttChart
+					data={getEditableImplementationData()}
+					itemField="task"
+					startField="start"
+					endField="end"
+					colorField={@colorMode}
+					dependencies={implementationPlanDependencies}
+					title="Implementation Timeline"
+					itemTitle="Task"
+					startTitle="Date"
+					endTitle="Finish"
+					criticalPathField="critical"
+					{@highlightCriticalPath}
+					{@showDependencies}
+					showText={@showLabels}
+					{@theme}
+					height={360}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableImplementationRows}
+					columns={[
+						{ key: 'task', label: 'Task', readOnly: true },
+						{ key: 'start', label: 'Start' },
+						{ key: 'end', label: 'End' },
+						{ key: 'status', label: 'Status' },
+						{ key: 'owner', label: 'Owner' },
+					]}
+					onChange={updateEditableImplementationRows}
+				/>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'SMED Changeover Timeline'}
+				</h3>
+
+				<GanttChart
+					data={changeoverTimelineData}
+					itemField="step"
+					startField="startMinute"
+					endField="endMinute"
+					colorField="phase"
+					dependencies={changeoverDependencies}
+					title="Changeover Activity Timeline"
+					itemTitle="Step"
+					startTitle="Minute"
+					endTitle="End Minute"
+					criticalPathField="critical"
+					{@highlightCriticalPath}
+					{@showDependencies}
+					xType="quantitative"
+					showText={@showLabels}
+					{@theme}
+					height={340}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Rollout by Team'}
+				</h3>
+
+				<GanttChart
+					data={rolloutByTeamData}
+					itemField="workstream"
+					startField="start"
+					endField="end"
+					colorField="owner"
+					dependencies={rolloutDependencies}
+					title="Cross-Team Rollout Timeline"
+					itemTitle="Workstream"
+					startTitle="Date"
+					endTitle="Finish"
+					criticalPathField="critical"
+					{@highlightCriticalPath}
+					{@showDependencies}
+					showText={@showLabels}
+					{@theme}
+					height={340}
+				/>
+			</div>
+		</div>
+	</div>
+}

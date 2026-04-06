@@ -1,0 +1,268 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type ControlChartXType = 'quantitative' | 'temporal' | 'ordinal';
+
+interface ControlChartProps {
+	data: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	xType?: ControlChartXType;
+	centerLine?: number;
+	upperControlLimit?: number;
+	lowerControlLimit?: number;
+	showPoints?: boolean;
+	showAverageLine?: boolean;
+	highlightOutOfControl?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function buildControlChartSpec(
+	xField: string,
+	yField: string,
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+	xType?: ControlChartXType,
+	centerLine?: number,
+	upperControlLimit?: number,
+	lowerControlLimit?: number,
+	showPoints?: boolean,
+	showAverageLine?: boolean,
+	highlightOutOfControl?: boolean,
+	theme?: ChartTheme,
+): VisualizationSpec {
+	const palette = getChartPalette(resolveDemoTheme(theme));
+	const resolvedXType = xType ?? 'quantitative';
+	const resolvedShowAverageLine = showAverageLine ?? false;
+	const hasExplicitCenterLine = centerLine != null;
+	const shouldShowCenterLine = hasExplicitCenterLine || resolvedShowAverageLine;
+
+	const lineLayer = {
+		mark: {
+			type: 'line',
+			point: showPoints ?? true,
+		},
+		encoding: {
+			x: {
+				field: xField,
+				type: resolvedXType,
+				title: xTitle,
+			},
+			y: {
+				field: yField,
+				type: 'quantitative',
+				title: yTitle,
+			},
+			tooltip: [
+				{
+					field: xField,
+					type: resolvedXType,
+					title: xTitle ?? xField,
+				},
+				{
+					field: yField,
+					type: 'quantitative',
+					title: yTitle ?? yField,
+				},
+			],
+		},
+	};
+
+	const layers: Record<string, unknown>[] = [lineLayer];
+
+	if (highlightOutOfControl ?? false) {
+		layers.push(
+			{
+				transform: [
+					{ filter: upperControlLimit != null && lowerControlLimit != null
+						? `datum.${yField} > ${upperControlLimit} || datum.${yField} < ${lowerControlLimit}`
+						: upperControlLimit != null
+							? `datum.${yField} > ${upperControlLimit}`
+							: lowerControlLimit != null
+								? `datum.${yField} < ${lowerControlLimit}`
+								: 'false' },
+				],
+				mark: {
+					type: 'point',
+					filled: true,
+					size: theme === 'neobrutalist' ? 150 : 120,
+					strokeWidth: theme === 'neobrutalist' ? 2 : 1.5,
+					stroke: theme === 'neobrutalist' ? '#000000' : '#ffffff',
+				},
+				encoding: {
+					x: {
+						field: xField,
+						type: resolvedXType,
+					},
+					y: {
+						field: yField,
+						type: 'quantitative',
+					},
+					color: {
+						value: palette.negative,
+					},
+				},
+			},
+		);
+	}
+
+	if (shouldShowCenterLine) {
+		layers.push(
+			{
+				mark: {
+					type: 'rule',
+					strokeDash: [6, 4],
+					color: palette.neutral,
+				},
+				encoding: {
+					y: hasExplicitCenterLine
+						? {
+								datum: centerLine!,
+								type: 'quantitative',
+								title: yTitle,
+							}
+						: {
+								aggregate: 'mean',
+								field: yField,
+								type: 'quantitative',
+								title: yTitle,
+							},
+					tooltip: [
+						hasExplicitCenterLine
+							? {
+									datum: centerLine!,
+									type: 'quantitative',
+									title: `Center Line ${yTitle ?? yField}`,
+								}
+							: {
+									aggregate: 'mean',
+									field: yField,
+									type: 'quantitative',
+									title: `Average ${yTitle ?? yField}`,
+								},
+					],
+				},
+			},
+		);
+	}
+
+	if (upperControlLimit != null) {
+		layers.push(
+			{
+				mark: {
+					type: 'rule',
+					strokeDash: [10, 4],
+					color: palette.negative,
+				},
+				encoding: {
+					y: {
+						datum: upperControlLimit,
+						type: 'quantitative',
+					},
+					tooltip: [
+						{
+							datum: upperControlLimit,
+							type: 'quantitative',
+							title: 'UCL',
+						},
+					],
+				},
+			},
+		);
+	}
+
+	if (lowerControlLimit != null) {
+		layers.push(
+			{
+				mark: {
+					type: 'rule',
+					strokeDash: [10, 4],
+					color: palette.negative,
+				},
+				encoding: {
+					y: {
+						datum: lowerControlLimit,
+						type: 'quantitative',
+					},
+					tooltip: [
+						{
+							datum: lowerControlLimit,
+							type: 'quantitative',
+							title: 'LCL',
+						},
+					],
+				},
+			},
+		);
+	}
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: layers,
+	};
+}
+
+export component ControlChart({
+	data,
+	xField,
+	yField,
+	title,
+	xTitle,
+	yTitle,
+	xType,
+	centerLine,
+	upperControlLimit,
+	lowerControlLimit,
+	showPoints,
+	showAverageLine,
+	highlightOutOfControl,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: ControlChartProps) {
+	<VegaLiteChart
+		spec={buildControlChartSpec(
+			xField,
+			yField,
+			title,
+			xTitle,
+			yTitle,
+			xType,
+			centerLine,
+			upperControlLimit,
+			lowerControlLimit,
+			showPoints,
+			showAverageLine,
+			highlightOutOfControl,
+			theme,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${xField}:${yField}:${xType ?? 'quantitative'}:${centerLine ?? 'mean'}:${
+			upperControlLimit ?? ''
+		}:${lowerControlLimit ?? ''}:${showPoints ?? true}:${showAverageLine ?? false}:${
+			highlightOutOfControl ?? false
+		}:${resolveDemoTheme(theme)}`}
+	/>
+}

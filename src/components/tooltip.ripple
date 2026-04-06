@@ -1,0 +1,224 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+import { Card } from './card.ripple';
+
+type TooltipVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type TooltipSize = 'sm' | 'md' | 'lg';
+type TooltipTheme = 'default' | 'neobrutalist';
+type TooltipSide = 'top' | 'right' | 'bottom' | 'left';
+type TooltipAlign = 'start' | 'center' | 'end';
+
+interface TooltipProps {
+  children?: Component;
+  open?: boolean;
+  variant?: TooltipVariant;
+  size?: TooltipSize;
+  theme?: TooltipTheme;
+}
+
+interface TooltipTriggerProps {
+  children?: Component;
+  variant?: TooltipVariant;
+  size?: TooltipSize;
+  theme?: TooltipTheme;
+  fullWidth?: boolean;
+  disabled?: boolean;
+  onMouseEnter?: (event: MouseEvent) => void;
+  onMouseLeave?: (event: MouseEvent) => void;
+  onFocus?: (event: FocusEvent) => void;
+  onBlur?: (event: FocusEvent) => void;
+}
+
+interface TooltipContentProps {
+  children?: Component;
+  open?: boolean;
+  variant?: TooltipVariant;
+  size?: TooltipSize;
+  theme?: TooltipTheme;
+  side?: TooltipSide;
+  align?: TooltipAlign;
+}
+
+export component Tooltip({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+}: TooltipProps) {
+  <div
+    class="relative inline-flex"
+    data-open={open ? 'true' : 'false'}
+    data-variant={variant ?? 'primary'}
+    data-size={size ?? 'md'}
+    data-theme={resolveDemoTheme(theme)}
+  >
+    if (children) {
+      <children />
+    } else {
+      <TooltipTrigger
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+      >
+        {'Hover me'}
+      </TooltipTrigger>
+
+      <TooltipContent
+        open={open}
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+      >
+        {'Tooltip content'}
+      </TooltipContent>
+    }
+  </div>
+}
+
+export component TooltipTrigger({
+  children,
+  variant,
+  size,
+  theme,
+  fullWidth,
+  disabled,
+  onMouseEnter,
+  onMouseLeave,
+  onFocus,
+  onBlur,
+}: TooltipTriggerProps) {
+  const isDisabled = !!disabled;
+
+  function handleMouseEnter(event: MouseEvent) {
+    if (isDisabled) {
+      return;
+    }
+
+    onMouseEnter?.(event);
+  }
+
+  function handleMouseLeave(event: MouseEvent) {
+    if (isDisabled) {
+      return;
+    }
+
+    onMouseLeave?.(event);
+  }
+
+  function handleFocus(event: FocusEvent) {
+    if (isDisabled) {
+      return;
+    }
+
+    onFocus?.(event);
+  }
+
+  function handleBlur(event: FocusEvent) {
+    if (isDisabled) {
+      return;
+    }
+
+    onBlur?.(event);
+  }
+
+  <div
+    class={[
+      'inline-flex',
+      fullWidth && 'w-full',
+    ]}
+    onMouseEnter={handleMouseEnter}
+    onMouseLeave={handleMouseLeave}
+    onFocus={handleFocus}
+    onBlur={handleBlur}
+  >
+    if (children) {
+      <children />
+    } else {
+      <Button
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+        fullWidth={fullWidth}
+        disabled={isDisabled}
+      >
+        {'Tooltip Trigger'}
+      </Button>
+    }
+  </div>
+}
+
+export component TooltipContent({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+  side,
+  align,
+}: TooltipContentProps) {
+  const sideClasses: Record<TooltipSide, string> = {
+    top: 'bottom-full mb-2',
+    right: 'left-full ml-2',
+    bottom: 'top-full mt-2',
+    left: 'right-full mr-2',
+  };
+
+  const alignClassesBySide: Record<TooltipSide, Record<TooltipAlign, string>> = {
+    top: {
+      start: 'left-0',
+      center: 'left-1/2 -translate-x-1/2',
+      end: 'right-0',
+    },
+    bottom: {
+      start: 'left-0',
+      center: 'left-1/2 -translate-x-1/2',
+      end: 'right-0',
+    },
+    left: {
+      start: 'top-0',
+      center: 'top-1/2 -translate-y-1/2',
+      end: 'bottom-0',
+    },
+    right: {
+      start: 'top-0',
+      center: 'top-1/2 -translate-y-1/2',
+      end: 'bottom-0',
+    },
+  };
+
+  const sizeTextClasses: Record<TooltipSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-sm',
+  };
+
+  const openClasses =
+    'pointer-events-auto opacity-100 scale-100';
+  const closedClasses =
+    'pointer-events-none opacity-0 scale-95';
+
+  <div
+    class={[
+      'absolute z-50 transition-all duration-150',
+      sideClasses[side ?? 'top'],
+      alignClassesBySide[side ?? 'top'][align ?? 'center'],
+      open ? openClasses : closedClasses,
+    ]}
+  >
+    <Card
+      variant={variant ?? 'primary'}
+      padding="sm"
+      theme={resolveDemoTheme(theme)}
+    >
+      <div class={sizeTextClasses[size ?? 'md']}>
+        if (children) {
+          <children />
+        } else {
+          <span>{'Tooltip content'}</span>
+        }
+      </div>
+    </Card>
+  </div>
+}

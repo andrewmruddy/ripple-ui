@@ -1,0 +1,1224 @@
+import { effect, track } from 'ripple';
+import { Badge } from '../components/badge.ripple';
+import { Button } from '../components/button.ripple';
+import { Card } from '../components/card.ripple';
+import { CodeBlock } from '../components/code-block.ripple';
+import { Field, HelperText, Label } from '../components/field.ripple';
+import { Input } from '../components/input.ripple';
+import { Textarea } from '../components/textarea.ripple';
+import { LayoutBuilder } from '../components/layout-builder.ripple';
+import {
+	cloneLayoutBuilderDocument,
+	createLayoutBuilderWidget,
+	findNextCanvasPlacement,
+	getCatalogItem,
+	isLayoutBuilderCanvasDocument,
+	isLayoutBuilderDocumentV2,
+	layoutBuilderWidgetCatalog,
+	migrateV2DocumentToV3,
+	type GridPlacement,
+	type LayoutBuilderCanvasDocument,
+	type LayoutBuilderCanvasItem,
+	type LayoutBuilderChartWidget,
+	type LayoutBuilderNotesWidget,
+	type LayoutBuilderTableWidget,
+	type LayoutBuilderWidgetCatalogItem,
+	type LayoutBuilderWidgetInstance,
+	type LayoutBuilderWidgetType,
+} from '../layout-builder-schema';
+
+type LayoutBuilderDemoTheme = 'default' | 'neobrutalist';
+type LayoutBuilderChartConfigField = 'chartStyle' | 'xLabel' | 'yLabel';
+type LayoutBuilderNotesConfigField = 'content' | 'tone';
+type LayoutBuilderStatConfigField = 'value' | 'change' | 'footer';
+type LayoutBuilderPlacementField = keyof GridPlacement;
+type DocumentUpdater = (document: LayoutBuilderCanvasDocument) => LayoutBuilderCanvasDocument;
+
+const layoutBuilderStorageKey = 'ripple-ui-layout-builder-v3';
+
+const defaultDocument: LayoutBuilderCanvasDocument = {
+	version: 3,
+	canvas: {
+		columns: 4,
+		rowHeight: 132,
+		items: [
+			{ id: 'item-overview', widgetId: 'widget-overview', x: 0, y: 0, w: 2, h: 1 },
+			{ id: 'item-revenue', widgetId: 'widget-revenue', x: 2, y: 0, w: 2, h: 2 },
+			{ id: 'item-pipeline', widgetId: 'widget-pipeline', x: 0, y: 1, w: 2, h: 2 },
+			{ id: 'item-risks', widgetId: 'widget-risks', x: 0, y: 3, w: 2, h: 2 },
+			{ id: 'item-tasks', widgetId: 'widget-tasks', x: 2, y: 2, w: 2, h: 2 },
+			{ id: 'item-notes', widgetId: 'widget-notes', x: 0, y: 5, w: 4, h: 2, locked: true },
+		],
+	},
+	widgets: {
+		'widget-overview': {
+			id: 'widget-overview',
+			type: 'stat',
+			title: 'Executive Overview',
+			summary: 'Headline KPIs and status signals for the current report window.',
+			kind: 'Summary',
+			config: {
+				value: '4,820',
+				change: '+8.4%',
+				footer: 'vs last week',
+			},
+		},
+		'widget-revenue': {
+			id: 'widget-revenue',
+			type: 'chart',
+			title: 'Revenue Trend',
+			summary: 'Primary growth chart with month-over-month context and comparison.',
+			kind: 'Chart',
+			config: {
+				chartStyle: 'Area',
+				xLabel: 'Month',
+				yLabel: 'Revenue',
+			},
+		},
+		'widget-pipeline': {
+			id: 'widget-pipeline',
+			type: 'chart',
+			title: 'Pipeline Funnel',
+			summary: 'Qualification stages and drop-off rates for demand review.',
+			kind: 'Conversion',
+			config: {
+				chartStyle: 'Funnel',
+				xLabel: 'Stage',
+				yLabel: 'Count',
+			},
+		},
+		'widget-risks': {
+			id: 'widget-risks',
+			type: 'table',
+			title: 'Risk Register',
+			summary: 'Escalations, owners, and due dates that need operator attention.',
+			kind: 'Table',
+			config: {
+				columns: ['Owner', 'Status', 'Due'],
+				rows: [
+					['Mia', 'In flight', 'Today'],
+					['Andre', 'Ready', 'Tomorrow'],
+					['Nina', 'Blocked', 'Fri'],
+				],
+			},
+		},
+		'widget-tasks': {
+			id: 'widget-tasks',
+			type: 'table',
+			title: 'Action Queue',
+			summary: 'Operational next steps that connect the report back to execution.',
+			kind: 'Execution',
+			config: {
+				columns: ['Task', 'Owner', 'State'],
+				rows: [
+					['Escalate supplier delay', 'Cole', 'Review'],
+					['Confirm staffing plan', 'Mia', 'Ready'],
+					['Refresh freight status', 'Andre', 'Queued'],
+				],
+			},
+		},
+		'widget-notes': {
+			id: 'widget-notes',
+			type: 'notes',
+			title: 'Analyst Notes',
+			summary: 'Narrative callouts and annotations pinned to this report version.',
+			kind: 'Context',
+			config: {
+				content: 'Use this locked section to capture the storyline behind the metrics, document assumptions, and call out anything that should stay visible while the rest of the canvas evolves.',
+				tone: 'Pinned',
+			},
+		},
+	},
+};
+
+function cloneDocument(document: LayoutBuilderCanvasDocument) {
+	return cloneLayoutBuilderDocument(document);
+}
+
+function isBrowser() {
+	return typeof window !== 'undefined';
+}
+
+function getStoredDocument() {
+	if (!isBrowser()) {
+		return cloneDocument(defaultDocument);
+	}
+
+	try {
+		const raw = window.localStorage.getItem(layoutBuilderStorageKey);
+
+		if (!raw) {
+			return cloneDocument(defaultDocument);
+		}
+
+		const parsed = JSON.parse(raw);
+
+		if (isLayoutBuilderCanvasDocument(parsed)) {
+			return cloneDocument(parsed);
+		}
+
+		if (isLayoutBuilderDocumentV2(parsed)) {
+			return migrateV2DocumentToV3(parsed);
+		}
+
+		return cloneDocument(defaultDocument);
+	} catch (error) {
+		console.error('Failed to restore saved layout builder document.', error);
+		return cloneDocument(defaultDocument);
+	}
+}
+
+function getInputValue(event: Event) {
+	return (event.target as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '';
+}
+
+function serializeDocument(document: LayoutBuilderCanvasDocument) {
+	return JSON.stringify(document);
+}
+
+function serializeTableRows(rows: string[][]) {
+	return rows.map((row) => row.join(' | ')).join('\n');
+}
+
+function parseTableColumns(value: string) {
+	return value.split(',').map((column) => column.trim()).filter(Boolean);
+}
+
+function parseTableRows(value: string) {
+	return value.split('\n').map((row) => row.trim()).filter(Boolean).map(
+		(row) => row.split('|').map((cell) => cell.trim()).filter(Boolean),
+	);
+}
+
+function getNextWidgetId(document: LayoutBuilderCanvasDocument) {
+	let nextCounter = Object.keys(document.widgets).length + 1;
+
+	while (document.widgets[`widget-generated-${nextCounter}`]) {
+		nextCounter += 1;
+	}
+
+	return `widget-generated-${nextCounter}`;
+}
+
+function getNextItemId(document: LayoutBuilderCanvasDocument) {
+	let nextCounter = document.canvas.items.length + 1;
+
+	while (document.canvas.items.some((item) => item.id === `item-generated-${nextCounter}`)) {
+		nextCounter += 1;
+	}
+
+	return `item-generated-${nextCounter}`;
+}
+
+function buildCanvasItem(
+	document: LayoutBuilderCanvasDocument,
+	widgetId: string,
+	placement: GridPlacement,
+) {
+	return {
+		id: getNextItemId(document),
+		widgetId,
+		x: placement.x,
+		y: placement.y,
+		w: placement.w,
+		h: placement.h,
+	};
+}
+
+component PaletteCard({
+	theme,
+	widgetCatalog,
+	onAddWidget,
+}: {
+	theme: LayoutBuilderDemoTheme;
+	widgetCatalog: LayoutBuilderWidgetCatalogItem[];
+	onAddWidget: (type: LayoutBuilderWidgetType) => void;
+}) {
+	<Card {theme} padding="lg" fullWidth>
+		<div class="flex flex-col gap-4">
+			<h3
+				class={[
+					'text-lg',
+					theme === 'default' && 'font-semibold',
+					theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Palette'}
+			</h3>
+
+			<div class="grid grid-cols-1 gap-3">
+				for (const catalogItem of widgetCatalog) {
+					<button
+						type="button"
+						onClick={() => onAddWidget(catalogItem.type)}
+						class={[
+							'flex flex-col items-start gap-2 border p-3 text-left transition-colors duration-150',
+							theme === 'default'
+								? 'rounded-xl border-zinc-200 bg-white hover:border-blue-300 hover:bg-blue-50'
+								: 'rounded-none border-2 border-black bg-white hover:bg-yellow-300',
+						]}
+					>
+						<Badge {theme} variant="secondary" size="sm">{catalogItem.label}</Badge>
+						<p class="text-sm opacity-80">{catalogItem.description}</p>
+					</button>
+				}
+			</div>
+		</div>
+	</Card>
+}
+
+component BuilderInspector({
+	theme,
+	selectedWidget,
+	selectedItem,
+	onTitleInput,
+	onSummaryInput,
+	onKindInput,
+	onStatInput,
+	onNotesInput,
+	onTableColumnsInput,
+	onTableRowsInput,
+	onChartInput,
+	onPlacementInput,
+	onRemove,
+}: {
+	theme: LayoutBuilderDemoTheme;
+	selectedWidget?: LayoutBuilderWidgetInstance;
+	selectedItem?: LayoutBuilderCanvasItem;
+	onTitleInput: (value: string) => void;
+	onSummaryInput: (value: string) => void;
+	onKindInput: (value: string) => void;
+	onStatInput: (field: LayoutBuilderStatConfigField, value: string) => void;
+	onNotesInput: (field: LayoutBuilderNotesConfigField, value: string) => void;
+	onTableColumnsInput: (value: string) => void;
+	onTableRowsInput: (value: string) => void;
+	onChartInput: (field: LayoutBuilderChartConfigField, value: string) => void;
+	onPlacementInput: (field: LayoutBuilderPlacementField, value: string) => void;
+	onRemove: () => void;
+}) {
+	<Card {theme} padding="lg" fullWidth>
+		<div class="flex flex-col gap-4">
+			<div class="flex items-center justify-between gap-3">
+				<h3
+					class={[
+						'text-lg',
+						theme === 'default' && 'font-semibold',
+						theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Inspector'}
+				</h3>
+
+				if (selectedWidget && !selectedItem?.locked) {
+					<Button {theme} size="sm" variant="danger" onClick={onRemove}>
+						{'Remove'}
+					</Button>
+				}
+			</div>
+
+			if (selectedWidget && selectedItem) {
+				<div class="grid grid-cols-2 gap-3">
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-grid-x">{'X'}</Label>
+						<Input
+							id="widget-grid-x"
+							{theme}
+							fullWidth
+							value={String(selectedItem.x)}
+							onInput={(event: Event) => onPlacementInput('x', getInputValue(event))}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-grid-y">{'Y'}</Label>
+						<Input
+							id="widget-grid-y"
+							{theme}
+							fullWidth
+							value={String(selectedItem.y)}
+							onInput={(event: Event) => onPlacementInput('y', getInputValue(event))}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-grid-w">{'Width'}</Label>
+						<Input
+							id="widget-grid-w"
+							{theme}
+							fullWidth
+							value={String(selectedItem.w)}
+							onInput={(event: Event) => onPlacementInput('w', getInputValue(event))}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-grid-h">{'Height'}</Label>
+						<Input
+							id="widget-grid-h"
+							{theme}
+							fullWidth
+							value={String(selectedItem.h)}
+							onInput={(event: Event) => onPlacementInput('h', getInputValue(event))}
+						/>
+					</Field>
+				</div>
+
+				<Field {theme} fullWidth>
+					<Label {theme} htmlFor="widget-title">{'Title'}</Label>
+					<Input
+						id="widget-title"
+						{theme}
+						fullWidth
+						value={selectedWidget.title}
+						onInput={(event: Event) => onTitleInput(getInputValue(event))}
+					/>
+				</Field>
+
+				<Field {theme} fullWidth>
+					<Label {theme} htmlFor="widget-summary">{'Summary'}</Label>
+					<Textarea
+						id="widget-summary"
+						{theme}
+						fullWidth
+						rows={3}
+						value={selectedWidget.summary ?? ''}
+						onInput={(event: Event) => onSummaryInput(getInputValue(event))}
+					/>
+				</Field>
+
+				<Field {theme} fullWidth>
+					<Label {theme} htmlFor="widget-kind">{'Kind Label'}</Label>
+					<Input
+						id="widget-kind"
+						{theme}
+						fullWidth
+						value={selectedWidget.kind ?? ''}
+						onInput={(event: Event) => onKindInput(getInputValue(event))}
+					/>
+				</Field>
+
+				if (selectedWidget.type === 'stat') {
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-stat-value">{'Value'}</Label>
+						<Input
+							id="widget-stat-value"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.value}
+							onInput={(event: Event) => onStatInput('value', getInputValue(event))}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-stat-change">{'Change'}</Label>
+						<Input
+							id="widget-stat-change"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.change}
+							onInput={(event: Event) => onStatInput('change', getInputValue(event))}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-stat-footer">{'Footer'}</Label>
+						<Input
+							id="widget-stat-footer"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.footer}
+							onInput={(event: Event) => onStatInput('footer', getInputValue(event))}
+						/>
+					</Field>
+				} else if (selectedWidget.type === 'notes') {
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-note-content">{'Content'}</Label>
+						<Textarea
+							id="widget-note-content"
+							{theme}
+							fullWidth
+							rows={6}
+							value={selectedWidget.config.content}
+							onInput={(event: Event) => onNotesInput(
+								'content',
+								getInputValue(event),
+							)}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-note-tone">{'Tone'}</Label>
+						<Input
+							id="widget-note-tone"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.tone}
+							onInput={(event: Event) => onNotesInput('tone', getInputValue(event))}
+						/>
+					</Field>
+				} else if (selectedWidget.type === 'table') {
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-table-columns">{'Columns'}</Label>
+						<Input
+							id="widget-table-columns"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.columns.join(', ')}
+							onInput={(event: Event) => onTableColumnsInput(getInputValue(event))}
+						/>
+						<HelperText {theme}>{'Comma-separated columns.'}</HelperText>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-table-rows">{'Rows'}</Label>
+						<Textarea
+							id="widget-table-rows"
+							{theme}
+							fullWidth
+							rows={6}
+							value={serializeTableRows(selectedWidget.config.rows)}
+							onInput={(event: Event) => onTableRowsInput(getInputValue(event))}
+						/>
+						<HelperText {theme}>
+							{'One row per line. Separate cells with "|" characters.'}
+						</HelperText>
+					</Field>
+				} else if (selectedWidget.type === 'chart') {
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-chart-style">{'Chart Style'}</Label>
+						<Input
+							id="widget-chart-style"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.chartStyle}
+							onInput={(event: Event) => onChartInput(
+								'chartStyle',
+								getInputValue(event),
+							)}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-chart-x">{'X Label'}</Label>
+						<Input
+							id="widget-chart-x"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.xLabel}
+							onInput={(event: Event) => onChartInput('xLabel', getInputValue(event))}
+						/>
+					</Field>
+					<Field {theme} fullWidth>
+						<Label {theme} htmlFor="widget-chart-y">{'Y Label'}</Label>
+						<Input
+							id="widget-chart-y"
+							{theme}
+							fullWidth
+							value={selectedWidget.config.yLabel}
+							onInput={(event: Event) => onChartInput('yLabel', getInputValue(event))}
+						/>
+					</Field>
+				}
+			} else {
+				<p class="text-sm opacity-75">
+					{'Select a widget on the canvas to edit its layout span and content settings.'}
+				</p>
+			}
+		</div>
+	</Card>
+}
+
+component LayoutSummaryCard({
+	theme,
+	summaries,
+}: {
+	theme: LayoutBuilderDemoTheme;
+	summaries: string[];
+}) {
+	<Card {theme} padding="lg" fullWidth>
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-lg',
+					theme === 'default' && 'font-semibold',
+					theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Current Layout'}
+			</h3>
+			for (const summary of summaries) {
+				<div class="border-b border-current/15 pb-3 text-sm last:border-b-0 last:pb-0">
+					<span>{summary}</span>
+				</div>
+			}
+		</div>
+	</Card>
+}
+
+component JsonPortabilityCard({
+	theme,
+	exportJson,
+	importJson,
+	onImportJsonChange,
+	onLoadCurrentJson,
+	onImport,
+}: {
+	theme: LayoutBuilderDemoTheme;
+	exportJson: string;
+	importJson: string;
+	onImportJsonChange: (value: string) => void;
+	onLoadCurrentJson: () => void;
+	onImport: () => void;
+}) {
+	<Card {theme} padding="lg" fullWidth>
+		<div class="flex flex-col gap-4">
+			<h3
+				class={[
+					'text-lg',
+					theme === 'default' && 'font-semibold',
+					theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'JSON Portability'}
+			</h3>
+			<CodeBlock code={exportJson} {theme} />
+			<Field {theme} fullWidth>
+				<Label {theme} htmlFor="layout-import-json">{'Import JSON'}</Label>
+				<Textarea
+					id="layout-import-json"
+					{theme}
+					fullWidth
+					rows={8}
+					value={importJson}
+					placeholder="Paste a V2 or V3 layout builder document here"
+					onInput={(event: Event) => onImportJsonChange(getInputValue(event))}
+				/>
+				<HelperText {theme}>
+					{'V2 imports are auto-migrated into the V3 grid canvas.'}
+				</HelperText>
+			</Field>
+			<div class="flex flex-wrap gap-2">
+				<Button {theme} variant="secondary" onClick={onLoadCurrentJson}>
+					{'Load Current JSON'}
+				</Button>
+				<Button {theme} onClick={onImport}>{'Import Layout'}</Button>
+			</div>
+		</div>
+	</Card>
+}
+
+export component LayoutBuilderDemo({ theme: sharedTheme }: { theme?: LayoutBuilderDemoTheme }) {
+	let theme = track<LayoutBuilderDemoTheme>(sharedTheme ?? 'default');
+	let document = track<LayoutBuilderCanvasDocument>(getStoredDocument());
+	let pastDocuments = track<LayoutBuilderCanvasDocument[]>([]);
+	let futureDocuments = track<LayoutBuilderCanvasDocument[]>([]);
+	let activeItemId = track('');
+	let selectedWidgetId = track('');
+	let importJson = track('');
+	let importStatus = track('');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	effect(() => {
+		if (!isBrowser()) {
+			return;
+		}
+
+		try {
+			window.localStorage.setItem(
+				layoutBuilderStorageKey,
+				JSON.stringify(@document, null, 2),
+			);
+		} catch (error) {
+			console.error('Failed to save layout builder document.', error);
+		}
+	});
+
+	function getSelectedWidget() {
+		const selectedItem = getSelectedItem();
+		return selectedItem ? @document.widgets[selectedItem.widgetId] : undefined;
+	}
+
+	function getSelectedItem() {
+		return @selectedWidgetId
+			? @document.canvas.items.find((item) => item.widgetId === @selectedWidgetId)
+			: undefined;
+	}
+
+	function syncSelectionState(nextDocument: LayoutBuilderCanvasDocument) {
+		if (
+			@selectedWidgetId &&
+				!nextDocument.canvas.items.some((item) => item.widgetId === @selectedWidgetId)
+		) {
+			@selectedWidgetId = '';
+		}
+
+		if (@activeItemId && !nextDocument.canvas.items.some((item) => item.id === @activeItemId)) {
+			@activeItemId = '';
+		}
+	}
+
+	function commitDocument(
+		nextDocument: LayoutBuilderCanvasDocument,
+		options?: { resetFuture?: boolean },
+	) {
+		if (serializeDocument(nextDocument) === serializeDocument(@document)) {
+			return false;
+		}
+
+		@pastDocuments = [...@pastDocuments, cloneDocument(@document)];
+		@document = cloneDocument(nextDocument);
+
+		if (options?.resetFuture ?? true) {
+			@futureDocuments = [];
+		}
+
+		syncSelectionState(@document);
+		return true;
+	}
+
+	function applyDocumentUpdate(
+		updater: DocumentUpdater,
+		options?: { status?: string; resetFuture?: boolean },
+	) {
+		const nextDocument = updater(@document);
+		const changed = commitDocument(nextDocument, { resetFuture: options?.resetFuture });
+
+		if (changed && options?.status) {
+			@importStatus = options.status;
+		}
+
+		return changed;
+	}
+
+	function undoHistory() {
+		if (@pastDocuments.length === 0) {
+			return;
+		}
+
+		const previous = @pastDocuments[@pastDocuments.length - 1];
+		@pastDocuments = @pastDocuments.slice(0, -1);
+		@futureDocuments = [cloneDocument(@document), ...@futureDocuments];
+		@document = cloneDocument(previous);
+		syncSelectionState(@document);
+		@importStatus = 'Undid the last layout change.';
+	}
+
+	function redoHistory() {
+		if (@futureDocuments.length === 0) {
+			return;
+		}
+
+		const [nextDocument, ...remaining] = @futureDocuments;
+		@pastDocuments = [...@pastDocuments, cloneDocument(@document)];
+		@futureDocuments = remaining;
+		@document = cloneDocument(nextDocument);
+		syncSelectionState(@document);
+		@importStatus = 'Redid the last layout change.';
+	}
+
+	function handleWindowKeyDown(event: KeyboardEvent) {
+		const target = event.target as HTMLElement | null;
+		const isTextInput =
+			target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ||
+				target?.isContentEditable;
+
+		if (isTextInput) {
+			return;
+		}
+
+		const usesModifier = event.metaKey || event.ctrlKey;
+
+		if (!usesModifier) {
+			return;
+		}
+
+		const key = event.key.toLowerCase();
+
+		if (key === 'z' && event.shiftKey) {
+			event.preventDefault();
+			redoHistory();
+			return;
+		}
+
+		if (key === 'z') {
+			event.preventDefault();
+			undoHistory();
+			return;
+		}
+
+		if (key === 'y') {
+			event.preventDefault();
+			redoHistory();
+		}
+	}
+
+	effect(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		window.addEventListener('keydown', handleWindowKeyDown);
+
+		return () => {
+			window.removeEventListener('keydown', handleWindowKeyDown);
+		};
+	});
+
+	function updateWidget(
+		widgetId: string,
+		updater: (widget: LayoutBuilderWidgetInstance) => LayoutBuilderWidgetInstance,
+	) {
+		const currentWidget = @document.widgets[widgetId];
+
+		if (!currentWidget) {
+			return;
+		}
+
+		applyDocumentUpdate(
+			(document) => ({
+				...document,
+				widgets: {
+					...document.widgets,
+					[widgetId]: updater(currentWidget),
+				},
+			}),
+		);
+	}
+
+	function updateSelectedPlacement(field: LayoutBuilderPlacementField, value: string) {
+		const selectedItem = getSelectedItem();
+
+		if (!selectedItem || selectedItem.locked) {
+			return;
+		}
+
+		const numeric = Number(value);
+
+		if (!Number.isFinite(numeric)) {
+			return;
+		}
+
+		applyDocumentUpdate(
+			(document) => ({
+				...document,
+				canvas: {
+					...document.canvas,
+					items: document.canvas.items.map(
+						(item) => item.id === selectedItem.id
+							? {
+									...item,
+									[field]: Math.max(
+										field === 'w' || field === 'h' ? 1 : 0,
+										Math.round(numeric),
+									),
+								}
+							: item,
+					),
+				},
+			}),
+		);
+	}
+
+	function updateSelectedWidgetTitle(value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget) return;
+		updateWidget(selectedWidget.id, (widget) => ({ ...widget, title: value }));
+	}
+
+	function updateSelectedWidgetSummary(value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget) return;
+		updateWidget(selectedWidget.id, (widget) => ({ ...widget, summary: value }));
+	}
+
+	function updateSelectedWidgetKind(value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget) return;
+		updateWidget(selectedWidget.id, (widget) => ({ ...widget, kind: value }));
+	}
+
+	function updateSelectedStatField(field: LayoutBuilderStatConfigField, value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget || selectedWidget.type !== 'stat') return;
+		updateWidget(
+			selectedWidget.id,
+			(widget) => ({
+				...widget,
+				config: {
+					...widget.config,
+					[field]: value,
+				},
+			}),
+		);
+	}
+
+	function updateSelectedNotesField(field: LayoutBuilderNotesConfigField, value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget || selectedWidget.type !== 'notes') return;
+		updateWidget(
+			selectedWidget.id,
+			(widget) => ({
+				...widget,
+				config: {
+					...(widget as LayoutBuilderNotesWidget).config,
+					[field]: value,
+				},
+			}),
+		);
+	}
+
+	function updateSelectedTableColumns(value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget || selectedWidget.type !== 'table') return;
+		updateWidget(
+			selectedWidget.id,
+			(widget) => ({
+				...widget,
+				config: {
+					...(widget as LayoutBuilderTableWidget).config,
+					columns: parseTableColumns(value),
+				},
+			}),
+		);
+	}
+
+	function updateSelectedTableRows(value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget || selectedWidget.type !== 'table') return;
+		updateWidget(
+			selectedWidget.id,
+			(widget) => ({
+				...widget,
+				config: {
+					...(widget as LayoutBuilderTableWidget).config,
+					rows: parseTableRows(value),
+				},
+			}),
+		);
+	}
+
+	function updateSelectedChartField(field: LayoutBuilderChartConfigField, value: string) {
+		const selectedWidget = getSelectedWidget();
+		if (!selectedWidget || selectedWidget.type !== 'chart') return;
+		updateWidget(
+			selectedWidget.id,
+			(widget) => ({
+				...widget,
+				config: {
+					...(widget as LayoutBuilderChartWidget).config,
+					[field]: value,
+				},
+			}),
+		);
+	}
+
+	function resetLayout() {
+		commitDocument(cloneDocument(defaultDocument));
+		@activeItemId = '';
+		@selectedWidgetId = '';
+		@importStatus = 'Reset to default V3 document.';
+	}
+
+	function handleAddWidget(type: LayoutBuilderWidgetType) {
+		const widgetId = getNextWidgetId(@document);
+		const widget = createLayoutBuilderWidget(type, widgetId);
+		const size = getCatalogItem(type)?.defaultPlacement ?? { w: 2, h: 2 };
+		const placement = findNextCanvasPlacement(
+			@document.canvas.items,
+			size,
+			@document.canvas.columns,
+		);
+
+		const nextDocument = {
+			...@document,
+			canvas: {
+				...@document.canvas,
+				items: [
+					...@document.canvas.items,
+					buildCanvasItem(@document, widgetId, placement),
+				],
+			},
+			widgets: {
+				...@document.widgets,
+				[widgetId]: widget,
+			},
+		};
+		commitDocument(nextDocument);
+		@selectedWidgetId = widgetId;
+		@importStatus = `${widget.title} added to the canvas.`;
+	}
+
+	function handleAddWidgetAtPlacement(type: LayoutBuilderWidgetType, placement: GridPlacement) {
+		const widgetId = getNextWidgetId(@document);
+		const widget = createLayoutBuilderWidget(type, widgetId);
+
+		const nextDocument = {
+			...@document,
+			canvas: {
+				...@document.canvas,
+				items: [
+					...@document.canvas.items,
+					buildCanvasItem(@document, widgetId, placement),
+				],
+			},
+			widgets: {
+				...@document.widgets,
+				[widgetId]: widget,
+			},
+		};
+		commitDocument(nextDocument);
+		@selectedWidgetId = widgetId;
+		@importStatus = `${widget.title} added to the canvas.`;
+	}
+
+	function handleRemoveSelectedWidget() {
+		const selectedWidget = getSelectedWidget();
+		const selectedItem = getSelectedItem();
+
+		if (!selectedWidget || !selectedItem || selectedItem.locked) {
+			return;
+		}
+
+		const nextWidgets = { ...@document.widgets };
+		delete nextWidgets[selectedWidget.id];
+
+		const nextDocument = {
+			...@document,
+			canvas: {
+				...@document.canvas,
+				items: @document.canvas.items.filter((item) => item.id !== selectedItem.id),
+			},
+			widgets: nextWidgets,
+		};
+		commitDocument(nextDocument);
+		@selectedWidgetId = '';
+		@activeItemId = '';
+		@importStatus = `${selectedWidget.title} removed from the canvas.`;
+	}
+
+	function handleRemoveItem(itemId: string) {
+		const selectedItem = @document.canvas.items.find((item) => item.id === itemId);
+
+		if (!selectedItem || selectedItem.locked) {
+			return;
+		}
+
+		const selectedWidget = @document.widgets[selectedItem.widgetId];
+
+		if (!selectedWidget) {
+			return;
+		}
+
+		const nextWidgets = { ...@document.widgets };
+		delete nextWidgets[selectedWidget.id];
+
+		const nextDocument = {
+			...@document,
+			canvas: {
+				...@document.canvas,
+				items: @document.canvas.items.filter((item) => item.id !== itemId),
+			},
+			widgets: nextWidgets,
+		};
+		commitDocument(nextDocument);
+
+		if (@selectedWidgetId === selectedWidget.id) {
+			@selectedWidgetId = '';
+		}
+
+		if (@activeItemId === itemId) {
+			@activeItemId = '';
+		}
+
+		@importStatus = `${selectedWidget.title} removed from the canvas.`;
+	}
+
+	function handleToggleItemLock(itemId: string) {
+		const selectedItem = @document.canvas.items.find((item) => item.id === itemId);
+
+		if (!selectedItem) {
+			return;
+		}
+
+		const selectedWidget = @document.widgets[selectedItem.widgetId];
+		const nextLocked = !selectedItem.locked;
+
+		const nextDocument = {
+			...@document,
+			canvas: {
+				...@document.canvas,
+				items: @document.canvas.items.map(
+					(item) => item.id === itemId ? { ...item, locked: nextLocked } : item,
+				),
+			},
+		};
+		commitDocument(nextDocument);
+		@importStatus = `${selectedWidget?.title ?? 'Tile'} ${nextLocked ? 'pinned' : 'unpinned'}.`;
+	}
+
+	function handleImportDocument() {
+		try {
+			const parsed = JSON.parse(@importJson);
+
+			if (isLayoutBuilderCanvasDocument(parsed)) {
+				commitDocument(cloneDocument(parsed));
+				@selectedWidgetId = '';
+				@activeItemId = '';
+				@importStatus = 'V3 document imported successfully.';
+				return;
+			}
+
+			if (isLayoutBuilderDocumentV2(parsed)) {
+				commitDocument(migrateV2DocumentToV3(parsed));
+				@selectedWidgetId = '';
+				@activeItemId = '';
+				@importStatus = 'V2 document migrated into the V3 grid canvas.';
+				return;
+			}
+
+			@importStatus = 'Import failed: JSON shape does not match a V2 or V3 builder document.';
+		} catch (error) {
+			@importStatus = error instanceof Error
+				? `Import failed: ${error.message}`
+				: 'Import failed: unknown JSON error.';
+		}
+	}
+
+	function getLayoutSummary() {
+		return @document.canvas.items.map((item) => {
+			const widget = @document.widgets[item.widgetId];
+			return `${widget?.title ?? item.widgetId}: (${item.x}, ${item.y}) ${item.w}x${item.h}`;
+		});
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-start justify-between gap-4">
+			<div class="flex max-w-3xl flex-col gap-2">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Layout Builder'}
+				</h2>
+				<p class="text-sm opacity-75">
+					{'V3 upgrades the builder into a snap-to-grid canvas. Widgets now live in a responsive 4-column layout with drag placement, collision handling, editable spans, and automatic V2 JSON migration.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant="secondary"
+					onClick={undoHistory}
+					disabled={@pastDocuments.length === 0}
+				>
+					{'Undo'}
+				</Button>
+				<Button
+					{@theme}
+					variant="secondary"
+					onClick={redoHistory}
+					disabled={@futureDocuments.length === 0}
+				>
+					{'Redo'}
+				</Button>
+				<Button {@theme} variant="secondary" onClick={resetLayout}>{'Reset Layout'}</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap gap-2">
+			<Badge {@theme} variant="primary">{'Snap-to-grid drag'}</Badge>
+			<Badge {@theme} variant="secondary">{'Span editing'}</Badge>
+			<Badge {@theme} variant="ghost">{'V2 to V3 migration'}</Badge>
+			<Badge {@theme} variant="secondary">{'Single canvas scope'}</Badge>
+		</div>
+
+		if (@importStatus) {
+			<Badge
+				{@theme}
+				variant={@importStatus.startsWith('Import failed') ? 'danger' : 'primary'}
+				size="lg"
+			>
+				{@importStatus}
+			</Badge>
+		}
+
+		<div class="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1.9fr)_minmax(22rem,0.85fr)]">
+			<Card {@theme} padding="lg" fullWidth>
+				<div class="flex flex-col gap-4">
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<div class="flex flex-col gap-1">
+							<h3
+								class={[
+									'text-lg',
+									@theme === 'default' && 'font-semibold',
+									@theme === 'neobrutalist' && 'font-black uppercase',
+								]}
+							>
+								{'Canvas'}
+							</h3>
+							<p class="text-sm opacity-70">
+								{'Drag widgets to new cells, resize them from the handle, or remove them from the tile chrome and inspector. Keyboard pickup plus arrow keys still works too.'}
+							</p>
+						</div>
+
+						<Badge {@theme} variant={@selectedWidgetId ? 'primary' : 'secondary'}>
+							{'Selected: '}
+							{getSelectedWidget()?.title ?? 'None'}
+						</Badge>
+					</div>
+
+					<LayoutBuilder
+						{@document}
+						widgetCatalog={layoutBuilderWidgetCatalog}
+						selectedWidgetId={@selectedWidgetId || undefined}
+						activeItemId={@activeItemId || undefined}
+						onSelectedWidgetIdChange={(widgetId) => (@selectedWidgetId = widgetId ??
+							'')}
+						onActiveItemIdChange={(itemId) => (@activeItemId = itemId ?? '')}
+						onDocumentChange={(nextDocument) => {
+							commitDocument(nextDocument);
+						}}
+						onRemoveItem={handleRemoveItem}
+						onAddItemAtPlacement={handleAddWidgetAtPlacement}
+						onToggleItemLock={handleToggleItemLock}
+						{@theme}
+					/>
+				</div>
+			</Card>
+
+			<div class="grid grid-cols-1 gap-4">
+				<PaletteCard
+					{@theme}
+					widgetCatalog={layoutBuilderWidgetCatalog}
+					onAddWidget={handleAddWidget}
+				/>
+
+				<BuilderInspector
+					{@theme}
+					selectedWidget={getSelectedWidget()}
+					selectedItem={getSelectedItem()}
+					onTitleInput={updateSelectedWidgetTitle}
+					onSummaryInput={updateSelectedWidgetSummary}
+					onKindInput={updateSelectedWidgetKind}
+					onStatInput={updateSelectedStatField}
+					onNotesInput={updateSelectedNotesField}
+					onTableColumnsInput={updateSelectedTableColumns}
+					onTableRowsInput={updateSelectedTableRows}
+					onChartInput={updateSelectedChartField}
+					onPlacementInput={updateSelectedPlacement}
+					onRemove={handleRemoveSelectedWidget}
+				/>
+
+				<LayoutSummaryCard {@theme} summaries={getLayoutSummary()} />
+
+				<JsonPortabilityCard
+					{@theme}
+					exportJson={JSON.stringify(@document, null, 2)}
+					{@importJson}
+					onImportJsonChange={(value) => (@importJson = value)}
+					onLoadCurrentJson={() => (@importJson = JSON.stringify(@document, null, 2))}
+					onImport={handleImportDocument}
+				/>
+			</div>
+		</div>
+	</div>
+}

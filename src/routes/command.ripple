@@ -1,0 +1,344 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { Badge } from '../components/badge.ripple';
+import { Command, CommandInput, CommandItem } from '../components/command.ripple';
+
+type CommandDemoTheme = 'default' | 'neobrutalist';
+
+export component CommandDemo({ theme }: { theme?: CommandDemoTheme }) {
+  let defaultOpen = track(false);
+  let neoOpen = track(false);
+
+  let defaultQuery = track('');
+  let neoQuery = track('');
+
+  let selectedDefault = track('Open Dashboard');
+  let selectedNeo = track('Open Projects');
+
+  const defaultCommands = [
+    'Open Dashboard',
+    'Open Projects',
+    'Open Plants',
+    'Open Notifications',
+    'Create Report',
+    'Create Work Order',
+    'View CAPEX',
+    'View Quality',
+  ];
+
+  const neoCommands = [
+    'Open Dashboard',
+    'Open Projects',
+    'Open Automation',
+    'Open Incidents',
+    'Run Diagnostics',
+    'Inspect Orders',
+    'Check Inventory',
+    'Open Settings',
+  ];
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Button variant="primary" onClick={() => @defaultOpen = true}>
+        {'Open Command Palette'}
+      </Button>
+
+      <Badge variant="secondary">
+        {'Selected: '}{@selectedDefault}
+      </Badge>
+    </div>
+
+    <Command
+      open={@defaultOpen}
+      variant="primary"
+      size="md"
+      theme={resolvedTheme}
+      onClose={() => @defaultOpen = false}
+    >
+      <CommandInput
+        value={@defaultQuery}
+        variant="primary"
+        size="md"
+        theme={resolvedTheme}
+        placeholder="Search commands..."
+        fullWidth
+        onInput={(event) => @defaultQuery = (event.target as HTMLInputElement).value}
+      />
+
+      <div class="flex flex-col gap-1">
+        if (@defaultQuery.trim() === '' || 'Open Dashboard'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'Open Dashboard'}
+            onClick={() => {
+              @selectedDefault = 'Open Dashboard';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'Open Dashboard'}</span>
+            <Badge size="sm" variant="secondary">{'Go'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'Open Projects'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'Open Projects'}
+            onClick={() => {
+              @selectedDefault = 'Open Projects';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'Open Projects'}</span>
+            <Badge size="sm" variant="secondary">{'Go'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'Open Plants'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'Open Plants'}
+            onClick={() => {
+              @selectedDefault = 'Open Plants';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'Open Plants'}</span>
+            <Badge size="sm" variant="secondary">{'Go'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'Open Notifications'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'Open Notifications'}
+            onClick={() => {
+              @selectedDefault = 'Open Notifications';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'Open Notifications'}</span>
+            <Badge size="sm" variant="secondary">{'Go'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'Create Report'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="secondary"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'Create Report'}
+            onClick={() => {
+              @selectedDefault = 'Create Report';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'Create Report'}</span>
+            <Badge size="sm" variant="primary">{'New'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'Create Work Order'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="secondary"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'Create Work Order'}
+            onClick={() => {
+              @selectedDefault = 'Create Work Order';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'Create Work Order'}</span>
+            <Badge size="sm" variant="primary">{'New'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'View CAPEX'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="ghost"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'View CAPEX'}
+            onClick={() => {
+              @selectedDefault = 'View CAPEX';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'View CAPEX'}</span>
+            <Badge size="sm" variant="ghost">{'View'}</Badge>
+          </CommandItem>
+        }
+
+        if (@defaultQuery.trim() === '' || 'View Quality'.toLowerCase().includes(@defaultQuery.toLowerCase())) {
+          <CommandItem
+            variant="danger"
+            theme={resolvedTheme}
+            selected={@selectedDefault === 'View Quality'}
+            onClick={() => {
+              @selectedDefault = 'View Quality';
+              @defaultOpen = false;
+            }}
+          >
+            <span>{'View Quality'}</span>
+            <Badge size="sm" variant="danger">{'Alert'}</Badge>
+          </CommandItem>
+        }
+      </div>
+    </Command>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Button theme={resolvedTheme} variant="primary" onClick={() => @neoOpen = true}>
+        {'Open Command Palette'}
+      </Button>
+
+      <Badge theme={resolvedTheme} variant="secondary">
+        {'Selected: '}{@selectedNeo}
+      </Badge>
+    </div>
+
+    <Command
+      open={@neoOpen}
+      variant="primary"
+      size="md"
+      theme={resolvedTheme}
+      onClose={() => @neoOpen = false}
+    >
+      <CommandInput
+        value={@neoQuery}
+        variant="primary"
+        size="md"
+        theme={resolvedTheme}
+        placeholder="Search commands..."
+        fullWidth
+        onInput={(event) => @neoQuery = (event.target as HTMLInputElement).value}
+      />
+
+      <div class="flex flex-col gap-1">
+        if (@neoQuery.trim() === '' || 'Open Dashboard'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Open Dashboard'}
+            onClick={() => {
+              @selectedNeo = 'Open Dashboard';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Open Dashboard'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="secondary">{'Go'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Open Projects'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Open Projects'}
+            onClick={() => {
+              @selectedNeo = 'Open Projects';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Open Projects'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="secondary">{'Go'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Open Automation'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="secondary"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Open Automation'}
+            onClick={() => {
+              @selectedNeo = 'Open Automation';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Open Automation'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="primary">{'Run'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Open Incidents'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="danger"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Open Incidents'}
+            onClick={() => {
+              @selectedNeo = 'Open Incidents';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Open Incidents'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="danger">{'Alert'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Run Diagnostics'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="secondary"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Run Diagnostics'}
+            onClick={() => {
+              @selectedNeo = 'Run Diagnostics';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Run Diagnostics'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="ghost">{'Tool'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Inspect Orders'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="ghost"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Inspect Orders'}
+            onClick={() => {
+              @selectedNeo = 'Inspect Orders';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Inspect Orders'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="ghost">{'View'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Check Inventory'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="ghost"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Check Inventory'}
+            onClick={() => {
+              @selectedNeo = 'Check Inventory';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Check Inventory'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="secondary">{'Stock'}</Badge>
+          </CommandItem>
+        }
+
+        if (@neoQuery.trim() === '' || 'Open Settings'.toLowerCase().includes(@neoQuery.toLowerCase())) {
+          <CommandItem
+            variant="primary"
+            theme={resolvedTheme}
+            selected={@selectedNeo === 'Open Settings'}
+            onClick={() => {
+              @selectedNeo = 'Open Settings';
+              @neoOpen = false;
+            }}
+          >
+            <span>{'Open Settings'}</span>
+            <Badge theme={resolvedTheme} size="sm" variant="primary">{'Go'}</Badge>
+          </CommandItem>
+        }
+      </div>
+    </Command>
+  </div>
+}

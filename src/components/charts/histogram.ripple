@@ -1,0 +1,360 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import type { ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+
+interface HistogramReferenceLine {
+	value: number;
+	label?: string;
+	color?: string;
+	strokeDash?: number[];
+	strokeWidth?: number;
+}
+
+interface HistogramSigmaOverlay {
+	levels?: number[];
+	showMean?: boolean;
+	controlLimitLevel?: number;
+}
+
+interface HistogramChartProps {
+	data: Record<string, unknown>[];
+	field: string;
+	showNormalCurve?: boolean;
+	referenceLine?: HistogramReferenceLine;
+	referenceLines?: HistogramReferenceLine[];
+	sigmaOverlay?: HistogramSigmaOverlay;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	maxBins?: number;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function toNumericValues(data: Record<string, unknown>[], field: string): number[] {
+	return data.map((row) => Number(row[field])).filter((value) => Number.isFinite(value));
+}
+
+function calculateMean(values: number[]): number {
+	return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function calculateStandardDeviation(values: number[], mean: number): number {
+	const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
+	return Math.sqrt(variance);
+}
+
+function buildSigmaReferenceLines(
+	data: Record<string, unknown>[],
+	field: string,
+	sigmaOverlay?: HistogramSigmaOverlay,
+): HistogramReferenceLine[] {
+	if (!sigmaOverlay) {
+		return [];
+	}
+
+	const values = toNumericValues(data, field);
+
+	if (values.length < 2) {
+		return [];
+	}
+
+	const mean = calculateMean(values);
+	const standardDeviation = calculateStandardDeviation(values, mean);
+
+	if (!Number.isFinite(standardDeviation) || standardDeviation <= 0) {
+		return [];
+	}
+
+	const lines: HistogramReferenceLine[] = [];
+	const sortedLevels = [...(sigmaOverlay.levels ?? [])].sort((a, b) => a - b);
+	const controlLimitLevel = sigmaOverlay.controlLimitLevel;
+
+	if (sigmaOverlay.showMean ?? true) {
+		lines.push(
+			{
+				value: mean,
+				label: 'Mean',
+				color: '#2563eb',
+				strokeWidth: 2,
+			},
+		);
+	}
+
+	for (const level of sortedLevels) {
+		if (!Number.isFinite(level) || level <= 0) {
+			continue;
+		}
+
+		const isControlLimit = controlLimitLevel === level;
+		const color = isControlLimit ? '#dc2626' : '#71717a';
+		const strokeDash = isControlLimit ? [8, 4] : [4, 4];
+		const strokeWidth = isControlLimit ? 2.5 : 1.5;
+
+		lines.push(
+			{
+				value: mean - standardDeviation * level,
+				label: isControlLimit ? 'LCL' : `-${level}σ`,
+				color,
+				strokeDash,
+				strokeWidth,
+			},
+			{
+				value: mean + standardDeviation * level,
+				label: isControlLimit ? 'UCL' : `+${level}σ`,
+				color,
+				strokeDash,
+				strokeWidth,
+			},
+		);
+	}
+
+	return lines;
+}
+
+function buildNormalCurveData(
+	data: Record<string, unknown>[],
+	field: string,
+	maxBins: number,
+): Record<string, number>[] {
+	const values = toNumericValues(data, field);
+
+	if (values.length < 2) {
+		return [];
+	}
+
+	const mean = calculateMean(values);
+	const standardDeviation = calculateStandardDeviation(values, mean);
+
+	if (!Number.isFinite(standardDeviation) || standardDeviation <= 0) {
+		return [];
+	}
+
+	const min = Math.min(...values);
+	const max = Math.max(...values);
+	const span = Math.max(max - min, 1);
+	const binWidth = span / Math.max(maxBins, 1);
+	const pointCount = 80;
+	const step = span / (pointCount - 1);
+
+	return Array.from({ length: pointCount }, (_, index) => {
+		const x = min + index * step;
+		const exponent = -((x - mean) ** 2) / (2 * standardDeviation ** 2);
+		const density = (1 / (standardDeviation * Math.sqrt(2 * Math.PI))) * Math.exp(exponent);
+
+		return {
+			[field]: x,
+			normalCount: density * values.length * binWidth,
+		};
+	});
+}
+
+function buildHistogramSpec(
+	data: Record<string, unknown>[],
+	field: string,
+	showNormalCurve?: boolean,
+	referenceLine?: HistogramReferenceLine,
+	referenceLines?: HistogramReferenceLine[],
+	sigmaOverlay?: HistogramSigmaOverlay,
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+	maxBins?: number,
+): VisualizationSpec {
+	const currentMaxBins = maxBins ?? 10;
+	const allReferenceLines = [
+		...(referenceLine ? [referenceLine] : []),
+		...(referenceLines ?? []),
+		...buildSigmaReferenceLines(data, field, sigmaOverlay),
+	].filter((line) => Number.isFinite(line.value));
+	const layers: Record<string, unknown>[] = [
+		{
+			mark: 'bar',
+			encoding: {
+				x: {
+					bin: {
+						maxbins: currentMaxBins,
+					},
+					field,
+					type: 'quantitative',
+					title: xTitle,
+				},
+				y: {
+					aggregate: 'count',
+					type: 'quantitative',
+					title: yTitle ?? 'Count',
+				},
+				tooltip: [
+					{
+						bin: {
+							maxbins: currentMaxBins,
+						},
+						field,
+						type: 'quantitative',
+						title: xTitle ?? field,
+					},
+					{
+						aggregate: 'count',
+						type: 'quantitative',
+						title: yTitle ?? 'Count',
+					},
+				],
+			},
+		},
+	];
+
+	if (showNormalCurve) {
+		const normalCurveData = buildNormalCurveData(data, field, currentMaxBins);
+
+		if (normalCurveData.length > 0) {
+			layers.push(
+				{
+					data: {
+						values: normalCurveData,
+					},
+					mark: {
+						type: 'line',
+						color: '#dc2626',
+						strokeDash: [8, 6],
+						strokeWidth: 2,
+					},
+					encoding: {
+						x: {
+							field,
+							type: 'quantitative',
+							title: xTitle,
+						},
+						y: {
+							field: 'normalCount',
+							type: 'quantitative',
+							title: yTitle ?? 'Count',
+						},
+					},
+				},
+			);
+		}
+	}
+
+	for (const [index, line] of allReferenceLines.entries()) {
+		layers.push(
+			{
+				data: {
+					values: [
+						{
+							referenceValue: line.value,
+							referenceLabel: line.label ?? '',
+						},
+					],
+				},
+				mark: {
+					type: 'rule',
+					color: line.color ?? '#2563eb',
+					strokeDash: line.strokeDash ?? [6, 4],
+					strokeWidth: line.strokeWidth ?? 2,
+				},
+				encoding: {
+					x: {
+						field: 'referenceValue',
+						type: 'quantitative',
+						title: xTitle,
+					},
+				},
+			},
+		);
+
+		if (line.label) {
+			layers.push(
+				{
+					data: {
+						values: [
+							{
+								referenceValue: line.value,
+								referenceLabel: line.label,
+							},
+						],
+					},
+					mark: {
+						type: 'text',
+						align: 'left',
+						baseline: 'top',
+						dx: 6,
+						dy: 6 + (index % 2) * 14,
+						color: line.color ?? '#2563eb',
+						fontWeight: 'bold',
+					},
+					encoding: {
+						x: {
+							field: 'referenceValue',
+							type: 'quantitative',
+							title: xTitle,
+						},
+						y: {
+							value: 10,
+						},
+						text: {
+							field: 'referenceLabel',
+							type: 'nominal',
+						},
+					},
+				},
+			);
+		}
+	}
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: layers,
+	};
+}
+
+export component HistogramChart({
+	data,
+	field,
+	showNormalCurve,
+	referenceLine,
+	referenceLines,
+	sigmaOverlay,
+	title,
+	xTitle,
+	yTitle,
+	maxBins,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: HistogramChartProps) {
+	<VegaLiteChart
+		spec={buildHistogramSpec(
+			data,
+			field,
+			showNormalCurve,
+			referenceLine,
+			referenceLines,
+			sigmaOverlay,
+			title,
+			xTitle,
+			yTitle,
+			maxBins,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${field}:${maxBins ?? 10}:${
+			showNormalCurve ? 'normal' : 'bars'
+		}:${JSON.stringify(referenceLine ?? null)}`}
+	/>
+}

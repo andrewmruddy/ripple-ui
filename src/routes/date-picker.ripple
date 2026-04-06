@@ -1,0 +1,220 @@
+import { track } from 'ripple';
+import { DatePicker } from '../components/date-picker.ripple';
+import { Field, Label, HelperText, ErrorMessage } from '../components/field.ripple';
+
+type DatePickerDemoTheme = 'default' | 'neobrutalist';
+
+export component DatePickerDemo({ theme }: { theme?: DatePickerDemoTheme }) {
+	const resolvedTheme = theme ?? 'default';
+	let primaryExampleDate = track('2026-04-08');
+	let secondaryExampleDate = track('2026-04-09');
+	let ghostExampleDate = track('2026-04-10');
+	let dangerExampleDate = track('2026-04-11');
+	let reviewDate = track('2026-04-10');
+	let startDate = track('2026-04-14');
+	let endDate = track('2026-04-18');
+	let constrainedDate = track('');
+
+	const rangeError = track(() => @startDate !== '' && @endDate !== '' && @startDate > @endDate);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Date Picker Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'A themed custom calendar popover for scheduling, due dates, review windows, and bounded planning fields.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Variants And Sizes'}
+				</h3>
+
+				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+					<DatePicker
+						theme={resolvedTheme}
+						variant="primary"
+						value={@primaryExampleDate}
+						onValueChange={(nextValue) => (@primaryExampleDate = nextValue)}
+					/>
+					<DatePicker
+						theme={resolvedTheme}
+						variant="secondary"
+						value={@secondaryExampleDate}
+						onValueChange={(nextValue) => (@secondaryExampleDate = nextValue)}
+					/>
+					<DatePicker
+						theme={resolvedTheme}
+						variant="ghost"
+						size="sm"
+						value={@ghostExampleDate}
+						onValueChange={(nextValue) => (@ghostExampleDate = nextValue)}
+					/>
+					<DatePicker
+						theme={resolvedTheme}
+						variant="danger"
+						size="lg"
+						value={@dangerExampleDate}
+						onValueChange={(nextValue) => (@dangerExampleDate = nextValue)}
+					/>
+				</div>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Controlled Review Date'}
+				</h3>
+
+				<Field theme={resolvedTheme} fullWidth>
+					<Label theme={resolvedTheme} htmlFor="review-date">
+						{'Next Process Review'}
+					</Label>
+
+					<DatePicker
+						id="review-date"
+						theme={resolvedTheme}
+						fullWidth
+						value={@reviewDate}
+						onValueChange={(nextValue) => (@reviewDate = nextValue)}
+					/>
+
+					<HelperText theme={resolvedTheme}>
+						{'Selected review date: '}
+						{@reviewDate || 'None'}
+					</HelperText>
+				</Field>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Constrained Planning Window'}
+				</h3>
+
+				<Field theme={resolvedTheme} fullWidth variant="secondary">
+					<Label theme={resolvedTheme} variant="secondary" htmlFor="bounded-date">
+						{'Maintenance Window'}
+					</Label>
+
+					<DatePicker
+						id="bounded-date"
+						theme={resolvedTheme}
+						variant="secondary"
+						fullWidth
+						value={@constrainedDate}
+						min="2026-04-01"
+						max="2026-04-30"
+						onValueChange={(nextValue) => (@constrainedDate = nextValue)}
+					/>
+
+					<HelperText theme={resolvedTheme} variant="secondary">
+						{'Selectable dates are limited to April 2026.'}
+					</HelperText>
+				</Field>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Disabled And Readonly'}
+				</h3>
+
+				<div class="grid grid-cols-1 gap-3">
+					<DatePicker theme={resolvedTheme} fullWidth disabled value="2026-04-12" />
+					<DatePicker theme={resolvedTheme} fullWidth readonly value="2026-04-15" />
+				</div>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3 max-w-3xl">
+			<h3
+				class={[
+					'text-sm',
+					resolvedTheme === 'default' && 'font-semibold',
+					resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Date Range Pairing'}
+			</h3>
+
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<Field theme={resolvedTheme} fullWidth>
+					<Label theme={resolvedTheme} htmlFor="start-date">{'Start Date'}</Label>
+
+					<DatePicker
+						id="start-date"
+						theme={resolvedTheme}
+						fullWidth
+						value={@startDate}
+						onValueChange={(nextValue) => (@startDate = nextValue)}
+					/>
+				</Field>
+
+				<Field theme={resolvedTheme} fullWidth variant={@rangeError ? 'danger' : 'primary'}>
+					<Label
+						theme={resolvedTheme}
+						htmlFor="end-date"
+						variant={@rangeError ? 'danger' : 'primary'}
+					>
+						{'End Date'}
+					</Label>
+
+					<DatePicker
+						id="end-date"
+						theme={resolvedTheme}
+						fullWidth
+						variant={@rangeError ? 'danger' : 'primary'}
+						value={@endDate}
+						min={@startDate || undefined}
+						onValueChange={(nextValue) => (@endDate = nextValue)}
+					/>
+					if (@rangeError) {
+						<ErrorMessage theme={resolvedTheme}>
+							{'End date must be on or after the start date.'}
+						</ErrorMessage>
+					} else {
+						<HelperText theme={resolvedTheme}>
+							{'End date is bounded by the selected start date.'}
+						</HelperText>
+					}
+				</Field>
+			</div>
+		</div>
+	</div>
+}

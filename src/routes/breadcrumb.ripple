@@ -1,0 +1,358 @@
+import { track } from 'ripple';
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbSeparator,
+} from '../components/breadcrumb.ripple';
+
+type BreadcrumbDemoTheme = 'default' | 'neobrutalist';
+
+export component BreadcrumbDemo({ theme }: { theme?: BreadcrumbDemoTheme }) {
+  let currentPath = track('Dashboard / Plants / OKC');
+  let currentDefaultPage = track('OKC');
+  let currentNeoPage = track('Projects');
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Breadcrumb variant="primary" theme={resolvedTheme}>
+        <BreadcrumbList variant="primary" theme={resolvedTheme}>
+          <BreadcrumbItem
+            variant="primary"
+            theme={resolvedTheme}
+            onClick={() => @currentPath = 'Home'}
+          >
+            {'Home'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem
+            variant="primary"
+            theme={resolvedTheme}
+            onClick={() => @currentPath = 'Home / Dashboard'}
+          >
+            {'Dashboard'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem
+            variant="primary"
+            theme={resolvedTheme}
+            onClick={() => {
+              @currentPath = 'Dashboard / Plants';
+              @currentDefaultPage = 'Plants';
+            }}
+          >
+            {'Plants'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem
+            current
+            variant="primary"
+            theme={resolvedTheme}
+          >
+            {@currentDefaultPage}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb variant="secondary" theme={resolvedTheme}>
+        <BreadcrumbList variant="secondary" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Reports'}>
+            {'Reports'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'Monthly'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb variant="ghost" theme={resolvedTheme}>
+        <BreadcrumbList variant="ghost" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Settings'}>
+            {'Settings'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'Profile'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb variant="danger" theme={resolvedTheme}>
+        <BreadcrumbList variant="danger" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Alerts'}>
+            {'Alerts'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'Critical'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <Breadcrumb size="sm" theme={resolvedTheme}>
+        <BreadcrumbList size="sm" theme={resolvedTheme}>
+          <BreadcrumbItem size="sm" theme={resolvedTheme} onClick={() => @currentPath = 'Small'}>
+            {'Small'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator size="sm" theme={resolvedTheme} />
+
+          <BreadcrumbItem current size="sm" theme={resolvedTheme}>
+            {'Path'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb size="md" theme={resolvedTheme}>
+        <BreadcrumbList size="md" theme={resolvedTheme}>
+          <BreadcrumbItem size="md" theme={resolvedTheme} onClick={() => @currentPath = 'Medium'}>
+            {'Medium'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator size="md" theme={resolvedTheme} />
+
+          <BreadcrumbItem current size="md" theme={resolvedTheme}>
+            {'Path'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb size="lg" theme={resolvedTheme}>
+        <BreadcrumbList size="lg" theme={resolvedTheme}>
+          <BreadcrumbItem size="lg" theme={resolvedTheme} onClick={() => @currentPath = 'Large'}>
+            {'Large'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator size="lg" theme={resolvedTheme} />
+
+          <BreadcrumbItem current size="lg" theme={resolvedTheme}>
+            {'Path'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <div class="flex flex-col gap-3 max-w-2xl">
+      <Breadcrumb variant="primary" theme={resolvedTheme}>
+        <BreadcrumbList variant="primary" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Home'}>
+            {'Home'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme}>
+            <span>{'>'}</span>
+          </BreadcrumbSeparator>
+
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Home > Manufacturing'}>
+            {'Manufacturing'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme}>
+            <span>{'>'}</span>
+          </BreadcrumbSeparator>
+
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Home > Manufacturing > Plants'}>
+            {'Plants'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme}>
+            <span>{'>'}</span>
+          </BreadcrumbSeparator>
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'OKC'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <p>{'Selected path: '}{@currentPath}</p>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Breadcrumb variant="primary" theme={resolvedTheme}>
+        <BreadcrumbList variant="primary" theme={resolvedTheme}>
+          <BreadcrumbItem
+            variant="primary"
+            theme={resolvedTheme}
+            onClick={() => @currentPath = 'Home'}
+          >
+            {'Home'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem
+            variant="primary"
+            theme={resolvedTheme}
+            onClick={() => @currentPath = 'Home / Projects'}
+          >
+            {'Projects'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem
+            variant="primary"
+            theme={resolvedTheme}
+            onClick={() => {
+              @currentPath = 'Projects / Active';
+              @currentNeoPage = 'Active';
+            }}
+          >
+            {'Active'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem
+            current
+            variant="primary"
+            theme={resolvedTheme}
+          >
+            {@currentNeoPage}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb variant="secondary" theme={resolvedTheme}>
+        <BreadcrumbList variant="secondary" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Operations'}>
+            {'Operations'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'CAPEX'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb variant="ghost" theme={resolvedTheme}>
+        <BreadcrumbList variant="ghost" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Settings'}>
+            {'Settings'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'Theme'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb variant="danger" theme={resolvedTheme}>
+        <BreadcrumbList variant="danger" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Incidents'}>
+            {'Incidents'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme} />
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'Critical'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <Breadcrumb size="sm" theme={resolvedTheme}>
+        <BreadcrumbList size="sm" theme={resolvedTheme}>
+          <BreadcrumbItem size="sm" theme={resolvedTheme} onClick={() => @currentPath = 'Small'}>
+            {'Small'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator size="sm" theme={resolvedTheme} />
+
+          <BreadcrumbItem current size="sm" theme={resolvedTheme}>
+            {'Path'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb size="md" theme={resolvedTheme}>
+        <BreadcrumbList size="md" theme={resolvedTheme}>
+          <BreadcrumbItem size="md" theme={resolvedTheme} onClick={() => @currentPath = 'Medium'}>
+            {'Medium'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator size="md" theme={resolvedTheme} />
+
+          <BreadcrumbItem current size="md" theme={resolvedTheme}>
+            {'Path'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <Breadcrumb size="lg" theme={resolvedTheme}>
+        <BreadcrumbList size="lg" theme={resolvedTheme}>
+          <BreadcrumbItem size="lg" theme={resolvedTheme} onClick={() => @currentPath = 'Large'}>
+            {'Large'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator size="lg" theme={resolvedTheme} />
+
+          <BreadcrumbItem current size="lg" theme={resolvedTheme}>
+            {'Path'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <div class="flex flex-col gap-3 max-w-2xl">
+      <Breadcrumb variant="primary" theme={resolvedTheme}>
+        <BreadcrumbList variant="primary" theme={resolvedTheme}>
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Home'}>
+            {'Home'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme}>
+            <span>{'>'}</span>
+          </BreadcrumbSeparator>
+
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Home > Dashboard'}>
+            {'Dashboard'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme}>
+            <span>{'>'}</span>
+          </BreadcrumbSeparator>
+
+          <BreadcrumbItem theme={resolvedTheme} onClick={() => @currentPath = 'Home > Dashboard > Reports'}>
+            {'Reports'}
+          </BreadcrumbItem>
+
+          <BreadcrumbSeparator theme={resolvedTheme}>
+            <span>{'>'}</span>
+          </BreadcrumbSeparator>
+
+          <BreadcrumbItem current theme={resolvedTheme}>
+            {'Monthly'}
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <p>{'Selected path: '}{@currentPath}</p>
+  </div>
+}

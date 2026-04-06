@@ -1,0 +1,239 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { HeatMap } from '../components/charts/heat-map.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type HeatMapDemoTheme = 'default' | 'neobrutalist';
+
+const trafficGradient = ['#dc2626', '#facc15', '#16a34a'];
+
+const staffingCoverageData = [
+	{ day: 'Mon', hour: 8, load: 42 },
+	{ day: 'Mon', hour: 9, load: 58 },
+	{ day: 'Mon', hour: 10, load: 71 },
+	{ day: 'Mon', hour: 11, load: 64 },
+	{ day: 'Mon', hour: 12, load: 49 },
+	{ day: 'Mon', hour: 13, load: 55 },
+	{ day: 'Tue', hour: 8, load: 38 },
+	{ day: 'Tue', hour: 9, load: 47 },
+	{ day: 'Tue', hour: 10, load: 66 },
+	{ day: 'Tue', hour: 11, load: 73 },
+	{ day: 'Tue', hour: 12, load: 57 },
+	{ day: 'Tue', hour: 13, load: 44 },
+	{ day: 'Wed', hour: 8, load: 35 },
+	{ day: 'Wed', hour: 9, load: 52 },
+	{ day: 'Wed', hour: 10, load: 61 },
+	{ day: 'Wed', hour: 11, load: 79 },
+	{ day: 'Wed', hour: 12, load: 68 },
+	{ day: 'Wed', hour: 13, load: 53 },
+	{ day: 'Thu', hour: 8, load: 41 },
+	{ day: 'Thu', hour: 9, load: 55 },
+	{ day: 'Thu', hour: 10, load: 69 },
+	{ day: 'Thu', hour: 11, load: 74 },
+	{ day: 'Thu', hour: 12, load: 62 },
+	{ day: 'Thu', hour: 13, load: 50 },
+	{ day: 'Fri', hour: 8, load: 33 },
+	{ day: 'Fri', hour: 9, load: 46 },
+	{ day: 'Fri', hour: 10, load: 58 },
+	{ day: 'Fri', hour: 11, load: 67 },
+	{ day: 'Fri', hour: 12, load: 54 },
+	{ day: 'Fri', hour: 13, load: 39 },
+];
+
+const defectDensityData = [
+	{ station: 'Cell A', defect: 'Scratch', count: 3 },
+	{ station: 'Cell A', defect: 'Missing Part', count: 8 },
+	{ station: 'Cell A', defect: 'Alignment', count: 5 },
+	{ station: 'Cell A', defect: 'Torque', count: 2 },
+	{ station: 'Cell B', defect: 'Scratch', count: 6 },
+	{ station: 'Cell B', defect: 'Missing Part', count: 4 },
+	{ station: 'Cell B', defect: 'Alignment', count: 9 },
+	{ station: 'Cell B', defect: 'Torque', count: 7 },
+	{ station: 'Cell C', defect: 'Scratch', count: 2 },
+	{ station: 'Cell C', defect: 'Missing Part', count: 3 },
+	{ station: 'Cell C', defect: 'Alignment', count: 6 },
+	{ station: 'Cell C', defect: 'Torque', count: 10 },
+	{ station: 'Cell D', defect: 'Scratch', count: 7 },
+	{ station: 'Cell D', defect: 'Missing Part', count: 5 },
+	{ station: 'Cell D', defect: 'Alignment', count: 4 },
+	{ station: 'Cell D', defect: 'Torque', count: 8 },
+];
+
+const utilizationByZoneData = [
+	{ zone: 'Receiving', shift: '1st', percent: 61 },
+	{ zone: 'Receiving', shift: '2nd', percent: 48 },
+	{ zone: 'Receiving', shift: '3rd', percent: 29 },
+	{ zone: 'Kitting', shift: '1st', percent: 77 },
+	{ zone: 'Kitting', shift: '2nd', percent: 64 },
+	{ zone: 'Kitting', shift: '3rd', percent: 38 },
+	{ zone: 'Assembly', shift: '1st', percent: 84 },
+	{ zone: 'Assembly', shift: '2nd', percent: 73 },
+	{ zone: 'Assembly', shift: '3rd', percent: 56 },
+	{ zone: 'Test', shift: '1st', percent: 68 },
+	{ zone: 'Test', shift: '2nd', percent: 59 },
+	{ zone: 'Test', shift: '3rd', percent: 41 },
+	{ zone: 'Pack', shift: '1st', percent: 57 },
+	{ zone: 'Pack', shift: '2nd', percent: 46 },
+	{ zone: 'Pack', shift: '3rd', percent: 34 },
+];
+
+export component HeatMapDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<HeatMapDemoTheme>(sharedTheme ?? 'default');
+	let editableCoverageRows = track(
+		staffingCoverageData.map(
+			(row) => ({
+				day: row.day,
+				hour: String(row.hour),
+				load: String(row.load),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let showLabels = track(true);
+
+	function updateEditableCoverageRows(rowIndex: number, key: string, value: string) {
+		@editableCoverageRows = @editableCoverageRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableCoverageData() {
+		return @editableCoverageRows.map(
+			(row) => ({
+				day: row.day,
+				hour: toNonNegativeNumber(row.hour),
+				load: toNonNegativeNumber(row.load),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Heat Map Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Heat maps for density, coverage, and workload patterns across two categorical dimensions, with either theme-default or custom gradients.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@showLabels ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showLabels = !@showLabels)}
+				>
+					{@showLabels ? 'Hide Labels' : 'Show Labels'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Hourly Staffing Load'}
+				</h3>
+
+				<HeatMap
+					data={getEditableCoverageData()}
+					xField="hour"
+					yField="day"
+					colorField="load"
+					title="Staffing Load by Day and Hour"
+					xTitle="Hour"
+					yTitle="Day"
+					colorTitle="Load Index"
+					xType="ordinal"
+					yType="ordinal"
+					showText={@showLabels}
+					{@theme}
+					height={340}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableCoverageRows}
+					columns={[
+						{ key: 'day', label: 'Day' },
+						{ key: 'hour', label: 'Hour', type: 'number', min: '0' },
+						{ key: 'load', label: 'Load', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableCoverageRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Defect Density by Station'}
+				</h3>
+
+				<HeatMap
+					data={defectDensityData}
+					xField="defect"
+					yField="station"
+					colorField="count"
+					title="Defect Density by Station"
+					xTitle="Defect Type"
+					yTitle="Station"
+					colorTitle="Count"
+					colorRange={trafficGradient}
+					showText={@showLabels}
+					{@theme}
+					height={340}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Zone Utilization by Shift'}
+			</h3>
+
+			<HeatMap
+				data={utilizationByZoneData}
+				xField="shift"
+				yField="zone"
+				colorField="percent"
+				title="Utilization by Zone and Shift"
+				xTitle="Shift"
+				yTitle="Zone"
+				colorTitle="Utilization %"
+				colorRange={trafficGradient}
+				showText={@showLabels}
+				{@theme}
+				height={380}
+			/>
+		</div>
+	</div>
+}

@@ -1,0 +1,164 @@
+import { resolveDemoTheme } from '../demo-theme';
+// dialog.ripple
+import { Portal } from 'ripple';
+import type { Component } from 'ripple';
+
+type DialogVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type DialogSize = 'sm' | 'md' | 'lg';
+type DialogTheme = 'default' | 'neobrutalist';
+
+interface DialogProps {
+  children?: Component;
+  open?: boolean;
+  variant?: DialogVariant;
+  size?: DialogSize;
+  theme?: DialogTheme;
+  closeOnOverlayClick?: boolean;
+  onClose?: () => void;
+}
+
+interface DialogSectionProps {
+  children?: Component;
+}
+
+export component Dialog({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+  closeOnOverlayClick,
+  onClose,
+}: DialogProps) {
+  const shouldCloseOnOverlayClick = closeOnOverlayClick ?? true;
+
+  const sizeClasses: Record<DialogSize, string> = {
+    sm: 'w-full max-w-sm',
+    md: 'w-full max-w-md',
+    lg: 'w-full max-w-2xl',
+  };
+
+  const themeBaseClasses: Record<DialogTheme, string> = {
+    default:
+      'rounded-xl border shadow-xl',
+    neobrutalist:
+      'rounded-none border-2 border-black shadow-[8px_8px_0px_0px_black]',
+  };
+
+  const themeVariantClasses: Record<DialogTheme, Record<DialogVariant, string>> = {
+    default: {
+      primary: 'bg-white text-zinc-900 border-zinc-200',
+      secondary: 'bg-zinc-100 text-zinc-900 border-zinc-200',
+      ghost: 'bg-white/95 text-zinc-900 border-zinc-300',
+      danger: 'bg-red-50 text-zinc-900 border-red-300',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300 text-black',
+      secondary: 'bg-white text-black',
+      ghost: 'bg-lime-200 text-black',
+      danger: 'bg-red-500 text-white',
+    },
+  };
+
+  const overlayThemeClasses: Record<DialogTheme, string> = {
+    default: 'bg-black/50 backdrop-blur-[2px]',
+    neobrutalist: 'bg-black/60',
+  };
+
+  const openOverlayClasses = 'opacity-100 pointer-events-auto';
+  const closedOverlayClasses = 'opacity-0 pointer-events-none';
+
+  const openPanelClasses = 'opacity-100 scale-100 translate-y-0';
+  const closedPanelClasses = 'opacity-0 scale-95 translate-y-4 pointer-events-none';
+
+  function handleOverlayClick() {
+    if (!open) {
+      return;
+    }
+
+    if (!shouldCloseOnOverlayClick) {
+      return;
+    }
+
+    onClose?.();
+  }
+
+  <Portal target={document.body}>
+    <div
+      class={[
+        'fixed inset-0 z-40 transition-all duration-200',
+        overlayThemeClasses[resolveDemoTheme(theme)],
+        open ? openOverlayClasses : closedOverlayClasses,
+      ]}
+      onClick={handleOverlayClick}
+    />
+
+    <div
+      class={[
+        'fixed inset-0 z-50 flex items-center justify-center p-4 transition-all duration-200',
+        open ? 'pointer-events-auto' : 'pointer-events-none',
+      ]}
+    >
+      <div
+        role="dialog"
+        aria-modal={open ? 'true' : 'false'}
+        aria-hidden={open ? 'false' : 'true'}
+        class={[
+          'relative z-50 flex flex-col gap-4 transition-all duration-200',
+          sizeClasses[size ?? 'md'],
+          themeBaseClasses[resolveDemoTheme(theme)],
+          themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+          open ? openPanelClasses : closedPanelClasses,
+        ]}
+        onClick={(event) => event.stopPropagation()}
+      >
+        if (children) {
+          <children />
+        } else {
+          <DialogHeader>
+            <h3 class="text-lg font-semibold">{'Dialog Title'}</h3>
+          </DialogHeader>
+
+          <DialogContent>
+            <p class="text-sm opacity-80">{'Dialog content goes here.'}</p>
+          </DialogContent>
+
+          <DialogFooter>
+            <span class="text-sm opacity-80">{'Dialog footer'}</span>
+          </DialogFooter>
+        }
+      </div>
+    </div>
+  </Portal>
+}
+
+export component DialogHeader({ children }: DialogSectionProps) {
+  <div class="flex flex-col gap-1 border-b border-current/10 p-4 pb-3">
+    if (children) {
+      <children />
+    } else {
+      <h3 class="text-lg font-semibold">{'Dialog Header'}</h3>
+    }
+  </div>
+}
+
+export component DialogContent({ children }: DialogSectionProps) {
+  <div class="flex flex-col gap-3 p-4 pt-0">
+    if (children) {
+      <children />
+    } else {
+      <p class="text-sm opacity-80">{'Dialog content.'}</p>
+    }
+  </div>
+}
+
+export component DialogFooter({ children }: DialogSectionProps) {
+  <div class="flex items-center justify-end gap-2 p-4 pt-0">
+    if (children) {
+      <children />
+    } else {
+      <span class="text-sm opacity-80">{'Dialog footer'}</span>
+    }
+  </div>
+}
+

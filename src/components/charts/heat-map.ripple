@@ -1,0 +1,182 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type HeatMapAxisType = 'nominal' | 'ordinal' | 'quantitative';
+
+interface HeatMapProps {
+	data: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	colorField: string;
+	colorRange?: string[];
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	colorTitle?: string;
+	xType?: HeatMapAxisType;
+	yType?: HeatMapAxisType;
+	showText?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function buildHeatMapSpec(
+	xField: string,
+	yField: string,
+	colorField: string,
+	colorRange?: string[],
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+	colorTitle?: string,
+	xType?: HeatMapAxisType,
+	yType?: HeatMapAxisType,
+	showText?: boolean,
+	theme?: ChartTheme,
+): VisualizationSpec {
+	const palette = getChartPalette(resolveDemoTheme(theme));
+	const resolvedColorRange =
+		colorRange && colorRange.length > 0
+			? colorRange
+			: [palette.sequentialStart, palette.sequentialEnd];
+
+	const sharedEncoding = {
+		x: {
+			field: xField,
+			type: xType ?? 'ordinal',
+			title: xTitle,
+			sort: null,
+		},
+		y: {
+			field: yField,
+			type: yType ?? 'ordinal',
+			title: yTitle,
+			sort: null,
+		},
+		tooltip: [
+			{
+				field: xField,
+				type: xType ?? 'ordinal',
+				title: xTitle ?? xField,
+			},
+			{
+				field: yField,
+				type: yType ?? 'ordinal',
+				title: yTitle ?? yField,
+			},
+			{
+				field: colorField,
+				type: 'quantitative',
+				title: colorTitle ?? colorField,
+			},
+		],
+	};
+
+	const rectLayer = {
+		mark: {
+			type: 'rect',
+		},
+		encoding: {
+			...sharedEncoding,
+			color: {
+				field: colorField,
+				type: 'quantitative',
+				title: colorTitle,
+				scale: {
+					range: resolvedColorRange,
+				},
+			},
+		},
+	};
+
+	if (!(showText ?? false)) {
+		return {
+			$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+			title,
+			...rectLayer,
+		};
+	}
+
+	const textLayer = {
+		mark: {
+			type: 'text',
+			fontWeight: 700,
+		},
+		encoding: {
+			x: sharedEncoding.x,
+			y: sharedEncoding.y,
+			text: {
+				field: colorField,
+				type: 'quantitative',
+			},
+			color: {
+				condition: {
+					test: `datum.${colorField} > 60`,
+					value: theme === 'neobrutalist' ? '#000000' : '#ffffff',
+				},
+				value: theme === 'neobrutalist' ? '#000000' : '#18181b',
+			},
+		},
+	};
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: [rectLayer, textLayer],
+	};
+}
+
+export component HeatMap({
+	data,
+	xField,
+	yField,
+	colorField,
+	colorRange,
+	title,
+	xTitle,
+	yTitle,
+	colorTitle,
+	xType,
+	yType,
+	showText,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: HeatMapProps) {
+	<VegaLiteChart
+		spec={buildHeatMapSpec(
+			xField,
+			yField,
+			colorField,
+			colorRange,
+			title,
+			xTitle,
+			yTitle,
+			colorTitle,
+			xType,
+			yType,
+			showText,
+			theme,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${xField}:${yField}:${colorField}:${colorRange?.join(',') ?? 'theme'}:${
+			xType ?? 'ordinal'
+		}:${yType ?? 'ordinal'}:${showText ?? false}:${resolveDemoTheme(theme)}`}
+	/>
+}

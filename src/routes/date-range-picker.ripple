@@ -1,0 +1,199 @@
+import { track } from 'ripple';
+import { DateRangePicker } from '../components/date-range-picker.ripple';
+import { Field, Label, HelperText, ErrorMessage } from '../components/field.ripple';
+
+type DateRangePickerDemoTheme = 'default' | 'neobrutalist';
+
+export component DateRangePickerDemo({ theme }: { theme?: DateRangePickerDemoTheme }) {
+	const resolvedTheme = theme ?? 'default';
+	let planningStart = track('2026-04-14');
+	let planningEnd = track('2026-04-18');
+	let maintenanceStart = track('');
+	let maintenanceEnd = track('');
+	let executiveStart = track('2026-04-21');
+	let executiveEnd = track('2026-04-24');
+	let readonlyStart = track('2026-04-28');
+	let readonlyEnd = track('2026-04-30');
+
+	const rangeError = track(
+		() => @planningStart !== '' && @planningEnd !== '' && @planningStart > @planningEnd,
+	);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Date Range Picker Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'A themed range picker for review windows, planning cycles, maintenance outages, and analytics filters that need a clear start and end date.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Controlled Planning Window'}
+				</h3>
+
+				<Field theme={resolvedTheme} fullWidth variant={@rangeError ? 'danger' : 'primary'}>
+					<Label
+						theme={resolvedTheme}
+						htmlFor="planning-range"
+						variant={@rangeError ? 'danger' : 'primary'}
+					>
+						{'Kaizen Event Window'}
+					</Label>
+
+					<DateRangePicker
+						id="planning-range"
+						theme={resolvedTheme}
+						fullWidth
+						variant={@rangeError ? 'danger' : 'primary'}
+						startValue={@planningStart}
+						endValue={@planningEnd}
+						onRangeChange={(nextStart, nextEnd) => {
+							@planningStart = nextStart;
+							@planningEnd = nextEnd;
+						}}
+					/>
+					if (@rangeError) {
+						<ErrorMessage theme={resolvedTheme}>
+							{'End date must be on or after the start date.'}
+						</ErrorMessage>
+					} else {
+						<HelperText theme={resolvedTheme}>
+							{'Selected range: '}
+							{@planningStart || 'Start'}
+							{' -> '}
+							{@planningEnd || 'End'}
+						</HelperText>
+					}
+				</Field>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Constrained Maintenance Outage'}
+				</h3>
+
+				<Field theme={resolvedTheme} fullWidth variant="secondary">
+					<Label theme={resolvedTheme} htmlFor="maintenance-range" variant="secondary">
+						{'Maintenance Shutdown'}
+					</Label>
+
+					<DateRangePicker
+						id="maintenance-range"
+						theme={resolvedTheme}
+						fullWidth
+						variant="secondary"
+						startValue={@maintenanceStart}
+						endValue={@maintenanceEnd}
+						min="2026-04-01"
+						max="2026-04-30"
+						onRangeChange={(nextStart, nextEnd) => {
+							@maintenanceStart = nextStart;
+							@maintenanceEnd = nextEnd;
+						}}
+					/>
+
+					<HelperText theme={resolvedTheme} variant="secondary">
+						{'Selectable dates are limited to April 2026.'}
+					</HelperText>
+				</Field>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Variants And Sizes'}
+				</h3>
+
+				<div class="grid grid-cols-1 gap-3">
+					<DateRangePicker
+						theme={resolvedTheme}
+						variant="primary"
+						size="sm"
+						startValue="2026-04-08"
+						endValue="2026-04-10"
+						onRangeChange={() => {}}
+					/>
+					<DateRangePicker
+						theme={resolvedTheme}
+						variant="ghost"
+						startValue={@executiveStart}
+						endValue={@executiveEnd}
+						onRangeChange={(nextStart, nextEnd) => {
+							@executiveStart = nextStart;
+							@executiveEnd = nextEnd;
+						}}
+					/>
+					<DateRangePicker
+						theme={resolvedTheme}
+						variant="danger"
+						size="lg"
+						startValue="2026-04-26"
+						endValue="2026-04-29"
+						onRangeChange={() => {}}
+					/>
+				</div>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						resolvedTheme === 'default' && 'font-semibold',
+						resolvedTheme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Disabled And Readonly'}
+				</h3>
+
+				<div class="grid grid-cols-1 gap-3">
+					<DateRangePicker
+						theme={resolvedTheme}
+						fullWidth
+						disabled
+						startValue="2026-04-12"
+						endValue="2026-04-16"
+					/>
+					<DateRangePicker
+						theme={resolvedTheme}
+						fullWidth
+						readonly
+						startValue={@readonlyStart}
+						endValue={@readonlyEnd}
+					/>
+				</div>
+			</div>
+		</div>
+	</div>
+}

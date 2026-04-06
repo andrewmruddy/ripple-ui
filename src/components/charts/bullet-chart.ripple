@@ -1,0 +1,394 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+
+interface BulletChartProps {
+	data: Record<string, unknown>[];
+	labelField: string;
+	valueField: string;
+	targetField: string;
+	rangesField: string;
+	title?: string;
+	labelTitle?: string;
+	valueTitle?: string;
+	maxValue?: number;
+	showValueLabels?: boolean;
+	showTargetMarkers?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function toNumber(value: unknown, fallback = 0): number {
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function toNumberArray(value: unknown): number[] {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+
+	return value.map((entry) => Number(entry)).filter((entry) => Number.isFinite(entry)).sort(
+		(left, right) => left - right,
+	);
+}
+
+function toLabel(value: unknown, fallback: string): string {
+	const resolved = String(value ?? '').trim();
+	return resolved.length > 0 ? resolved : fallback;
+}
+
+function buildRangeRows(
+	data: Record<string, unknown>[],
+	labelField: string,
+	rangesField: string,
+): Record<string, unknown>[] {
+	return data.flatMap((row, index) => {
+		const label = toLabel(row[labelField], `Metric ${index + 1}`);
+		const sortedRanges = toNumberArray(row[rangesField]);
+		const checkpoints = [0, ...sortedRanges];
+
+		return sortedRanges.map(
+			(rangeEnd, rangeIndex) => ({
+				label,
+				order: index,
+				rangeLabel: `Range ${rangeIndex + 1}`,
+				rangeIndex,
+				start: checkpoints[rangeIndex],
+				end: rangeEnd,
+			}),
+		);
+	});
+}
+
+function buildMeasureRows(
+	data: Record<string, unknown>[],
+	labelField: string,
+	valueField: string,
+	targetField: string,
+): Record<string, unknown>[] {
+	return data.map(
+		(row, index) => ({
+			label: toLabel(row[labelField], `Metric ${index + 1}`),
+			order: index,
+			value: toNumber(row[valueField], 0),
+			target: toNumber(row[targetField], 0),
+			valueLabel: String(row[valueField] ?? 0),
+		}),
+	);
+}
+
+function resolveMaxValue(
+	data: Record<string, unknown>[],
+	valueField: string,
+	targetField: string,
+	rangesField: string,
+	maxValue?: number,
+): number {
+	if (maxValue != null && Number.isFinite(maxValue) && maxValue > 0) {
+		return maxValue;
+	}
+
+	let resolvedMax = 0;
+
+	for (const row of data) {
+		const value = toNumber(row[valueField], 0);
+		const target = toNumber(row[targetField], 0);
+		const ranges = toNumberArray(row[rangesField]);
+		const rangeMax =
+			ranges.length > 0 ? ranges[ranges.length - 1] : 0;
+
+		resolvedMax = Math.max(resolvedMax, value, target, rangeMax);
+	}
+
+	return resolvedMax > 0 ? resolvedMax * 1.1 : 100;
+}
+
+function buildBulletChartSpec(
+	rangeRows: Record<string, unknown>[],
+	measureRows: Record<string, unknown>[],
+	title: string | undefined,
+	labelTitle: string | undefined,
+	valueTitle: string | undefined,
+	resolvedMaxValue: number,
+	resolvedHeight: number,
+	showValueLabels: boolean,
+	showTargetMarkers: boolean,
+	theme: ChartTheme,
+): VisualizationSpec {
+	const palette = getChartPalette(theme);
+	const rangeColors =
+		theme === 'neobrutalist'
+			? ['#ffe066', '#ffb703', '#fb8500', '#000000']
+			: ['#f4f4f5', '#e4e4e7', '#d4d4d8', '#a1a1aa'];
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		height: resolvedHeight,
+		layer: [
+			{
+				data: {
+					values: rangeRows,
+				},
+				mark: {
+					type: 'bar',
+					size: theme === 'neobrutalist' ? 34 : 28,
+					cornerRadius: theme === 'neobrutalist' ? 0 : 4,
+				},
+				encoding: {
+					y: {
+						field: 'label',
+						type: 'ordinal',
+						title: labelTitle,
+						sort: {
+							field: 'order',
+							order: 'ascending',
+						},
+					},
+					x: {
+						field: 'start',
+						type: 'quantitative',
+						title: valueTitle,
+						scale: {
+							domain: [0, resolvedMaxValue],
+							nice: true,
+							zero: true,
+						},
+					},
+					x2: {
+						field: 'end',
+					},
+					color: {
+						field: 'rangeIndex',
+						type: 'ordinal',
+						scale: {
+							range: rangeColors,
+						},
+						legend: null,
+					},
+					tooltip: [
+						{
+							field: 'label',
+							type: 'nominal',
+							title: labelTitle ?? 'Metric',
+						},
+						{
+							field: 'rangeLabel',
+							type: 'nominal',
+							title: 'Band',
+						},
+						{
+							field: 'start',
+							type: 'quantitative',
+							title: 'From',
+						},
+						{
+							field: 'end',
+							type: 'quantitative',
+							title: 'To',
+						},
+					],
+				},
+			},
+			{
+				data: {
+					values: measureRows,
+				},
+				mark: {
+					type: 'bar',
+					size: theme === 'neobrutalist' ? 14 : 12,
+					cornerRadius: theme === 'neobrutalist' ? 0 : 4,
+					color: theme === 'neobrutalist' ? '#000000' : palette.accent,
+				},
+				encoding: {
+					y: {
+						field: 'label',
+						type: 'ordinal',
+						sort: {
+							field: 'order',
+							order: 'ascending',
+						},
+					},
+					x: {
+						field: 'value',
+						type: 'quantitative',
+						scale: {
+							domain: [0, resolvedMaxValue],
+							nice: true,
+							zero: true,
+						},
+					},
+					x2: {
+						datum: 0,
+					},
+					tooltip: [
+						{
+							field: 'label',
+							type: 'nominal',
+							title: labelTitle ?? 'Metric',
+						},
+						{
+							field: 'value',
+							type: 'quantitative',
+							title: valueTitle ?? 'Actual',
+						},
+						{
+							field: 'target',
+							type: 'quantitative',
+							title: 'Target',
+						},
+					],
+				},
+			},
+			...(showTargetMarkers
+				? [
+						{
+							data: {
+								values: measureRows,
+							},
+							mark: {
+								type: 'tick',
+								thickness: theme === 'neobrutalist' ? 4 : 3,
+								size: theme === 'neobrutalist' ? 34 : 30,
+								color: palette.negative,
+							},
+							encoding: {
+								y: {
+									field: 'label',
+									type: 'ordinal',
+									sort: {
+										field: 'order',
+										order: 'ascending',
+									},
+								},
+								x: {
+									field: 'target',
+									type: 'quantitative',
+									scale: {
+										domain: [0, resolvedMaxValue],
+										nice: true,
+										zero: true,
+									},
+								},
+								tooltip: [
+									{
+										field: 'label',
+										type: 'nominal',
+										title: labelTitle ?? 'Metric',
+									},
+									{
+										field: 'target',
+										type: 'quantitative',
+										title: 'Target',
+									},
+								],
+							},
+						},
+					]
+				: []),
+			...(showValueLabels
+				? [
+						{
+							data: {
+								values: measureRows,
+							},
+							mark: {
+								type: 'text',
+								align: 'left',
+								baseline: 'middle',
+								dx: 8,
+								fontWeight: theme === 'neobrutalist' ? 900 : 600,
+								color: theme === 'neobrutalist' ? '#000000' : '#3f3f46',
+							},
+							encoding: {
+								y: {
+									field: 'label',
+									type: 'ordinal',
+									sort: {
+										field: 'order',
+										order: 'ascending',
+									},
+								},
+								x: {
+									field: 'value',
+									type: 'quantitative',
+									scale: {
+										domain: [0, resolvedMaxValue],
+										nice: true,
+										zero: true,
+									},
+								},
+								text: {
+									field: 'valueLabel',
+									type: 'nominal',
+								},
+							},
+						},
+					]
+				: []),
+		],
+		config: {
+			view: {
+				stroke: null,
+			},
+		},
+	};
+}
+
+export component BulletChart({
+	data,
+	labelField,
+	valueField,
+	targetField,
+	rangesField,
+	title,
+	labelTitle,
+	valueTitle,
+	maxValue,
+	showValueLabels,
+	showTargetMarkers,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: BulletChartProps) {
+	const rangeRows = buildRangeRows(data, labelField, rangesField);
+	const measureRows = buildMeasureRows(data, labelField, valueField, targetField);
+	const resolvedMaxValue = resolveMaxValue(data, valueField, targetField, rangesField, maxValue);
+	const resolvedRowCount = Math.max(measureRows.length, 1);
+	const resolvedHeight = height ?? Math.max(160, 56 + resolvedRowCount * 44);
+
+	<VegaLiteChart
+		spec={buildBulletChartSpec(
+			rangeRows,
+			measureRows,
+			title,
+			labelTitle,
+			valueTitle,
+			resolvedMaxValue,
+			resolvedHeight,
+			showValueLabels ?? true,
+			showTargetMarkers ?? true,
+			resolveDemoTheme(theme),
+		)}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		height={resolvedHeight}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${labelField}:${valueField}:${targetField}:${rangesField}:${resolvedMaxValue}:${
+			showValueLabels ?? true
+		}:${showTargetMarkers ?? true}:${resolveDemoTheme(theme)}`}
+	/>
+}

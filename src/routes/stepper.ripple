@@ -1,0 +1,353 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+	Stepper,
+	Wizard,
+	WizardHeader,
+	WizardBody,
+	WizardFooter,
+} from '../components/stepper.ripple';
+
+type StepperDemoTheme = 'default' | 'neobrutalist';
+
+const onboardingSteps = [
+	{
+		value: 'charter',
+		title: 'Charter',
+		description: 'Scope, target metric, and sponsor alignment',
+	},
+	{
+		value: 'baseline',
+		title: 'Baseline',
+		description: 'Current-state data and process observations',
+	},
+	{
+		value: 'countermeasures',
+		title: 'Countermeasures',
+		description: 'Prioritized actions and owners',
+	},
+	{
+		value: 'handoff',
+		title: 'Handoff',
+		description: 'Training, follow-up cadence, and sign-off',
+	},
+];
+
+const auditSteps = [
+	{
+		value: 'safety',
+		title: 'Safety',
+		description: 'LOTO, PPE, and guarding confirmation',
+	},
+	{
+		value: 'quality',
+		title: 'Quality',
+		description: 'Control plan and defect containment',
+	},
+	{
+		value: 'delivery',
+		title: 'Delivery',
+		description: 'Schedule adherence and recovery actions',
+	},
+	{
+		value: 'cost',
+		title: 'Cost',
+		description: 'Savings pipeline and material actions',
+		optional: true,
+	},
+	{
+		value: 'capital',
+		title: 'Capital',
+		description: 'Pending until finance review',
+		disabled: true,
+	},
+];
+
+function getCompletedValues(steps: { value: string }[], activeValue: string): string[] {
+	const activeIndex = steps.findIndex((step) => step.value === activeValue);
+
+	if (activeIndex <= 0) {
+		return [];
+	}
+
+	return steps.slice(0, activeIndex).map((step) => step.value);
+}
+
+function getStepCopy(activeValue: string) {
+	if (activeValue === 'charter') {
+		return {
+			eyebrow: 'Step 1 Of 4',
+			title: 'Frame the improvement event',
+			body: 'Define the problem statement, align on the target metric, and make sure the plant sponsor agrees on what “good” looks like before the team starts changing the process.',
+		};
+	}
+
+	if (activeValue === 'baseline') {
+		return {
+			eyebrow: 'Step 2 Of 4',
+			title: 'Measure the current state',
+			body: 'Capture cycle time, defects, downtime, and operator observations so the team is solving the real bottleneck instead of jumping straight into solutions.',
+		};
+	}
+
+	if (activeValue === 'countermeasures') {
+		return {
+			eyebrow: 'Step 3 Of 4',
+			title: 'Pick and assign countermeasures',
+			body: 'Sort ideas by effort and impact, assign owners, and decide which changes can ship immediately versus which ones need engineering or capital support.',
+		};
+	}
+
+	return {
+		eyebrow: 'Step 4 Of 4',
+		title: 'Hand off and sustain the gains',
+		body: 'Document the new standard work, train the team, and lock in a follow-up review so the improvements do not fade after the event ends.',
+	};
+}
+
+export component StepperDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<StepperDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let activeWizardStep = track('charter');
+	let activeAuditStep = track('quality');
+
+	function goToPreviousStep() {
+		const activeIndex = onboardingSteps.findIndex((step) => step.value === @activeWizardStep);
+		if (activeIndex > 0) {
+			@activeWizardStep = onboardingSteps[activeIndex - 1].value;
+		}
+	}
+
+	function goToNextStep() {
+		const activeIndex = onboardingSteps.findIndex((step) => step.value === @activeWizardStep);
+		if (activeIndex >= 0 && activeIndex < onboardingSteps.length - 1) {
+			@activeWizardStep = onboardingSteps[activeIndex + 1].value;
+		}
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Stepper And Wizard Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Use steppers to show workflow progress and pair them with a wizard when the user needs a guided multi-step flow with back/next navigation.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Guided Wizard'}
+			</h3>
+
+			<Wizard {@theme} fullWidth>
+				<WizardHeader {@theme} fullWidth>
+					<Stepper
+						steps={onboardingSteps}
+						activeValue={@activeWizardStep}
+						completedValues={getCompletedValues(onboardingSteps, @activeWizardStep)}
+						{@theme}
+						fullWidth
+						clickable
+						onStepClick={(step) => (@activeWizardStep = step.value)}
+					/>
+				</WizardHeader>
+
+				<WizardBody fullWidth>
+					<div class="flex flex-col gap-2">
+						<p
+							class={[
+								'text-xs opacity-70',
+								@theme === 'neobrutalist' && 'font-black uppercase tracking-wide',
+							]}
+						>
+							{getStepCopy(@activeWizardStep).eyebrow}
+						</p>
+
+						<h4
+							class={[
+								'text-lg',
+								@theme === 'default' && 'font-semibold',
+								@theme === 'neobrutalist' && 'font-black uppercase',
+							]}
+						>
+							{getStepCopy(@activeWizardStep).title}
+						</h4>
+
+						<p class="text-sm opacity-80">{getStepCopy(@activeWizardStep).body}</p>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+						<div class="rounded-xl border border-current/10 p-4">
+							<p class="text-xs opacity-70">{'Why use a wizard?'}</p>
+							<p class="mt-2 text-sm">
+								{'It breaks a complicated workflow into manageable steps, which lowers cognitive load and makes validation rules easier to explain.'}
+							</p>
+						</div>
+
+						<div class="rounded-xl border border-current/10 p-4">
+							<p class="text-xs opacity-70">{'Good fit'}</p>
+							<p class="mt-2 text-sm">
+								{'Use this for onboarding, setup flows, multi-part forms, kaizen events, or review-and-approval processes.'}
+							</p>
+						</div>
+
+						<div class="rounded-xl border border-current/10 p-4">
+							<p class="text-xs opacity-70">{'Completion state'}</p>
+							<p class="mt-2 text-sm">
+								{'Completed steps show a checkmark, the current step stays highlighted, and future steps remain neutral until the user progresses.'}
+							</p>
+						</div>
+					</div>
+				</WizardBody>
+
+				<WizardFooter {@theme} fullWidth>
+					<p class="text-sm opacity-70">
+						{'Active step: '}
+						{@activeWizardStep}
+					</p>
+
+					<div class="flex flex-wrap items-center gap-2">
+						<Button
+							variant="secondary"
+							{@theme}
+							disabled={@activeWizardStep === onboardingSteps[0].value}
+							onClick={goToPreviousStep}
+						>
+							{'Back'}
+						</Button>
+
+						<Button
+							{@theme}
+							disabled={@activeWizardStep ===
+								onboardingSteps[onboardingSteps.length - 1].value}
+							onClick={goToNextStep}
+						>
+							{'Next'}
+						</Button>
+					</div>
+				</WizardFooter>
+			</Wizard>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Vertical Checklist Stepper'}
+				</h3>
+
+				<div class="rounded-2xl border border-zinc-200 p-5">
+					<Stepper
+						steps={auditSteps}
+						activeValue={@activeAuditStep}
+						completedValues={['safety']}
+						orientation="vertical"
+						variant="secondary"
+						{@theme}
+						fullWidth
+						clickable
+						onStepClick={(step) => {
+							if (!step.disabled) {
+								@activeAuditStep = step.value;
+							}
+						}}
+					/>
+				</div>
+
+				<p class="text-sm opacity-75">
+					{'Vertical steppers work well for audits, side panels, or long-running review flows where the user needs to jump between sections.'}
+				</p>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Compact Size Variants'}
+				</h3>
+
+				<div class="flex flex-col gap-5 rounded-2xl border border-zinc-200 p-5">
+					<Stepper
+						steps={onboardingSteps.slice(0, 3)}
+						activeValue="baseline"
+						completedValues={['charter']}
+						size="sm"
+						variant="ghost"
+						{@theme}
+						fullWidth
+					/>
+
+					<Stepper
+						steps={onboardingSteps.slice(0, 3)}
+						activeValue="countermeasures"
+						completedValues={['charter', 'baseline']}
+						size="md"
+						{@theme}
+						fullWidth
+					/>
+
+					<Stepper
+						steps={onboardingSteps.slice(0, 3)}
+						activeValue="charter"
+						size="lg"
+						variant="danger"
+						{@theme}
+						fullWidth
+					/>
+				</div>
+
+				<p class="text-sm opacity-75">
+					{'The stepper can stand alone when you only need progress context, or it can be paired with the wizard shell for the full guided workflow experience.'}
+				</p>
+			</div>
+		</div>
+	</div>
+}

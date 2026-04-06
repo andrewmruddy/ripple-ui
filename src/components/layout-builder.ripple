@@ -1,0 +1,1160 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { effect, track } from 'ripple';
+import { Badge } from './badge.ripple';
+import type {
+	GridPlacement,
+	LayoutBuilderCanvasDocument,
+	LayoutBuilderCanvasItem,
+	LayoutBuilderWidgetCatalogItem,
+	LayoutBuilderWidgetInstance,
+	LayoutBuilderWidgetType,
+} from '../layout-builder-schema';
+import {
+	normalizePlacement as normalizeCanvasPlacement,
+	resolveCanvasCollision,
+} from '../layout-builder-schema';
+
+type LayoutBuilderTheme = 'default' | 'neobrutalist';
+
+interface CanvasMetrics {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+	columnWidth: number;
+	rowHeight: number;
+}
+
+interface LayoutBuilderProps {
+	document: LayoutBuilderCanvasDocument;
+	widgetCatalog?: LayoutBuilderWidgetCatalogItem[];
+	theme?: LayoutBuilderTheme;
+	activeItemId?: string;
+	selectedWidgetId?: string;
+	onDocumentChange?: (document: LayoutBuilderCanvasDocument) => void;
+	onActiveItemIdChange?: (itemId: string | null) => void;
+	onSelectedWidgetIdChange?: (widgetId: string | null) => void;
+	onRemoveItem?: (itemId: string) => void;
+	onAddItemAtPlacement?: (type: LayoutBuilderWidgetType, placement: GridPlacement) => void;
+	onToggleItemLock?: (itemId: string) => void;
+}
+
+interface LayoutBuilderItemProps {
+	widget: LayoutBuilderWidgetInstance;
+	item: LayoutBuilderCanvasItem;
+	theme?: LayoutBuilderTheme;
+	active?: boolean;
+	selected?: boolean;
+	keyboardMode?: boolean;
+	ghosted?: boolean;
+	preview?: boolean;
+	onPointerDown?: (event: PointerEvent) => void;
+	onResizePointerDown?: (event: PointerEvent) => void;
+	onContextMenu?: (event: MouseEvent) => void;
+	onToggleLockClick?: () => void;
+	onRemoveClick?: () => void;
+	onKeyDown?: (event: KeyboardEvent) => void;
+	onFocus?: () => void;
+	onClick?: () => void;
+	buttonRef?: (node: HTMLButtonElement | null) => void;
+	style?: string;
+}
+
+function normalizePlacement(placement: GridPlacement, columns: number): GridPlacement {
+	return normalizeCanvasPlacement(placement, columns);
+}
+
+function updateCanvasItemPlacement(
+	document: LayoutBuilderCanvasDocument,
+	itemId: string,
+	nextPlacement: GridPlacement,
+) {
+	const columns = document.canvas.columns;
+	const placement = resolveCanvasCollision(document.canvas.items, itemId, nextPlacement, columns);
+
+	return {
+		...document,
+		canvas: {
+			...document.canvas,
+			items: document.canvas.items.map(
+				(item) => item.id === itemId ? { ...item, ...placement } : item,
+			),
+		},
+	};
+}
+
+function scheduleFocus(buttons: Map<string, HTMLButtonElement>, itemId: string) {
+	if (typeof window === 'undefined') {
+		return;
+	}
+
+	window.requestAnimationFrame(() => {
+		buttons.get(itemId)?.focus();
+	});
+}
+
+function getWidgetMetrics(widget: LayoutBuilderWidgetInstance) {
+	if (widget.type === 'stat') {
+		return [widget.config.value, widget.config.change, widget.config.footer];
+	}
+
+	if (widget.type === 'notes') {
+		return [widget.config.tone, `${widget.config.content.length} chars`];
+	}
+
+	if (widget.type === 'table') {
+		return [`${widget.config.columns.length} cols`, `${widget.config.rows.length} rows`];
+	}
+
+	return [widget.config.chartStyle, widget.config.xLabel, widget.config.yLabel];
+}
+
+component WidgetVisual({
+	widget,
+	theme,
+}: {
+	widget: LayoutBuilderWidgetInstance;
+	theme: LayoutBuilderTheme;
+}) {
+	if (widget.type === 'stat') {
+		<div class="flex flex-col gap-3">
+			<div class="flex items-end justify-between gap-3">
+				<span
+					class={[
+						'text-3xl leading-none',
+						theme === 'default' ? 'font-semibold' : 'font-black',
+					]}
+				>
+					{widget.config.value}
+				</span>
+				<Badge {theme} variant="primary" size="sm">{widget.config.change}</Badge>
+			</div>
+			<p class="text-sm opacity-70">{widget.config.footer}</p>
+		</div>
+	} else if (widget.type === 'notes') {
+		<div class="flex flex-col gap-3">
+			<p class="text-sm opacity-80">{widget.config.content}</p>
+			<Badge {theme} variant="secondary" size="sm">{widget.config.tone}</Badge>
+		</div>
+	} else if (widget.type === 'table') {
+		<div class="flex flex-col gap-2">
+			<div class="grid grid-cols-3 gap-2 text-xs opacity-60">
+				for (const column of widget.config.columns.slice(0, 3)) {
+					<span class={[theme === 'default' ? 'font-semibold' : 'font-black uppercase']}>
+						{column}
+					</span>
+				}
+			</div>
+			for (const row of widget.config.rows.slice(0, 3)) {
+				<div class="grid grid-cols-3 gap-2 text-sm">
+					for (const cell of row.slice(0, 3)) {
+						<span class="truncate">{cell}</span>
+					}
+				</div>
+			}
+		</div>
+	} else {
+		<div class="flex flex-col gap-3">
+			<div class="flex h-24 items-end gap-2">
+				<div class="w-1/5 rounded-t-sm bg-blue-300" style="height: 35%;" />
+				<div class="w-1/5 rounded-t-sm bg-blue-400" style="height: 60%;" />
+				<div class="w-1/5 rounded-t-sm bg-blue-500" style="height: 48%;" />
+				<div class="w-1/5 rounded-t-sm bg-blue-400" style="height: 72%;" />
+				<div class="w-1/5 rounded-t-sm bg-blue-600" style="height: 86%;" />
+			</div>
+			<div class="flex flex-wrap gap-2">
+				<Badge {theme} variant="secondary" size="sm">{widget.config.chartStyle}</Badge>
+				<Badge {theme} variant="ghost" size="sm">
+					{`${widget.config.xLabel} / ${widget.config.yLabel}`}
+				</Badge>
+			</div>
+		</div>
+	}
+}
+
+component CanvasEmptyState({ theme }: { theme: LayoutBuilderTheme }) {
+	<div
+		class={[
+			'flex min-h-[18rem] items-center justify-center border border-dashed text-sm',
+			theme === 'default'
+				? 'rounded-2xl border-zinc-300 bg-zinc-50 text-zinc-400'
+				: 'rounded-none border-2 border-black bg-[#fffbea] text-black/60',
+		]}
+	>
+		<span>{'Add a widget from the palette to begin building the canvas.'}</span>
+	</div>
+}
+
+component PlacementGhost({
+	placement,
+	theme,
+	label,
+	style,
+}: {
+	placement: GridPlacement;
+	theme: LayoutBuilderTheme;
+	label: string;
+	style?: string;
+}) {
+	<div
+		class={[
+			'pointer-events-none absolute z-20 overflow-hidden border-2 border-dashed',
+			theme === 'default'
+				? 'rounded-xl border-blue-400 bg-blue-100/30'
+				: 'rounded-none border-black bg-[#9be564]/35',
+		]}
+		{style}
+	>
+		<div class="flex h-full items-start justify-end p-3">
+			<div class="flex flex-col items-end gap-2">
+				<Badge {theme} variant="secondary" size="sm">{label}</Badge>
+				<Badge {theme} variant="secondary" size="sm">
+					{`${placement.w} x ${placement.h}`}
+				</Badge>
+			</div>
+		</div>
+	</div>
+}
+
+component TileActionIcon({ kind }: { kind: 'pin' | 'remove' | 'resize' }) {
+	if (kind === 'pin') {
+		<svg viewBox="0 0 16 16" class="h-3.5 w-3.5 fill-none stroke-current" aria-hidden="true">
+			<path d="M5 2.5h6" stroke-width="1.5" stroke-linecap="round" />
+			<path d="M6 2.5v3l-2 2.5h8L10 5.5v-3" stroke-width="1.5" stroke-linejoin="round" />
+			<path d="M8 8v5.5" stroke-width="1.5" stroke-linecap="round" />
+		</svg>
+	} else if (kind === 'remove') {
+		<svg viewBox="0 0 16 16" class="h-3.5 w-3.5 fill-none stroke-current" aria-hidden="true">
+			<path d="M3.5 4.5h9" stroke-width="1.5" stroke-linecap="round" />
+			<path d="M6 4.5v-1h4v1" stroke-width="1.5" stroke-linejoin="round" />
+			<path d="M5 6.5v5.5M8 6.5v5.5M11 6.5v5.5" stroke-width="1.5" stroke-linecap="round" />
+			<path d="M4.5 4.5l.5 8h6l.5-8" stroke-width="1.5" stroke-linejoin="round" />
+		</svg>
+	} else {
+		<svg viewBox="0 0 16 16" class="h-3.5 w-3.5 fill-none stroke-current" aria-hidden="true">
+			<path d="M5 11h6V5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+			<path d="M6 10l-2 2M10 6l2-2" stroke-width="1.5" stroke-linecap="round" />
+			<path
+				d="M8 12h4v-4"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			/>
+		</svg>
+	}
+}
+
+type LayoutBuilderContextMenuState = {
+	mode: 'canvas';
+	x: number;
+	y: number;
+	cell: { x: number; y: number };
+} | {
+	mode: 'item';
+	x: number;
+	y: number;
+	itemId: string;
+	locked?: boolean;
+};
+
+component ContextMenuPanel({
+	menu,
+	theme,
+	widgetCatalog,
+	onAdd,
+	onRemove,
+	onToggleLock,
+	onClose,
+}: {
+	menu: LayoutBuilderContextMenuState;
+	theme: LayoutBuilderTheme;
+	widgetCatalog: LayoutBuilderWidgetCatalogItem[];
+	onAdd: (type: LayoutBuilderWidgetType) => void;
+	onRemove: (itemId: string) => void;
+	onToggleLock: (itemId: string) => void;
+	onClose: () => void;
+}) {
+	<div
+		class="fixed inset-0 z-40"
+		onPointerDown={() => onClose()}
+		onContextMenu={(event: MouseEvent) => {
+			event.preventDefault();
+			onClose();
+		}}
+	>
+		<div
+			class={[
+				'absolute z-50 min-w-56 border p-2 shadow-xl',
+				theme === 'default'
+					? 'rounded-xl border-zinc-200 bg-white text-zinc-950'
+					: 'rounded-none border-2 border-black bg-[#fff8dc] text-black',
+			]}
+			style={`left:${menu.x}px;top:${menu.y}px;`}
+			onPointerDown={(event: PointerEvent) => event.stopPropagation()}
+			onContextMenu={(event: MouseEvent) => event.preventDefault()}
+		>
+			if (menu.mode === 'canvas') {
+				<div class="mb-2 px-2 py-1 text-xs opacity-60">
+					{`Add to cell (${menu.cell.x}, ${menu.cell.y})`}
+				</div>
+				for (const catalogItem of widgetCatalog) {
+					<button
+						type="button"
+						class={[
+							'flex w-full items-start justify-between gap-3 px-2 py-2 text-left text-sm',
+							theme === 'default'
+								? 'rounded-lg hover:bg-zinc-100'
+								: 'hover:bg-yellow-300',
+						]}
+						onClick={() => onAdd(catalogItem.type)}
+					>
+						<span>{catalogItem.label}</span>
+						<span class="text-xs opacity-60">
+							{`${catalogItem.defaultPlacement.w}x${catalogItem.defaultPlacement.h}`}
+						</span>
+					</button>
+				}
+			} else {
+				<div class="flex flex-col gap-1">
+					<button
+						type="button"
+						class={[
+							'flex w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm',
+							theme === 'default'
+								? 'rounded-lg hover:bg-zinc-100'
+								: 'hover:bg-yellow-300',
+						]}
+						onClick={() => onToggleLock(menu.itemId)}
+					>
+						<span>{menu.locked ? 'Unpin tile' : 'Pin tile'}</span>
+						<span class="text-xs opacity-60">{menu.locked ? 'Unlock' : 'Lock'}</span>
+					</button>
+
+					if (!menu.locked) {
+						<button
+							type="button"
+							class={[
+								'flex w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm',
+								theme === 'default'
+									? 'rounded-lg text-red-600 hover:bg-red-50'
+									: 'bg-[#ff8a80] text-black hover:bg-[#ffab91]',
+							]}
+							onClick={() => onRemove(menu.itemId)}
+						>
+							<span>{'Remove tile'}</span>
+							<span class="text-xs opacity-60">{'Delete'}</span>
+						</button>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+export component LayoutBuilderItem({
+	widget,
+	item,
+	theme,
+	active,
+	selected,
+	keyboardMode,
+	ghosted,
+	preview,
+	onPointerDown,
+	onResizePointerDown,
+	onContextMenu,
+	onToggleLockClick,
+	onRemoveClick,
+	onKeyDown,
+	onFocus,
+	onClick,
+	buttonRef,
+	style,
+}: LayoutBuilderItemProps) {
+	const resolvedTheme = resolveDemoTheme(theme);
+
+	const frameClassesByTheme: Record<LayoutBuilderTheme, string> = {
+		default: 'rounded-xl border border-zinc-200 bg-white text-zinc-950 shadow-sm transition-all duration-150',
+		neobrutalist: 'rounded-none border-2 border-black bg-white text-black shadow-[6px_6px_0px_0px_black] transition-all duration-75',
+	};
+
+	const activeClassesByTheme: Record<LayoutBuilderTheme, string> = {
+		default: 'border-blue-500 ring-2 ring-blue-200',
+		neobrutalist: 'bg-yellow-300',
+	};
+
+	const selectedClassesByTheme: Record<LayoutBuilderTheme, string> = {
+		default: 'border-zinc-400 ring-2 ring-zinc-200',
+		neobrutalist: 'bg-lime-200',
+	};
+
+	const keyboardClassesByTheme: Record<LayoutBuilderTheme, string> = {
+		default: 'ring-2 ring-offset-2 ring-zinc-300',
+		neobrutalist: 'outline-2 outline-offset-2 outline-black',
+	};
+
+	component ItemBody() {
+		<div class="flex h-full flex-col gap-4">
+			<div class="flex items-start justify-between gap-3">
+				<div class="flex min-w-0 flex-col gap-2">
+					<div class="flex flex-wrap items-center gap-2">
+						<Badge
+							theme={resolvedTheme}
+							variant={active || selected ? 'primary' : 'secondary'}
+							size="sm"
+						>
+							{widget.kind ?? widget.type}
+						</Badge>
+						if (item.locked) {
+							<Badge theme={resolvedTheme} variant="ghost" size="sm">
+								{'Locked'}
+							</Badge>
+						}
+						if (keyboardMode) {
+							<Badge theme={resolvedTheme} variant="ghost" size="sm">
+								{'Keyboard Move'}
+							</Badge>
+						}
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<h3
+							class={[
+								'text-base',
+								resolvedTheme === 'default'
+									? 'font-semibold'
+									: 'font-black uppercase leading-tight',
+							]}
+						>
+							{widget.title}
+						</h3>
+						if (widget.summary) {
+							<p class="text-sm opacity-75">{widget.summary}</p>
+						}
+					</div>
+				</div>
+
+				<div class="flex flex-col items-end gap-2 text-right">
+					<Badge theme={resolvedTheme} variant="ghost" size="sm">
+						{`${item.w} x ${item.h}`}
+					</Badge>
+					<span class="text-xs opacity-60">{`(${item.x}, ${item.y})`}</span>
+				</div>
+			</div>
+
+			<div class="min-h-0 flex-1">
+				<WidgetVisual {widget} theme={resolvedTheme} />
+			</div>
+
+			<div class="flex flex-wrap gap-2">
+				for (const metric of getWidgetMetrics(widget)) {
+					<Badge theme={resolvedTheme} variant="secondary" size="sm">{metric}</Badge>
+				}
+			</div>
+		</div>
+	}
+
+	if (preview) {
+		<div
+			class={[
+				'pointer-events-none w-[18rem] max-w-[calc(100vw-2rem)]',
+				frameClassesByTheme[resolvedTheme],
+				active && activeClassesByTheme[resolvedTheme],
+			]}
+		>
+			<div class="p-4">
+				<ItemBody />
+			</div>
+		</div>
+	} else {
+		<div
+			class={[
+				'absolute overflow-hidden',
+				frameClassesByTheme[resolvedTheme],
+				active && activeClassesByTheme[resolvedTheme],
+				!active && selected && selectedClassesByTheme[resolvedTheme],
+				keyboardMode && keyboardClassesByTheme[resolvedTheme],
+				ghosted && 'opacity-20',
+			]}
+			{style}
+		>
+			<button
+				type="button"
+				aria-grabbed={active ? 'true' : 'false'}
+				aria-label={`Move ${widget.title}`}
+				class="h-full w-full p-4 text-left focus:outline-none"
+				{onPointerDown}
+				{onContextMenu}
+				{onKeyDown}
+				{onFocus}
+				{onClick}
+				{ref buttonRef}
+			>
+				<ItemBody />
+			</button>
+
+			<div class="absolute bottom-2 right-2 z-10 flex items-center gap-2">
+				<button
+					type="button"
+					aria-label={`${item.locked ? 'Unpin' : 'Pin'} ${widget.title}`}
+					title={item.locked
+						? 'Unpin tile so it can be moved, resized, or removed'
+						: 'Pin tile to keep it fixed in place'}
+					class={[
+						'flex h-7 w-7 items-center justify-center border focus:outline-none',
+						resolvedTheme === 'default'
+							? item.locked
+								? 'rounded-md border-amber-200 bg-amber-50 text-amber-700 shadow-sm'
+								: 'rounded-md border-zinc-200 bg-white/95 text-zinc-600 shadow-sm'
+							: item.locked
+								? 'border-2 border-black bg-[#ffd54f] text-black'
+								: 'border-2 border-black bg-white text-black',
+					]}
+					onClick={(event: MouseEvent) => {
+						event.stopPropagation();
+						onToggleLockClick?.();
+					}}
+				>
+					<TileActionIcon kind="pin" />
+				</button>
+
+				if (!item.locked) {
+					<button
+						type="button"
+						aria-label={`Remove ${widget.title}`}
+						title="Remove tile from the layout"
+						class={[
+							'flex h-7 w-7 items-center justify-center border focus:outline-none',
+							resolvedTheme === 'default'
+								? 'rounded-md border-red-200 bg-white/95 text-red-600 shadow-sm'
+								: 'border-2 border-black bg-[#ff8a80] text-black',
+						]}
+						onClick={(event: MouseEvent) => {
+							event.stopPropagation();
+							onRemoveClick?.();
+						}}
+					>
+						<TileActionIcon kind="remove" />
+					</button>
+
+					<button
+						type="button"
+						aria-label={`Resize ${widget.title}`}
+						title="Resize tile by dragging to a new span"
+						class={[
+							'flex h-7 w-7 cursor-se-resize items-center justify-center border focus:outline-none',
+							resolvedTheme === 'default'
+								? 'rounded-md border-zinc-200 bg-white/95 text-zinc-500 shadow-sm'
+								: 'border-2 border-black bg-[#fff176] text-black',
+						]}
+						onPointerDown={(event: PointerEvent) => {
+							event.stopPropagation();
+							onResizePointerDown?.(event);
+						}}
+					>
+						<TileActionIcon kind="resize" />
+					</button>
+				}
+			</div>
+		</div>
+	}
+}
+
+export component LayoutBuilder({
+	document,
+	widgetCatalog = [],
+	theme,
+	activeItemId,
+	selectedWidgetId,
+	onDocumentChange,
+	onActiveItemIdChange,
+	onSelectedWidgetIdChange,
+	onRemoveItem,
+	onAddItemAtPlacement,
+	onToggleItemLock,
+}: LayoutBuilderProps) {
+	let frame: HTMLDivElement | null = null;
+	let resizeObserver: ResizeObserver | null = null;
+	let itemButtons = new Map<string, HTMLButtonElement>();
+
+	let metrics = track<CanvasMetrics>(
+		{
+			left: 0,
+			top: 0,
+			width: 0,
+			height: 0,
+			columnWidth: 0,
+			rowHeight: document.canvas.rowHeight ?? 132,
+		},
+	);
+	let draggingItemId = track('');
+	let resizingItemId = track('');
+	let keyboardItemId = track('');
+	let keyboardPreviewPlacement = track<GridPlacement | null>(null);
+	let pointerX = track(0);
+	let pointerY = track(0);
+	let pointerOffsetX = track(0);
+	let pointerOffsetY = track(0);
+	let dragPreviewPlacement = track<GridPlacement | null>(null);
+	let resizePreviewPlacement = track<GridPlacement | null>(null);
+	let contextMenu = track<LayoutBuilderContextMenuState | null>(null);
+
+	function getResolvedTheme(): LayoutBuilderTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getRowHeight() {
+		return document.canvas.rowHeight ?? 132;
+	}
+
+	function syncMetrics() {
+		if (!frame) {
+			return;
+		}
+
+		const rect = frame.getBoundingClientRect();
+		const columns = Math.max(document.canvas.columns, 1);
+		@metrics = {
+			left: rect.left,
+			top: rect.top,
+			width: rect.width,
+			height: rect.height,
+			columnWidth: rect.width / columns,
+			rowHeight: getRowHeight(),
+		};
+	}
+
+	function getCanvasHeight() {
+		const maxRow = document.canvas.items.reduce(
+			(max, item) => Math.max(max, item.y + item.h),
+			2,
+		);
+		return maxRow * getRowHeight();
+	}
+
+	function emitDocument(nextDocument: LayoutBuilderCanvasDocument) {
+		onDocumentChange?.(nextDocument);
+	}
+
+	function emitActive(itemId: string | null) {
+		onActiveItemIdChange?.(itemId);
+	}
+
+	function emitSelected(widgetId: string | null) {
+		onSelectedWidgetIdChange?.(widgetId);
+	}
+
+	function getItemById(itemId: string) {
+		return document.canvas.items.find((item) => item.id === itemId);
+	}
+
+	function getWidgetByItem(item: LayoutBuilderCanvasItem) {
+		return document.widgets[item.widgetId];
+	}
+
+	function getPlacementStyle(placement: GridPlacement) {
+		const columnWidth = Math.max(@metrics.columnWidth, 1);
+		const rowHeight = getRowHeight();
+
+		return `left:${placement.x * columnWidth}px;top:${placement.y * rowHeight}px;width:${
+			placement.w * columnWidth
+		}px;height:${placement.h * rowHeight}px;`;
+	}
+
+	function pointToPlacement(
+		clientX: number,
+		clientY: number,
+		size: Pick<GridPlacement, 'w' | 'h'>,
+	) {
+		const columnWidth = Math.max(@metrics.columnWidth, 1);
+		const rowHeight = Math.max(@metrics.rowHeight, 1);
+		const rawX = Math.round((clientX - @metrics.left - @pointerOffsetX) / columnWidth);
+		const rawY = Math.round((clientY - @metrics.top - @pointerOffsetY) / rowHeight);
+
+		return normalizePlacement(
+			{
+				x: rawX,
+				y: rawY,
+				w: size.w,
+				h: size.h,
+			},
+			document.canvas.columns,
+		);
+	}
+
+	function pointToCell(clientX: number, clientY: number) {
+		const columnWidth = Math.max(@metrics.columnWidth, 1);
+		const rowHeight = Math.max(@metrics.rowHeight, 1);
+		const x = Math.max(
+			0,
+			Math.min(
+				Math.floor((clientX - @metrics.left) / columnWidth),
+				Math.max(document.canvas.columns - 1, 0),
+			),
+		);
+		const y = Math.max(0, Math.floor((clientY - @metrics.top) / rowHeight));
+
+		return { x, y };
+	}
+
+	function closeContextMenu() {
+		@contextMenu = null;
+	}
+
+	function openCanvasContextMenu(event: MouseEvent) {
+		if (!frame) {
+			return;
+		}
+
+		syncMetrics();
+		@contextMenu = {
+			mode: 'canvas',
+			x: event.clientX,
+			y: event.clientY,
+			cell: pointToCell(event.clientX, event.clientY),
+		};
+		event.preventDefault();
+	}
+
+	function openItemContextMenu(item: LayoutBuilderCanvasItem, event: MouseEvent) {
+		emitActive(item.id);
+		emitSelected(item.widgetId);
+		@contextMenu = {
+			mode: 'item',
+			x: event.clientX,
+			y: event.clientY,
+			itemId: item.id,
+			locked: item.locked,
+		};
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
+	function handleContextMenuAdd(type: LayoutBuilderWidgetType) {
+		if (!@contextMenu || @contextMenu.mode !== 'canvas') {
+			return;
+		}
+
+		const catalogItem = widgetCatalog.find((item) => item.type === type);
+		const size = catalogItem?.defaultPlacement ?? { w: 2, h: 2 };
+		const placement = resolveCanvasCollision(
+			document.canvas.items,
+			'item-context-new',
+			normalizePlacement(
+				{
+					x: @contextMenu.cell.x,
+					y: @contextMenu.cell.y,
+					w: size.w,
+					h: size.h,
+				},
+				document.canvas.columns,
+			),
+			document.canvas.columns,
+		);
+
+		onAddItemAtPlacement?.(type, placement);
+		closeContextMenu();
+	}
+
+	function handleContextMenuRemove(itemId: string) {
+		onRemoveItem?.(itemId);
+		closeContextMenu();
+	}
+
+	function handleContextMenuToggleLock(itemId: string) {
+		onToggleItemLock?.(itemId);
+		closeContextMenu();
+	}
+
+	function startPointerDrag(item: LayoutBuilderCanvasItem, event: PointerEvent) {
+		if (event.button !== 0 || item.locked || @resizingItemId) {
+			return;
+		}
+
+		closeContextMenu();
+
+		const button = itemButtons.get(item.id);
+		const rect = button?.getBoundingClientRect();
+
+		@draggingItemId = item.id;
+		@dragPreviewPlacement = { x: item.x, y: item.y, w: item.w, h: item.h };
+		@pointerX = event.clientX;
+		@pointerY = event.clientY;
+		@pointerOffsetX = rect ? event.clientX - rect.left : 32;
+		@pointerOffsetY = rect ? event.clientY - rect.top : 24;
+		emitActive(item.id);
+		emitSelected(item.widgetId);
+		syncMetrics();
+
+		button?.setPointerCapture(event.pointerId);
+		event.preventDefault();
+	}
+
+	function startPointerResize(item: LayoutBuilderCanvasItem, event: PointerEvent) {
+		if (event.button !== 0 || item.locked || @draggingItemId) {
+			return;
+		}
+
+		closeContextMenu();
+
+		@resizingItemId = item.id;
+		@resizePreviewPlacement = { x: item.x, y: item.y, w: item.w, h: item.h };
+		@pointerX = event.clientX;
+		@pointerY = event.clientY;
+		emitActive(item.id);
+		emitSelected(item.widgetId);
+		syncMetrics();
+		event.preventDefault();
+	}
+
+	function stopPointerDrag(commit: boolean) {
+		if (!@draggingItemId) {
+			return;
+		}
+
+		const item = getItemById(@draggingItemId);
+
+		if (commit && item && @dragPreviewPlacement) {
+			emitDocument(updateCanvasItemPlacement(document, item.id, @dragPreviewPlacement));
+			scheduleFocus(itemButtons, item.id);
+		}
+
+		@draggingItemId = '';
+		@dragPreviewPlacement = null;
+		emitActive(null);
+	}
+
+	function stopPointerResize(commit: boolean) {
+		if (!@resizingItemId) {
+			return;
+		}
+
+		const item = getItemById(@resizingItemId);
+
+		if (commit && item && @resizePreviewPlacement) {
+			emitDocument(updateCanvasItemPlacement(document, item.id, @resizePreviewPlacement));
+			scheduleFocus(itemButtons, item.id);
+		}
+
+		@resizingItemId = '';
+		@resizePreviewPlacement = null;
+		emitActive(null);
+	}
+
+	function startKeyboardMove(item: LayoutBuilderCanvasItem) {
+		if (item.locked) {
+			return;
+		}
+
+		@keyboardItemId = item.id;
+		@keyboardPreviewPlacement = {
+			x: item.x,
+			y: item.y,
+			w: item.w,
+			h: item.h,
+		};
+		emitActive(item.id);
+		emitSelected(item.widgetId);
+	}
+
+	function stopKeyboardMove(commit: boolean) {
+		if (!@keyboardItemId) {
+			return;
+		}
+
+		const item = getItemById(@keyboardItemId);
+
+		if (commit && item && @keyboardPreviewPlacement) {
+			emitDocument(updateCanvasItemPlacement(document, item.id, @keyboardPreviewPlacement));
+		}
+
+		if (item) {
+			scheduleFocus(itemButtons, item.id);
+		}
+
+		@keyboardItemId = '';
+		@keyboardPreviewPlacement = null;
+		emitActive(null);
+	}
+
+	function updateKeyboardPreview(deltaX: number, deltaY: number) {
+		if (!@keyboardItemId || !@keyboardPreviewPlacement) {
+			return;
+		}
+
+		@keyboardPreviewPlacement = resolveCanvasCollision(
+			document.canvas.items,
+			@keyboardItemId,
+			{
+				...@keyboardPreviewPlacement,
+				x: @keyboardPreviewPlacement.x + deltaX,
+				y: @keyboardPreviewPlacement.y + deltaY,
+			},
+			document.canvas.columns,
+		);
+	}
+
+	function handleItemKeyDown(item: LayoutBuilderCanvasItem, event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			closeContextMenu();
+		}
+
+		if (event.key === 'Backspace' || event.key === 'Delete' && !item.locked) {
+			event.preventDefault();
+			onRemoveItem?.(item.id);
+			return;
+		}
+
+		const isActionKey = event.key === 'Enter' || event.key === ' ';
+
+		if (!@keyboardItemId && isActionKey) {
+			event.preventDefault();
+			startKeyboardMove(item);
+			return;
+		}
+
+		if (@keyboardItemId !== item.id) {
+			return;
+		}
+
+		if (isActionKey) {
+			event.preventDefault();
+			stopKeyboardMove(true);
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			stopKeyboardMove(false);
+			return;
+		}
+
+		if (event.key === 'ArrowLeft') {
+			event.preventDefault();
+			updateKeyboardPreview(-1, 0);
+		} else if (event.key === 'ArrowRight') {
+			event.preventDefault();
+			updateKeyboardPreview(1, 0);
+		} else if (event.key === 'ArrowUp') {
+			event.preventDefault();
+			updateKeyboardPreview(0, -1);
+		} else if (event.key === 'ArrowDown') {
+			event.preventDefault();
+			updateKeyboardPreview(0, 1);
+		}
+	}
+
+	function handleWindowPointerMove(event: PointerEvent) {
+		if (@resizingItemId) {
+			const item = getItemById(@resizingItemId);
+
+			if (!item) {
+				return;
+			}
+
+			const columnWidth = Math.max(@metrics.columnWidth, 1);
+			const rowHeight = Math.max(@metrics.rowHeight, 1);
+			const nextWidth = Math.max(
+				1,
+				Math.round((event.clientX - @metrics.left - item.x * columnWidth) / columnWidth),
+			);
+			const nextHeight = Math.max(
+				1,
+				Math.round((event.clientY - @metrics.top - item.y * rowHeight) / rowHeight),
+			);
+
+			@pointerX = event.clientX;
+			@pointerY = event.clientY;
+			@resizePreviewPlacement = resolveCanvasCollision(
+				document.canvas.items,
+				item.id,
+				{
+					x: item.x,
+					y: item.y,
+					w: nextWidth,
+					h: nextHeight,
+				},
+				document.canvas.columns,
+			);
+			return;
+		}
+
+		if (!@draggingItemId) {
+			return;
+		}
+
+		const item = getItemById(@draggingItemId);
+
+		if (!item) {
+			return;
+		}
+
+		@pointerX = event.clientX;
+		@pointerY = event.clientY;
+		@dragPreviewPlacement = resolveCanvasCollision(
+			document.canvas.items,
+			item.id,
+			pointToPlacement(event.clientX, event.clientY, { w: item.w, h: item.h }),
+			document.canvas.columns,
+		);
+	}
+
+	function handleWindowPointerUp() {
+		if (@resizingItemId) {
+			stopPointerResize(true);
+			return;
+		}
+
+		stopPointerDrag(true);
+	}
+
+	function handleWindowKeyDown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			closeContextMenu();
+		}
+	}
+
+	effect(() => {
+		document;
+		if (!frame) {
+			return;
+		}
+
+		syncMetrics();
+	});
+
+	effect(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		window.addEventListener('pointermove', handleWindowPointerMove);
+		window.addEventListener('pointerup', handleWindowPointerUp);
+		window.addEventListener('keydown', handleWindowKeyDown);
+
+		return () => {
+			window.removeEventListener('pointermove', handleWindowPointerMove);
+			window.removeEventListener('pointerup', handleWindowPointerUp);
+			window.removeEventListener('keydown', handleWindowKeyDown);
+		};
+	});
+
+	<div class="relative">
+		<div
+			{ref (node: HTMLDivElement | null) => {
+				frame = node;
+
+				if (node) {
+					resizeObserver = new ResizeObserver(() => {
+						syncMetrics();
+					});
+					resizeObserver.observe(node);
+					syncMetrics();
+				}
+
+				return () => {
+					resizeObserver?.disconnect();
+					resizeObserver = null;
+					frame = null;
+				};
+			}}
+			class={[
+				'relative overflow-hidden rounded-2xl border p-3',
+				getResolvedTheme() === 'default'
+					? 'border-zinc-200 bg-[linear-gradient(to_right,rgba(148,163,184,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.12)_1px,transparent_1px)] bg-white'
+					: 'rounded-none border-2 border-black bg-[#fff8dc]',
+				@draggingItemId || @resizingItemId && 'select-none',
+			]}
+			style={`background-size: ${Math.max(
+				@metrics.columnWidth,
+				1,
+			)}px ${getRowHeight()}px; min-height: ${Math.max(
+				getCanvasHeight(),
+				getRowHeight() * 2,
+			)}px;`}
+			onContextMenu={openCanvasContextMenu}
+		>
+			if (document.canvas.items.length === 0) {
+				<CanvasEmptyState theme={getResolvedTheme()} />
+			}
+
+			for (const item of document.canvas.items) {
+				const widget = getWidgetByItem(item);
+				const active =
+					@draggingItemId === item.id || @keyboardItemId === item.id ||
+						activeItemId === item.id;
+				const selected = selectedWidgetId === item.widgetId;
+				const visiblePlacement =
+					@keyboardItemId === item.id && @keyboardPreviewPlacement
+						? @keyboardPreviewPlacement
+						: item;
+
+				if (widget) {
+					<LayoutBuilderItem
+						{widget}
+						{item}
+						theme={getResolvedTheme()}
+						{active}
+						{selected}
+						keyboardMode={@keyboardItemId === item.id}
+						ghosted={@draggingItemId === item.id || @resizingItemId === item.id}
+						style={getPlacementStyle(visiblePlacement)}
+						onPointerDown={(event: PointerEvent) => startPointerDrag(item, event)}
+						onContextMenu={(event: MouseEvent) => openItemContextMenu(item, event)}
+						onToggleLockClick={() => onToggleItemLock?.(item.id)}
+						onResizePointerDown={(event: PointerEvent) => startPointerResize(
+							item,
+							event,
+						)}
+						onRemoveClick={() => onRemoveItem?.(item.id)}
+						onKeyDown={(event: KeyboardEvent) => handleItemKeyDown(item, event)}
+						onFocus={() => {
+							emitActive(item.id);
+							emitSelected(item.widgetId);
+						}}
+						onClick={() => {
+							emitSelected(item.widgetId);
+						}}
+						buttonRef={(node: HTMLButtonElement | null) => {
+							if (node) {
+								itemButtons.set(item.id, node);
+							} else {
+								itemButtons.delete(item.id);
+							}
+						}}
+					/>
+				}
+			}
+
+			if (@resizingItemId && @resizePreviewPlacement) {
+				<PlacementGhost
+					placement={@resizePreviewPlacement}
+					theme={getResolvedTheme()}
+					label="Resize"
+					style={getPlacementStyle(@resizePreviewPlacement)}
+				/>
+			}
+
+			if (@draggingItemId && @dragPreviewPlacement) {
+				<PlacementGhost
+					placement={@dragPreviewPlacement}
+					theme={getResolvedTheme()}
+					label="Move"
+					style={getPlacementStyle(@dragPreviewPlacement)}
+				/>
+			}
+		</div>
+
+		if (@contextMenu) {
+			<ContextMenuPanel
+				menu={@contextMenu}
+				theme={getResolvedTheme()}
+				{widgetCatalog}
+				onAdd={handleContextMenuAdd}
+				onRemove={handleContextMenuRemove}
+				onToggleLock={handleContextMenuToggleLock}
+				onClose={closeContextMenu}
+			/>
+		}
+	</div>
+}

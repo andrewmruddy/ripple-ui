@@ -1,0 +1,219 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { SplitPanel } from '../components/split-panel.ripple';
+
+type SplitPanelDemoTheme = 'default' | 'neobrutalist';
+
+component NavigationPanel() {
+	<div class="flex h-full flex-col gap-4">
+		<div class="flex flex-col gap-1">
+			<h4 class="text-base font-semibold">{'Improvement Workspace'}</h4>
+			<p class="text-sm opacity-75">
+				{'Use the narrow panel for navigation, filters, or a backlog list.'}
+			</p>
+		</div>
+
+		<div class="flex flex-col gap-2 text-sm">
+			<div class="rounded-lg border border-current/10 px-3 py-2">{'Project VIPER'}</div>
+			<div class="rounded-lg border border-current/10 px-3 py-2">{'Kaizen Funnel'}</div>
+			<div class="rounded-lg border border-current/10 px-3 py-2">{'Audit Follow-Up'}</div>
+			<div class="rounded-lg border border-current/10 px-3 py-2">{'Machine Downtime'}</div>
+		</div>
+	</div>
+}
+
+component BoardPanel() {
+	<div class="flex h-full flex-col gap-4">
+		<div class="flex flex-col gap-1">
+			<h4 class="text-base font-semibold">{'Action Board'}</h4>
+			<p class="text-sm opacity-75">
+				{'The wider panel is a good home for dashboards, forms, tables, or inspectors.'}
+			</p>
+		</div>
+
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+			<div class="rounded-xl border border-current/10 p-4">
+				<p class="text-xs opacity-70">{'Open Actions'}</p>
+				<p class="mt-2 text-2xl font-semibold">{'14'}</p>
+			</div>
+			<div class="rounded-xl border border-current/10 p-4">
+				<p class="text-xs opacity-70">{'Annualized Savings'}</p>
+				<p class="mt-2 text-2xl font-semibold">{'$2.8M'}</p>
+			</div>
+		</div>
+	</div>
+}
+
+component SummaryPanel() {
+	<div class="flex h-full flex-col gap-4">
+		<div class="flex flex-col gap-1">
+			<h4 class="text-base font-semibold">{'Daily Review Summary'}</h4>
+			<p class="text-sm opacity-75">
+				{'Vertical splits work well when you want a summary region above a live detail or activity stream.'}
+			</p>
+		</div>
+
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+			<div class="rounded-xl border border-current/10 p-4">
+				<p class="text-xs opacity-70">{'Throughput'}</p>
+				<p class="mt-2 text-xl font-semibold">{'1,248'}</p>
+			</div>
+			<div class="rounded-xl border border-current/10 p-4">
+				<p class="text-xs opacity-70">{'FPY'}</p>
+				<p class="mt-2 text-xl font-semibold">{'98.4%'}</p>
+			</div>
+			<div class="rounded-xl border border-current/10 p-4">
+				<p class="text-xs opacity-70">{'Downtime'}</p>
+				<p class="mt-2 text-xl font-semibold">{'42 min'}</p>
+			</div>
+		</div>
+	</div>
+}
+
+component ActivityPanel() {
+	<div class="flex h-full flex-col gap-3">
+		<h4 class="text-base font-semibold">{'Recent Activity'}</h4>
+		<div class="flex flex-col gap-2 text-sm">
+			<div class="rounded-lg border border-current/10 px-3 py-2">
+				{'08:14 · Scrap spike flagged on Press 4'}
+			</div>
+			<div class="rounded-lg border border-current/10 px-3 py-2">
+				{'09:02 · Countermeasure owner assigned'}
+			</div>
+			<div class="rounded-lg border border-current/10 px-3 py-2">
+				{'10:18 · Review meeting moved to Friday'}
+			</div>
+			<div class="rounded-lg border border-current/10 px-3 py-2">
+				{'11:05 · Savings forecast updated'}
+			</div>
+		</div>
+	</div>
+}
+
+export component SplitPanelDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<SplitPanelDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let workspaceSize = track(280);
+	let summarySize = track(220);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Split Panel Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Resizable split panels are useful for app shells, drill-down layouts, data review screens, and inspector sidebars where users need to control how much space each region gets.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Horizontal Workspace Split'}
+				</h3>
+
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-sm opacity-75">
+						{'Primary width: '}
+						{`${@workspaceSize}px`}
+					</span>
+					<Button
+						size="sm"
+						variant="secondary"
+						{@theme}
+						onClick={() => (@workspaceSize = 280)}
+					>
+						{'Reset'}
+					</Button>
+				</div>
+			</div>
+
+			<SplitPanel
+				primary={NavigationPanel}
+				secondary={BoardPanel}
+				primarySize={@workspaceSize}
+				onPrimarySizeChange={(size) => (@workspaceSize = size)}
+				{@theme}
+				fullWidth
+			/>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Vertical Review Split'}
+				</h3>
+
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-sm opacity-75">
+						{'Top panel height: '}
+						{`${@summarySize}px`}
+					</span>
+					<Button
+						size="sm"
+						variant="secondary"
+						{@theme}
+						onClick={() => (@summarySize = 220)}
+					>
+						{'Reset'}
+					</Button>
+				</div>
+			</div>
+
+			<SplitPanel
+				primary={SummaryPanel}
+				secondary={ActivityPanel}
+				orientation="vertical"
+				primarySize={@summarySize}
+				onPrimarySizeChange={(size) => (@summarySize = size)}
+				variant="secondary"
+				{@theme}
+				fullWidth
+			/>
+		</div>
+	</div>
+}

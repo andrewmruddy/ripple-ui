@@ -1,0 +1,125 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { CodeBlock } from '../components/code-block.ripple';
+
+type ButtonDemoTheme = 'default' | 'neobrutalist';
+
+const usageExample = `
+import { Button } from '@/components/button.ripple';
+
+export component Example() {
+  <Button variant="primary">
+    {'Click me'}
+  </Button>
+}
+`.trim();
+
+export component ButtonDemo({ theme }: { theme?: ButtonDemoTheme }) {
+  let count = track(0);
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-8">
+
+    <div class="flex flex-col gap-4 p-6">
+      <h4 class="text-sm font-semibold">{'Default'}</h4>
+
+      <div class="flex flex-wrap gap-3">
+        <Button variant="primary" onClick={() => @count++}>
+          {'Primary'}
+        </Button>
+
+        <Button variant="secondary">
+          {'Secondary'}
+        </Button>
+
+        <Button variant="ghost">
+          {'Ghost'}
+        </Button>
+
+        <Button variant="danger">
+          {'Danger'}
+        </Button>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <Button size="sm">{'Small'}</Button>
+        <Button size="md">{'Medium'}</Button>
+        <Button size="lg">{'Large'}</Button>
+      </div>
+
+      <div class="flex flex-col gap-3 max-w-sm">
+        <Button fullWidth variant="primary">
+          {'Full width'}
+        </Button>
+
+        <Button disabled variant="secondary">
+          {'Disabled'}
+        </Button>
+
+        <Button loading variant="primary">
+          {'Loading'}
+        </Button>
+      </div>
+
+      <p class="text-sm opacity-80">
+        {'Click count: '}{@count}
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+      <h4 class="text-sm font-semibold">{'Neobrutalist'}</h4>
+
+      <div class="flex flex-wrap gap-3">
+        <Button theme={resolvedTheme} variant="primary" onClick={() => @count++}>
+          {'Primary'}
+        </Button>
+
+        <Button theme={resolvedTheme} variant="secondary">
+          {'Secondary'}
+        </Button>
+
+        <Button theme={resolvedTheme} variant="ghost">
+          {'Ghost'}
+        </Button>
+
+        <Button theme={resolvedTheme} variant="danger">
+          {'Danger'}
+        </Button>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <Button theme={resolvedTheme} size="sm">{'Small'}</Button>
+        <Button theme={resolvedTheme} size="md">{'Medium'}</Button>
+        <Button theme={resolvedTheme} size="lg">{'Large'}</Button>
+      </div>
+
+      <div class="flex flex-col gap-3 max-w-sm">
+        <Button theme={resolvedTheme} fullWidth variant="primary">
+          {'Full width'}
+        </Button>
+
+        <Button theme={resolvedTheme} disabled variant="secondary">
+          {'Disabled'}
+        </Button>
+
+        <Button theme={resolvedTheme} loading variant="primary">
+          {'Loading'}
+        </Button>
+      </div>
+
+      <p class="text-sm opacity-80">
+        {'Click count: '}{@count}
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2 px-6 pb-6">
+      <h4 class="text-sm font-medium">{'Usage'}</h4>
+
+      <CodeBlock
+        code={usageExample}
+        theme={resolvedTheme}
+      />
+    </div>
+
+  </div>
+}

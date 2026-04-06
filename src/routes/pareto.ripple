@@ -1,0 +1,211 @@
+// routes/pareto-chart-demo.ripple
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { ParetoChart } from '../components/charts/pareto.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type ParetoChartDemoTheme = 'default' | 'neobrutalist';
+type ParetoMode = 'single' | 'stacked';
+
+const defectData = [
+	{ cause: 'Missing Part', count: 34 },
+	{ cause: 'Misalignment', count: 26 },
+	{ cause: 'Torque Issue', count: 18 },
+	{ cause: 'Wrong Label', count: 11 },
+	{ cause: 'Scratch', count: 7 },
+	{ cause: 'Packaging', count: 4 },
+];
+
+const stackedDefectData = [
+	{ cause: 'Missing Part', source: 'Assembly', count: 18 },
+	{ cause: 'Missing Part', source: 'Kitting', count: 10 },
+	{ cause: 'Missing Part', source: 'Receiving', count: 6 },
+	{ cause: 'Misalignment', source: 'Assembly', count: 15 },
+	{ cause: 'Misalignment', source: 'Machining', count: 7 },
+	{ cause: 'Misalignment', source: 'Inspection', count: 4 },
+	{ cause: 'Torque Issue', source: 'Assembly', count: 9 },
+	{ cause: 'Torque Issue', source: 'Test', count: 6 },
+	{ cause: 'Torque Issue', source: 'Calibration', count: 3 },
+	{ cause: 'Wrong Label', source: 'Packaging', count: 6 },
+	{ cause: 'Wrong Label', source: 'Assembly', count: 3 },
+	{ cause: 'Wrong Label', source: 'Receiving', count: 2 },
+	{ cause: 'Scratch', source: 'Handling', count: 4 },
+	{ cause: 'Scratch', source: 'Packaging', count: 2 },
+	{ cause: 'Scratch', source: 'Inspection', count: 1 },
+	{ cause: 'Packaging', source: 'Packaging', count: 3 },
+	{ cause: 'Packaging', source: 'Shipping', count: 1 },
+];
+
+const downtimeData = [
+	{ cause: 'Tool Change', minutes: 92 },
+	{ cause: 'Material Wait', minutes: 71 },
+	{ cause: 'Program Adjust', minutes: 48 },
+	{ cause: 'Inspection Hold', minutes: 31 },
+	{ cause: 'Operator Assist', minutes: 19 },
+	{ cause: 'Cleaning', minutes: 12 },
+];
+
+export component ParetoChartDemo({ theme: sharedTheme }: { theme?: ParetoChartDemoTheme }) {
+	let theme = track<ParetoChartDemoTheme>(sharedTheme ?? 'default');
+	let mode = track<ParetoMode>('single');
+	let editableDefectRows = track(
+		defectData.map(
+			(row) => ({
+				cause: row.cause,
+				count: String(row.count),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function updateEditableDefectRows(rowIndex: number, key: string, value: string) {
+		@editableDefectRows = @editableDefectRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableDefectData() {
+		return @editableDefectRows.map(
+			(row) => ({
+				cause: row.cause,
+				count: toNonNegativeNumber(row.count),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Pareto Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Bars show category totals while the line shows cumulative contribution.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Column Mode'}
+			</h3>
+
+			<div class="flex items-center gap-2">
+				<Button
+					{@theme}
+					variant={@mode === 'single' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@mode = 'single')}
+				>
+					{'Single Columns'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@mode === 'stacked' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@mode = 'stacked')}
+				>
+					{'Stacked Columns'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Defect Pareto'}
+				</h3>
+
+				if (@mode === 'single') {
+					<ParetoChart
+						data={getEditableDefectData()}
+						xField="cause"
+						yField="count"
+						columnMode="single"
+						title="Defect Pareto"
+						xTitle="Cause"
+						yTitle="Count"
+						cumulativeTitle="Cumulative %"
+						{@theme}
+						height={360}
+					/>
+				} else {
+					<ParetoChart
+						data={stackedDefectData}
+						xField="cause"
+						yField="count"
+						seriesField="source"
+						columnMode="stacked"
+						title="Defect Pareto by Source"
+						xTitle="Cause"
+						yTitle="Count"
+						cumulativeTitle="Cumulative %"
+						{@theme}
+						height={360}
+					/>
+				}
+
+				if (@mode === 'single') {
+					<ChartDataEditor
+						{@theme}
+						rows={@editableDefectRows}
+						columns={[
+							{ key: 'cause', label: 'Cause' },
+							{ key: 'count', label: 'Count', type: 'number', min: '0' },
+						]}
+						onChange={updateEditableDefectRows}
+					/>
+				}
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Downtime Pareto'}
+				</h3>
+
+				<ParetoChart
+					data={downtimeData}
+					xField="cause"
+					yField="minutes"
+					columnMode="single"
+					title="Downtime Pareto"
+					xTitle="Cause"
+					yTitle="Minutes"
+					cumulativeTitle="Cumulative %"
+					{@theme}
+					height={360}
+				/>
+			</div>
+		</div>
+	</div>
+}

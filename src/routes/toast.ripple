@@ -1,0 +1,294 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+  Toast,
+  ToastTitle,
+  ToastDescription,
+  ToastFooter,
+  ToastAction,
+  ToastViewport,
+} from '../components/toast.ripple';
+
+type ToastDemoTheme = 'default' | 'neobrutalist';
+
+export component ToastDemo({ theme }: { theme?: ToastDemoTheme }) {
+
+    // Default theme
+    let bottomRight = track(false);
+    let bottomCenter = track(false);
+    let bottomLeft = track(false);
+    let topRight = track(false);
+    let topCenter = track(false);
+    let topLeft = track(false);
+
+    // Neobrutalist theme
+    let neoBottomRight = track(false);
+    let neoTopCenter = track(false);
+
+    let message = track('None');
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-6 p-6">
+        <div class="flex flex-col gap-3">
+            <h2 class="text-sm font-semibold">{'Default Theme'}</h2>
+
+            <div class="flex flex-wrap gap-3">
+                <Button variant="primary" onClick={() => {
+                    @bottomRight = true;
+                    @message = 'Bottom Right toast shown for 2 seconds';
+                }}>
+                    {'Bottom Right · 2s'}
+                </Button>
+
+                <Button variant="secondary" onClick={() => {
+                    @bottomCenter = true;
+                    @message = 'Bottom Center toast shown for 4 seconds';
+                }}>
+                    {'Bottom Center · 4s'}
+                </Button>
+
+                <Button variant="ghost" onClick={() => {
+                    @bottomLeft = true;
+                    @message = 'Bottom Left toast shown until manually dismissed';
+                }}>
+                    {'Bottom Left · Manual'}
+                </Button>
+
+                <Button variant="primary" onClick={() => {
+                    @topRight = true;
+                    @message = 'Top Right toast shown for 3 seconds';
+                }}>
+                    {'Top Right · 3s'}
+                </Button>
+
+                <Button variant="secondary" onClick={() => {
+                    @topCenter = true;
+                    @message = 'Top Center toast shown for 5 seconds';
+                }}>
+                    {'Top Center · 5s'}
+                </Button>
+
+                <Button variant="ghost" onClick={() => {
+                    @topLeft = true;
+                    @message = 'Top Left toast shown until manually dismissed';
+                }}>
+                    {'Top Left · Manual'}
+                </Button>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+            <h2 class="text-sm font-semibold">{'Neobrutalist Theme'}</h2>
+
+            <div class="flex flex-wrap gap-3">
+                <Button theme={resolvedTheme} variant="primary" onClick={() => {
+                    @neoBottomRight = true;
+                    @message = 'Neo Bottom Right toast shown for 2.5 seconds';
+                }}>
+                    {'Bottom Right · 2.5s'}
+                </Button>
+
+                <Button theme={resolvedTheme} variant="secondary" onClick={() => {
+                    @neoTopCenter = true;
+                    @message = 'Neo Top Center toast shown until manually dismissed';
+                }}>
+                    {'Top Center · Manual'}
+                </Button>
+            </div>
+        </div>
+
+        <p>{'Last event: '}{@message}</p>
+    </div>
+
+    <ToastViewport position="bottom-right">
+        <Toast
+            open={@bottomRight}
+            duration={2000}
+            onDurationEnd={() => @bottomRight = false}
+            variant="primary"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-semibold">{'Saved successfully'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm opacity-80">{'This toast auto-dismisses after 2 seconds.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction onClick={() => @bottomRight = false}>
+                    {'Dismiss'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="bottom-center">
+        <Toast
+            open={@bottomCenter}
+            duration={4000}
+            onDurationEnd={() => @bottomCenter = false}
+            variant="secondary"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-semibold">{'Draft updated'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm opacity-80">{'This toast auto-dismisses after 4 seconds.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction onClick={() => @bottomCenter = false}>
+                    {'Close'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="bottom-left">
+        <Toast
+            open={@bottomLeft}
+            variant="ghost"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-semibold">{'Heads up'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm opacity-80">{'This toast stays open until manually dismissed.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction onClick={() => @bottomLeft = false}>
+                    {'Dismiss'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="top-right">
+        <Toast
+            open={@topRight}
+            duration={3000}
+            onDurationEnd={() => @topRight = false}
+            variant="primary"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-semibold">{'Uploaded'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm opacity-80">{'This toast auto-dismisses after 3 seconds.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction onClick={() => @topRight = false}>
+                    {'Close'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="top-center">
+        <Toast
+            open={@topCenter}
+            duration={5000}
+            onDurationEnd={() => @topCenter = false}
+            variant="secondary"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-semibold">{'Processing'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm opacity-80">{'This toast auto-dismisses after 5 seconds.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction onClick={() => @topCenter = false}>
+                    {'Dismiss'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="top-left">
+        <Toast
+            open={@topLeft}
+            variant="ghost"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-semibold">{'Notice'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm opacity-80">{'This toast stays open until manually dismissed.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction onClick={() => @topLeft = false}>
+                    {'Close'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="bottom-right">
+        <Toast
+            open={@neoBottomRight}
+            duration={2500}
+            onDurationEnd={() => @neoBottomRight = false}
+            variant="primary"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-black uppercase">{'Saved'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm">{'This toast auto-dismisses after 2.5 seconds.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction
+                    theme={resolvedTheme}
+                    onClick={() => @neoBottomRight = false}
+                >
+                    {'OK'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+
+    <ToastViewport position="top-center">
+        <Toast
+            open={@neoTopCenter}
+            variant="secondary"
+            theme={resolvedTheme}
+        >
+            <ToastTitle>
+                <h3 class="text-sm font-black uppercase">{'Processing'}</h3>
+            </ToastTitle>
+
+            <ToastDescription>
+                <p class="text-sm">{'This toast stays open until manually dismissed.'}</p>
+            </ToastDescription>
+
+            <ToastFooter>
+                <ToastAction
+                    theme={resolvedTheme}
+                    onClick={() => @neoTopCenter = false}
+                >
+                    {'Dismiss'}
+                </ToastAction>
+            </ToastFooter>
+        </Toast>
+    </ToastViewport>
+}

@@ -1,0 +1,223 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { Card, CardHeader, CardContent, CardFooter } from '../components/card.ripple';
+
+type CardDemoTheme = 'default' | 'neobrutalist';
+
+export component CardDemo({ theme }: { theme?: CardDemoTheme }) {
+
+    let count = track(0);
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Card variant="primary">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Primary Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Default theme primary card.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card variant="secondary">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Secondary Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Default theme secondary card.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card variant="ghost">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Ghost Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Default theme ghost card.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card variant="danger">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Danger Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Default theme danger card.'}</p>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Card padding="sm">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Small'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Small padding.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card padding="md">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Medium'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Medium padding.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card padding="lg">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Large'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Large padding.'}</p>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Card fullWidth variant="primary">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Full width'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'This card stretches to the container width.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card variant="secondary">
+                <CardHeader>
+                    <h3 class="text-base font-semibold">{'Interactive Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm opacity-80">{'Use a button inside the card.'}</p>
+                </CardContent>
+
+                <CardFooter>
+                    <Button variant="primary" onClick={() => @count++}>
+                        {'Increment'}
+                    </Button>
+                </CardFooter>
+            </Card>
+        </div>
+
+        <p>{'Click count: '}{@count}</p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Card theme={resolvedTheme} variant="primary">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Primary Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Neobrutalist theme primary card.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card theme={resolvedTheme} variant="secondary">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Secondary Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Neobrutalist theme secondary card.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card theme={resolvedTheme} variant="ghost">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Ghost Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Neobrutalist theme ghost card.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card theme={resolvedTheme} variant="danger">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Danger Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Neobrutalist theme danger card.'}</p>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Card theme={resolvedTheme} padding="sm">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Small'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Small padding.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card theme={resolvedTheme} padding="md">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Medium'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Medium padding.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card theme={resolvedTheme} padding="lg">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Large'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Large padding.'}</p>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Card theme={resolvedTheme} fullWidth variant="primary">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Full width'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'This card stretches to the container width.'}</p>
+                </CardContent>
+            </Card>
+
+            <Card theme={resolvedTheme} variant="secondary">
+                <CardHeader>
+                    <h3 class="text-base font-black uppercase">{'Interactive Card'}</h3>
+                </CardHeader>
+
+                <CardContent>
+                    <p class="text-sm">{'Use a button inside the card.'}</p>
+                </CardContent>
+
+                <CardFooter>
+                    <Button theme={resolvedTheme} variant="primary" onClick={() => @count++}>
+                        {'Increment'}
+                    </Button>
+                </CardFooter>
+            </Card>
+        </div>
+
+        <p>{'Click count: '}{@count}</p>
+    </div>
+}

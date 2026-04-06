@@ -1,0 +1,218 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+	DescriptionList,
+	DescriptionItem,
+	DescriptionTerm,
+	DescriptionDetails,
+} from '../components/description-list.ripple';
+
+type DescriptionListDemoTheme = 'default' | 'neobrutalist';
+
+export component DescriptionListDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<DescriptionListDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Description List Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Description lists are useful for audit summaries, work order details, customer records, and side-panel metadata where labels and values should read clearly without becoming a table.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Stacked Record Details'}
+				</h3>
+
+				<DescriptionList {@theme} fullWidth>
+					<DescriptionItem {@theme} fullWidth>
+						<DescriptionTerm {@theme}>{'Work Order'}</DescriptionTerm>
+						<DescriptionDetails {@theme}>{'WO-28417'}</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem variant="secondary" {@theme} fullWidth>
+						<DescriptionTerm variant="secondary" {@theme}>{'Owner'}</DescriptionTerm>
+						<DescriptionDetails variant="secondary" {@theme}>
+							{'Ava Lopez · Manufacturing Engineering'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem variant="ghost" {@theme} fullWidth>
+						<DescriptionTerm variant="ghost" {@theme}>{'Scope'}</DescriptionTerm>
+						<DescriptionDetails variant="ghost" {@theme}>
+							{'Fixture alignment, poke-yoke installation, and updated setup standard work.'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem variant="danger" {@theme} fullWidth>
+						<DescriptionTerm variant="danger" {@theme}>{'Escalation'}</DescriptionTerm>
+						<DescriptionDetails variant="danger" {@theme}>
+							{'Capital approval still pending for the final automation checkpoint.'}
+						</DescriptionDetails>
+					</DescriptionItem>
+				</DescriptionList>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Inline Summary Layout'}
+				</h3>
+
+				<DescriptionList layout="inline" variant="secondary" {@theme} fullWidth>
+					<DescriptionItem layout="inline" variant="secondary" {@theme} fullWidth>
+						<DescriptionTerm variant="secondary" {@theme}>
+							{'Review Window'}
+						</DescriptionTerm>
+						<DescriptionDetails variant="secondary" {@theme}>
+							{'April 12, 2026 · 8:30 AM'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem layout="inline" variant="secondary" {@theme} fullWidth>
+						<DescriptionTerm variant="secondary" {@theme}>
+							{'Participants'}
+						</DescriptionTerm>
+						<DescriptionDetails variant="secondary" {@theme}>
+							{'Engineering, Quality, Ops, and Finance'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem layout="inline" variant="secondary" {@theme} fullWidth>
+						<DescriptionTerm variant="secondary" {@theme}>{'Decision'}</DescriptionTerm>
+						<DescriptionDetails variant="secondary" {@theme}>
+							{'Proceed with pilot on Line C before full rollout.'}
+						</DescriptionDetails>
+					</DescriptionItem>
+				</DescriptionList>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Divided Side Panel Style'}
+				</h3>
+
+				<DescriptionList layout="inline" {@theme} divided fullWidth>
+					<DescriptionItem layout="inline" {@theme} divided fullWidth>
+						<DescriptionTerm {@theme}>{'Machine'}</DescriptionTerm>
+						<DescriptionDetails {@theme}>{'Press 4'}</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem layout="inline" {@theme} divided fullWidth>
+						<DescriptionTerm {@theme}>{'Shift'}</DescriptionTerm>
+						<DescriptionDetails {@theme}>{'Night Shift'}</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem layout="inline" {@theme} divided fullWidth>
+						<DescriptionTerm {@theme}>{'Last Downtime'}</DescriptionTerm>
+						<DescriptionDetails {@theme}>
+							{'17 min · lubrication fault'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem layout="inline" {@theme} divided fullWidth>
+						<DescriptionTerm {@theme}>{'Status'}</DescriptionTerm>
+						<DescriptionDetails {@theme}>{'Back in production'}</DescriptionDetails>
+					</DescriptionItem>
+				</DescriptionList>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Compact Audit Callout'}
+				</h3>
+
+				<DescriptionList size="sm" variant="ghost" {@theme} fullWidth>
+					<DescriptionItem size="sm" variant="ghost" layout="inline" {@theme} fullWidth>
+						<DescriptionTerm size="sm" variant="ghost" {@theme}>
+							{'Audit ID'}
+						</DescriptionTerm>
+						<DescriptionDetails size="sm" variant="ghost" {@theme}>
+							{'QA-2026-041'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem size="sm" variant="ghost" layout="inline" {@theme} fullWidth>
+						<DescriptionTerm size="sm" variant="ghost" {@theme}>
+							{'Finding'}
+						</DescriptionTerm>
+						<DescriptionDetails size="sm" variant="ghost" {@theme}>
+							{'Calibration sticker missing on torque station 3.'}
+						</DescriptionDetails>
+					</DescriptionItem>
+
+					<DescriptionItem size="sm" variant="ghost" layout="inline" {@theme} fullWidth>
+						<DescriptionTerm size="sm" variant="ghost" {@theme}>
+							{'Action'}
+						</DescriptionTerm>
+						<DescriptionDetails size="sm" variant="ghost" {@theme}>
+							{'Recalibrate station and retrain operators before next shift.'}
+						</DescriptionDetails>
+					</DescriptionItem>
+				</DescriptionList>
+			</div>
+		</div>
+	</div>
+}

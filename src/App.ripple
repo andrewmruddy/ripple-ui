@@ -1,0 +1,143 @@
+import { effect, track } from 'ripple';
+import { Router, Route } from 'ripple-router';
+import { AppLayout } from './components/app-layout.ripple';
+import { routes } from './routes';
+import type { RouteConfig } from './routes';
+import type { DemoTheme } from './demo-theme';
+
+function isBrowser() {
+	return typeof window !== 'undefined';
+}
+
+function getCurrentPath() {
+	if (!isBrowser()) {
+		return '/';
+	}
+
+	return window.location.pathname || '/';
+}
+
+function getStoredTheme(): DemoTheme {
+	if (!isBrowser()) {
+		return 'default';
+	}
+
+	const storedTheme = window.localStorage.getItem('ripple-ui-demo-theme');
+	return storedTheme === 'neobrutalist' ? 'neobrutalist' : 'default';
+}
+
+function getRouteByPath(path: string): RouteConfig | undefined {
+	return routes.find((route) => route.path === path);
+}
+
+function getDefaultOpenGroups(path: string) {
+	const currentRoute = getRouteByPath(path);
+	const defaults = new Set<string>(['Charts']);
+
+	if (currentRoute?.group) {
+		defaults.add(currentRoute.group);
+	}
+
+	return Array.from(defaults);
+}
+
+export component App() {
+	let theme = track<DemoTheme>(getStoredTheme());
+	let currentPath = track(getCurrentPath());
+	let sidebarOpen = track(true);
+	let sidebarMobileOpen = track(false);
+	let openGroups = track(getDefaultOpenGroups(getCurrentPath()));
+	let autoOpenedGroups = track(getDefaultOpenGroups(getCurrentPath()));
+	let sidebarScrollTop = track(0);
+
+	function getResolvedCurrentRoute() {
+		return getRouteByPath(@currentPath);
+	}
+
+	function getShouldShowDemoShell() {
+		return !!getResolvedCurrentRoute()?.layout;
+	}
+
+	function getPageTitle() {
+		return getResolvedCurrentRoute()?.layoutTitle;
+	}
+
+	effect(() => {
+		if (!isBrowser()) {
+			return;
+		}
+
+		window.localStorage.setItem('ripple-ui-demo-theme', @theme);
+		document.documentElement.dataset.rippleTheme = @theme;
+	});
+
+	effect(() => {
+		if (!isBrowser()) {
+			return;
+		}
+
+		function handleLocationChange() {
+			@currentPath = getCurrentPath();
+		}
+
+		window.addEventListener('popstate', handleLocationChange);
+
+		return () => {
+			window.removeEventListener('popstate', handleLocationChange);
+		};
+	});
+
+	effect(() => {
+		const activeGroup = getResolvedCurrentRoute()?.group;
+
+		if (!activeGroup) {
+			return;
+		}
+
+		if (@openGroups.includes(activeGroup) || @autoOpenedGroups.includes(activeGroup)) {
+			return;
+		}
+
+		@openGroups = [...@openGroups, activeGroup];
+		@autoOpenedGroups = [...@autoOpenedGroups, activeGroup];
+	});
+
+	component RouteElement({ page }: { page: RouteConfig['component'] }) {
+		const Page = page;
+		<Page theme={@theme} />
+	}
+
+	component RouteSet() {
+		<Router>
+			for (const route of routes) {
+				component CurrentRouteElement() {
+					<RouteElement page={route.component} />
+				}
+
+				<Route path={route.path} element={CurrentRouteElement} />
+			}
+		</Router>
+	}
+
+	if (getShouldShowDemoShell()) {
+		<AppLayout
+			title={getPageTitle()}
+			currentPath={@currentPath}
+			navRoutes={routes}
+			theme={@theme}
+			onThemeChange={(nextTheme) => (@theme = nextTheme)}
+			sidebarOpen={@sidebarOpen}
+			onSidebarOpenChange={(nextOpen) => (@sidebarOpen = nextOpen)}
+			sidebarMobileOpen={@sidebarMobileOpen}
+			onSidebarMobileOpenChange={(nextOpen) => (@sidebarMobileOpen = nextOpen)}
+			openGroups={@openGroups}
+			onOpenGroupsChange={(groups) => (@openGroups = groups)}
+			sidebarScrollTop={@sidebarScrollTop}
+			onSidebarScrollTopChange={(nextScrollTop) => (@sidebarScrollTop = nextScrollTop)}
+		>
+			<RouteSet />
+		</AppLayout>
+	} else {
+		<RouteSet />
+	}
+}

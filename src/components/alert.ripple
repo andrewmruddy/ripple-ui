@@ -1,0 +1,198 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+
+type AlertVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type AlertSize = 'sm' | 'md' | 'lg';
+type AlertTheme = 'default' | 'neobrutalist';
+
+interface AlertProps {
+	children?: Component;
+	variant?: AlertVariant;
+	size?: AlertSize;
+	theme?: AlertTheme;
+	fullWidth?: boolean;
+	dismissible?: boolean;
+	onDismiss?: (event?: MouseEvent) => void;
+}
+
+interface AlertSectionProps {
+	children?: Component;
+}
+
+interface AlertActionProps {
+	children?: Component;
+	variant?: AlertVariant;
+	size?: AlertSize;
+	theme?: AlertTheme;
+	onClick?: (event: MouseEvent) => void;
+}
+
+export component Alert({
+	children,
+	variant,
+	size,
+	theme,
+	fullWidth,
+	dismissible,
+	onDismiss,
+}: AlertProps) {
+	const sizeClasses: Record<AlertSize, string> = {
+		sm: 'gap-3 px-3 py-3',
+		md: 'gap-4 px-4 py-4',
+		lg: 'gap-5 px-5 py-5',
+	};
+
+	const iconSizeClasses: Record<AlertSize, string> = {
+		sm: 'h-8 w-8 text-sm',
+		md: 'h-9 w-9 text-base',
+		lg: 'h-10 w-10 text-lg',
+	};
+
+	const themeBaseClasses: Record<AlertTheme, string> = {
+		default: 'rounded-xl border shadow-sm',
+		neobrutalist: 'rounded-none border-2 border-black shadow-[6px_6px_0px_0px_black]',
+	};
+
+	const themeVariantClasses: Record<AlertTheme, Record<AlertVariant, string>> = {
+		default: {
+			primary: 'bg-blue-50 text-zinc-900 border-blue-200',
+			secondary: 'bg-zinc-50 text-zinc-900 border-zinc-200',
+			ghost: 'bg-white text-zinc-900 border-zinc-300',
+			danger: 'bg-red-50 text-zinc-900 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black',
+			secondary: 'bg-white text-black',
+			ghost: 'bg-lime-200 text-black',
+			danger: 'bg-red-500 text-white',
+		},
+	};
+
+	const iconThemeClasses: Record<AlertTheme, Record<AlertVariant, string>> = {
+		default: {
+			primary: 'bg-blue-100 text-blue-700',
+			secondary: 'bg-zinc-200 text-zinc-700',
+			ghost: 'bg-zinc-100 text-zinc-700',
+			danger: 'bg-red-100 text-red-700',
+		},
+		neobrutalist: {
+			primary: 'bg-white text-black border-2 border-black',
+			secondary: 'bg-yellow-300 text-black border-2 border-black',
+			ghost: 'bg-white text-black border-2 border-black',
+			danger: 'bg-white text-red-600 border-2 border-black',
+		},
+	};
+
+	function getResolvedTheme(): AlertTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): AlertVariant {
+		return variant ?? 'primary';
+	}
+
+	function getResolvedSize(): AlertSize {
+		return size ?? 'md';
+	}
+
+	function getIcon() {
+		if (getResolvedVariant() === 'danger') {
+			return '!';
+		}
+
+		if (getResolvedVariant() === 'ghost') {
+			return 'i';
+		}
+
+		if (getResolvedVariant() === 'secondary') {
+			return '•';
+		}
+
+		return '✓';
+	}
+
+	function handleDismiss(event: MouseEvent) {
+		onDismiss?.(event);
+	}
+
+	<div
+		role="alert"
+		class={[
+			'flex items-start',
+			sizeClasses[getResolvedSize()],
+			themeBaseClasses[getResolvedTheme()],
+			themeVariantClasses[getResolvedTheme()][getResolvedVariant()],
+			fullWidth && 'w-full',
+		]}
+	>
+		<span
+			aria-hidden="true"
+			class={[
+				'inline-flex shrink-0 items-center justify-center font-bold',
+				iconSizeClasses[getResolvedSize()],
+				getResolvedTheme() === 'default' && 'rounded-full',
+				getResolvedTheme() === 'neobrutalist' && 'rounded-none',
+				iconThemeClasses[getResolvedTheme()][getResolvedVariant()],
+			]}
+		>
+			{getIcon()}
+		</span>
+
+		<div class="flex min-w-0 flex-1 flex-col gap-2">
+			if (children) {
+				<children />
+			} else {
+				<AlertTitle>{'Alert title'}</AlertTitle>
+
+				<AlertDescription>{'Alert description.'}</AlertDescription>
+			}
+		</div>
+
+		if (dismissible) {
+			<Button variant="ghost" size="sm" theme={getResolvedTheme()} onClick={handleDismiss}>
+				{'Close'}
+			</Button>
+		}
+	</div>
+}
+
+export component AlertTitle({ children }: AlertSectionProps) {
+	<div class="flex flex-col gap-1">
+		if (children) {
+			<children />
+		} else {
+			<h3 class="text-sm font-semibold">{'Alert Title'}</h3>
+		}
+	</div>
+}
+
+export component AlertDescription({ children }: AlertSectionProps) {
+	<div class="flex flex-col gap-1">
+		if (children) {
+			<children />
+		} else {
+			<p class="text-sm opacity-80">{'Alert description.'}</p>
+		}
+	</div>
+}
+
+export component AlertActions({ children }: AlertSectionProps) {
+	<div class="flex flex-wrap items-center gap-2 pt-1">
+		if (children) {
+			<children />
+		} else {
+			<span class="text-sm opacity-75">{'Alert actions'}</span>
+		}
+	</div>
+}
+
+export component AlertAction({ children, variant, size, theme, onClick }: AlertActionProps) {
+	<Button variant={variant ?? 'ghost'} size={size ?? 'sm'} theme={resolveDemoTheme(theme)} {onClick}>
+		if (children) {
+			<children />
+		} else {
+			{'Action'}
+		}
+	</Button>
+}

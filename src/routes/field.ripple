@@ -1,0 +1,58 @@
+import { track } from 'ripple';
+import { Input } from '../components/input.ripple';
+import { Field, Label, HelperText, ErrorMessage } from '../components/field.ripple';
+
+type FieldDemoTheme = 'default' | 'neobrutalist';
+
+export component FieldDemo({ theme }: { theme?: FieldDemoTheme }) {
+    let email = track('');
+    let showError = track(false);
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6 max-w-sm">
+        <Field theme={resolvedTheme} size="md" fullWidth>
+            <Label htmlFor="email">
+                {'Email'}
+            </Label>
+
+            <Input
+                id="email"
+                value={@email}
+                placeholder="you@example.com"
+                fullWidth
+                variant={@showError ? 'danger' : 'primary'}
+                onInput={(event) => {
+                    @email = (event.target as HTMLInputElement).value;
+                    @showError = @email.length === 0;
+                }}
+            />
+
+            if (@showError) {
+                <ErrorMessage>
+                    {'Email is required.'}
+                </ErrorMessage>
+            } else {
+                <HelperText>
+                    {'We will never share your email.'}
+                </HelperText>
+            }
+        </Field>
+
+        <Field theme={resolvedTheme} size="md" fullWidth>
+            <Label htmlFor="neo-email" theme={resolvedTheme}>
+                {'Email'}
+            </Label>
+
+            <Input
+                id="neo-email"
+                theme={resolvedTheme}
+                placeholder="name@company.com"
+                fullWidth
+            />
+
+            <HelperText theme={resolvedTheme}>
+                {'Use your work email.'}
+            </HelperText>
+        </Field>
+    </div>
+}

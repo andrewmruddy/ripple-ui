@@ -1,0 +1,224 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { Portal, effect } from 'ripple';
+import type { Component } from 'ripple';
+
+type ContextMenuVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ContextMenuSize = 'sm' | 'md' | 'lg';
+type ContextMenuTheme = 'default' | 'neobrutalist';
+
+interface ContextMenuProps {
+	children?: Component;
+	open?: boolean;
+	x?: number;
+	y?: number;
+	variant?: ContextMenuVariant;
+	size?: ContextMenuSize;
+	theme?: ContextMenuTheme;
+	onClose?: () => void;
+}
+
+interface ContextMenuSectionProps {
+	children?: Component;
+}
+
+interface ContextMenuItemProps {
+	children?: Component;
+	variant?: ContextMenuVariant;
+	size?: ContextMenuSize;
+	theme?: ContextMenuTheme;
+	disabled?: boolean;
+	onClick?: (event: MouseEvent) => void;
+}
+
+export component ContextMenu({
+	children,
+	open,
+	x,
+	y,
+	variant,
+	size,
+	theme,
+	onClose,
+}: ContextMenuProps) {
+	const sizeClasses: Record<ContextMenuSize, string> = {
+		sm: 'min-w-40',
+		md: 'min-w-52',
+		lg: 'min-w-64',
+	};
+
+	const themeBaseClasses: Record<ContextMenuTheme, string> = {
+		default: 'rounded-xl border shadow-xl',
+		neobrutalist: 'rounded-none border-2 border-black shadow-[8px_8px_0px_0px_black]',
+	};
+
+	const themeVariantClasses: Record<ContextMenuTheme, Record<ContextMenuVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border-zinc-200',
+			secondary: 'bg-zinc-50 text-zinc-900 border-zinc-200',
+			ghost: 'bg-white text-zinc-900 border-zinc-300',
+			danger: 'bg-red-50 text-zinc-900 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black',
+			secondary: 'bg-white text-black',
+			ghost: 'bg-lime-200 text-black',
+			danger: 'bg-red-500 text-white',
+		},
+	};
+
+	function getResolvedTheme(): ContextMenuTheme {
+		return resolveDemoTheme(theme);
+	}
+
+	function getResolvedVariant(): ContextMenuVariant {
+		return variant ?? 'primary';
+	}
+
+	function getResolvedSize(): ContextMenuSize {
+		return size ?? 'md';
+	}
+
+	function getResolvedX() {
+		return x ?? 0;
+	}
+
+	function getResolvedY() {
+		return y ?? 0;
+	}
+
+	function getPositionStyle() {
+		return `left: ${getResolvedX()}px; top: ${getResolvedY()}px;`;
+	}
+
+	effect(() => {
+		if (!open) {
+			return;
+		}
+
+		function handleWindowKeyDown(event: KeyboardEvent) {
+			if (event.key === 'Escape') {
+				onClose?.();
+			}
+		}
+
+		window.addEventListener('keydown', handleWindowKeyDown);
+
+		return () => {
+			window.removeEventListener('keydown', handleWindowKeyDown);
+		};
+	});
+
+	<Portal target={document.body}>
+		<div
+			class={[
+				'fixed inset-0 z-[9998] transition-opacity duration-100',
+				open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
+			]}
+			onClick={() => onClose?.()}
+			onContextMenu={(event) => {
+				event.preventDefault();
+				onClose?.();
+			}}
+		/>
+
+		<div
+			role="menu"
+			aria-hidden={open ? 'false' : 'true'}
+			class={[
+				'fixed z-[9999] flex flex-col gap-1 p-2 transition-all duration-100',
+				sizeClasses[getResolvedSize()],
+				themeBaseClasses[getResolvedTheme()],
+				themeVariantClasses[getResolvedTheme()][getResolvedVariant()],
+				open
+					? 'pointer-events-auto scale-100 opacity-100'
+					: 'pointer-events-none scale-95 opacity-0',
+			]}
+			style={getPositionStyle()}
+			onClick={(event) => event.stopPropagation()}
+		>
+			if (children) {
+				<children />
+			}
+		</div>
+	</Portal>
+}
+
+export component ContextMenuLabel({ children }: ContextMenuSectionProps) {
+	<div class="px-2 py-1 text-xs font-medium uppercase tracking-[0.16em] opacity-60">
+		if (children) {
+			<children />
+		} else {
+			{'Menu'}
+		}
+	</div>
+}
+
+export component ContextMenuSeparator() {
+	<div class="my-1 h-px bg-current/15" aria-hidden="true" />
+}
+
+export component ContextMenuItem({
+	children,
+	variant,
+	size,
+	theme,
+	disabled,
+	onClick,
+}: ContextMenuItemProps) {
+	const sizeClasses: Record<ContextMenuSize, string> = {
+		sm: 'min-h-9 px-3 py-2 text-sm',
+		md: 'min-h-10 px-3 py-2 text-sm',
+		lg: 'min-h-11 px-4 py-3 text-base',
+	};
+
+	const themeVariantClasses: Record<ContextMenuTheme, Record<ContextMenuVariant, string>> = {
+		default: {
+			primary: 'hover:bg-blue-50',
+			secondary: 'hover:bg-zinc-100',
+			ghost: 'hover:bg-zinc-100',
+			danger: 'hover:bg-red-100',
+		},
+		neobrutalist: {
+			primary: 'hover:bg-white',
+			secondary: 'hover:bg-yellow-200',
+			ghost: 'hover:bg-white',
+			danger: 'hover:bg-red-400',
+		},
+	};
+
+	const disabledClassesByTheme: Record<ContextMenuTheme, string> = {
+		default: 'cursor-not-allowed opacity-50',
+		neobrutalist: 'cursor-not-allowed opacity-50',
+	};
+
+	function handleClick(event: MouseEvent) {
+		if (disabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onClick?.(event);
+	}
+
+	<button
+		type="button"
+		role="menuitem"
+		disabled={!!disabled}
+		class={[
+			'flex w-full items-center justify-between gap-3 text-left transition-colors duration-100',
+			sizeClasses[size ?? 'md'],
+			theme === 'default' && 'rounded-lg',
+			theme === 'neobrutalist' && 'rounded-none border border-black/0 font-medium',
+			themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'ghost'],
+			disabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+		]}
+		onClick={handleClick}
+	>
+		if (children) {
+			<children />
+		} else {
+			<span>{'Menu item'}</span>
+		}
+	</button>
+}

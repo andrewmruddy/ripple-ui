@@ -1,0 +1,217 @@
+import { resolveDemoTheme } from '../demo-theme';
+// field.ripple
+import type { Component } from 'ripple';
+
+type FieldVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type FieldSize = 'sm' | 'md' | 'lg';
+type FieldTheme = 'default' | 'neobrutalist';
+
+interface FieldProps {
+  children?: Component;
+  variant?: FieldVariant;
+  size?: FieldSize;
+  theme?: FieldTheme;
+  fullWidth?: boolean;
+}
+
+interface LabelProps {
+  children?: Component;
+  htmlFor?: string;
+  variant?: FieldVariant;
+  size?: FieldSize;
+  theme?: FieldTheme;
+}
+
+interface HelperTextProps {
+  children?: Component;
+  variant?: FieldVariant;
+  size?: FieldSize;
+  theme?: FieldTheme;
+}
+
+interface ErrorMessageProps {
+  children?: Component;
+  size?: FieldSize;
+  theme?: FieldTheme;
+}
+
+export component Field({
+  children,
+  variant,
+  size,
+  theme,
+  fullWidth,
+}: FieldProps) {
+  const sizeClasses: Record<FieldSize, string> = {
+    sm: 'gap-1.5',
+    md: 'gap-2',
+    lg: 'gap-2.5',
+  };
+
+  const themeVariantClasses: Record<FieldTheme, Record<FieldVariant, string>> = {
+    default: {
+      primary: '',
+      secondary: '',
+      ghost: '',
+      danger: '',
+    },
+    neobrutalist: {
+      primary: '',
+      secondary: '',
+      ghost: '',
+      danger: '',
+    },
+  };
+
+  <div
+    class={[
+      'flex flex-col',
+      sizeClasses[size ?? 'md'],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      fullWidth && 'w-full',
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      <Label theme={resolveDemoTheme(theme)} size={size ?? 'md'}>
+        {'Field Label'}
+      </Label>
+
+      <HelperText theme={resolveDemoTheme(theme)} size={size ?? 'md'}>
+        {'Helper text goes here.'}
+      </HelperText>
+    }
+  </div>
+}
+
+export component Label({
+  children,
+  htmlFor,
+  variant,
+  size,
+  theme,
+}: LabelProps) {
+  const sizeClasses: Record<FieldSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-base',
+  };
+
+  const themeBaseClasses: Record<FieldTheme, string> = {
+    default: 'font-medium',
+    neobrutalist: 'font-black uppercase tracking-wide',
+  };
+
+  const themeVariantClasses: Record<FieldTheme, Record<FieldVariant, string>> = {
+    default: {
+      primary: 'text-zinc-900',
+      secondary: 'text-zinc-700',
+      ghost: 'text-zinc-800',
+      danger: 'text-red-600',
+    },
+    neobrutalist: {
+      primary: 'text-black',
+      secondary: 'text-black',
+      ghost: 'text-black',
+      danger: 'text-red-600',
+    },
+  };
+
+  <label
+    for={htmlFor}
+    class={[
+      'inline-flex items-center select-none',
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      <span>{'Label'}</span>
+    }
+  </label>
+}
+
+export component HelperText({
+  children,
+  variant,
+  size,
+  theme,
+}: HelperTextProps) {
+  const sizeClasses: Record<FieldSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-sm',
+  };
+
+  const themeBaseClasses: Record<FieldTheme, string> = {
+    default: '',
+    neobrutalist: 'font-medium',
+  };
+
+  const themeVariantClasses: Record<FieldTheme, Record<FieldVariant, string>> = {
+    default: {
+      primary: 'text-zinc-500',
+      secondary: 'text-zinc-500',
+      ghost: 'text-zinc-500',
+      danger: 'text-red-500',
+    },
+    neobrutalist: {
+      primary: 'text-black/70',
+      secondary: 'text-black/70',
+      ghost: 'text-black/70',
+      danger: 'text-red-700',
+    },
+  };
+
+  <p
+    class={[
+      'leading-relaxed',
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      <span>{'Helper text'}</span>
+    }
+  </p>
+}
+
+export component ErrorMessage({
+  children,
+  size,
+  theme,
+}: ErrorMessageProps) {
+  const sizeClasses: Record<FieldSize, string> = {
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-sm',
+  };
+
+  const themeBaseClasses: Record<FieldTheme, string> = {
+    default: 'font-medium text-red-600',
+    neobrutalist: 'font-black uppercase tracking-wide text-red-700',
+  };
+
+  <p
+    role="alert"
+    class={[
+      'leading-relaxed',
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+    ]}
+  >
+    if (children) {
+      <children />
+    } else {
+      <span>{'This field is required.'}</span>
+    }
+  </p>
+}
+

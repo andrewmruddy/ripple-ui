@@ -1,0 +1,228 @@
+import { resolveDemoTheme } from '../demo-theme';
+import { Portal } from 'ripple';
+import type { Component } from 'ripple';
+
+type SheetVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type SheetSize = 'sm' | 'md' | 'lg';
+type SheetTheme = 'default' | 'neobrutalist';
+type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+
+interface SheetProps {
+	children?: Component;
+	open?: boolean;
+	variant?: SheetVariant;
+	size?: SheetSize;
+	theme?: SheetTheme;
+	side?: SheetSide;
+	closeOnOverlayClick?: boolean;
+	onClose?: () => void;
+}
+
+interface SheetSectionProps {
+	children?: Component;
+}
+
+export component Sheet({
+	children,
+	open,
+	variant,
+	size,
+	theme,
+	side,
+	closeOnOverlayClick,
+	onClose,
+}: SheetProps) {
+	const resolvedSide = side ?? 'right';
+	const shouldCloseOnOverlayClick = closeOnOverlayClick ?? true;
+
+	const sizeClassesBySide: Record<SheetSide, Record<SheetSize, string>> = {
+		left: {
+			sm: 'h-full w-full max-w-sm',
+			md: 'h-full w-full max-w-md',
+			lg: 'h-full w-full max-w-2xl',
+		},
+		right: {
+			sm: 'h-full w-full max-w-sm',
+			md: 'h-full w-full max-w-md',
+			lg: 'h-full w-full max-w-2xl',
+		},
+		top: {
+			sm: 'w-full max-h-64',
+			md: 'w-full max-h-96',
+			lg: 'w-full max-h-[32rem]',
+		},
+		bottom: {
+			sm: 'w-full max-h-64',
+			md: 'w-full max-h-96',
+			lg: 'w-full max-h-[32rem]',
+		},
+	};
+
+	const wrapperClassesBySide: Record<SheetSide, string> = {
+		left: 'items-start justify-start',
+		right: 'items-start justify-end',
+		top: 'items-start justify-stretch',
+		bottom: 'items-end justify-stretch',
+	};
+
+	const themeBaseClasses: Record<SheetTheme, string> = {
+		default: 'border shadow-xl',
+		neobrutalist: 'border-2 border-black shadow-[8px_8px_0px_0px_black]',
+	};
+
+	const cornerClassesBySide: Record<SheetTheme, Record<SheetSide, string>> = {
+		default: {
+			left: 'rounded-r-2xl',
+			right: 'rounded-l-2xl',
+			top: 'rounded-b-2xl',
+			bottom: 'rounded-t-2xl',
+		},
+		neobrutalist: {
+			left: 'rounded-none',
+			right: 'rounded-none',
+			top: 'rounded-none',
+			bottom: 'rounded-none',
+		},
+	};
+
+	const themeVariantClasses: Record<SheetTheme, Record<SheetVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border-zinc-200',
+			secondary: 'bg-zinc-100 text-zinc-900 border-zinc-200',
+			ghost: 'bg-white/95 text-zinc-900 border-zinc-300',
+			danger: 'bg-red-50 text-zinc-900 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black',
+			secondary: 'bg-white text-black',
+			ghost: 'bg-lime-200 text-black',
+			danger: 'bg-red-500 text-white',
+		},
+	};
+
+	const overlayThemeClasses: Record<SheetTheme, string> = {
+		default: 'bg-black/50 backdrop-blur-[2px]',
+		neobrutalist: 'bg-black/60',
+	};
+
+	const openPanelClassesBySide: Record<SheetSide, string> = {
+		left: 'translate-x-0 opacity-100',
+		right: 'translate-x-0 opacity-100',
+		top: 'translate-y-0 opacity-100',
+		bottom: 'translate-y-0 opacity-100',
+	};
+
+	const closedPanelClassesBySide: Record<SheetSide, string> = {
+		left: '-translate-x-full opacity-0 pointer-events-none',
+		right: 'translate-x-full opacity-0 pointer-events-none',
+		top: '-translate-y-full opacity-0 pointer-events-none',
+		bottom: 'translate-y-full opacity-0 pointer-events-none',
+	};
+
+	function handleOverlayClick() {
+		if (!open) {
+			return;
+		}
+
+		if (!shouldCloseOnOverlayClick) {
+			return;
+		}
+
+		onClose?.();
+	}
+
+	function handleWrapperClick() {
+		if (!open) {
+			return;
+		}
+
+		if (!shouldCloseOnOverlayClick) {
+			return;
+		}
+
+		onClose?.();
+	}
+
+	<Portal target={document.body}>
+		<div
+			class={[
+				'fixed inset-0 z-40 transition-all duration-200',
+				overlayThemeClasses[resolveDemoTheme(theme)],
+				open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none',
+			]}
+			onClick={handleOverlayClick}
+		/>
+
+		<div
+			class={[
+				'fixed inset-0 z-50 flex transition-all duration-200',
+				wrapperClassesBySide[resolvedSide],
+				open ? 'pointer-events-auto' : 'pointer-events-none',
+			]}
+			onClick={handleWrapperClick}
+		>
+			<div
+				role="dialog"
+				aria-modal={open ? 'true' : 'false'}
+				aria-hidden={open ? 'false' : 'true'}
+				class={[
+					'relative flex min-h-0 flex-col gap-4 transition-all duration-200',
+					sizeClassesBySide[resolvedSide][size ?? 'md'],
+					themeBaseClasses[resolveDemoTheme(theme)],
+					cornerClassesBySide[resolveDemoTheme(theme)][resolvedSide],
+					themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+					open
+						? openPanelClassesBySide[resolvedSide]
+						: closedPanelClassesBySide[resolvedSide],
+				]}
+				onClick={(event) => event.stopPropagation()}
+			>
+				if (children) {
+					<children />
+				} else {
+					<SheetHeader>
+						<h3 class="text-lg font-semibold">{'Sheet Title'}</h3>
+					</SheetHeader>
+
+					<SheetContent>
+						<p class="text-sm opacity-80">{'Sheet content goes here.'}</p>
+					</SheetContent>
+
+					<SheetFooter>
+						<span class="text-sm opacity-80">{'Sheet footer'}</span>
+					</SheetFooter>
+				}
+			</div>
+		</div>
+	</Portal>
+}
+
+export component SheetHeader({ children }: SheetSectionProps) {
+	<div class="flex flex-col gap-1 border-b border-current/10 p-4 pb-3">
+		if (children) {
+			<children />
+		} else {
+			<h3 class="text-lg font-semibold">{'Sheet Header'}</h3>
+		}
+	</div>
+}
+
+export component SheetContent({ children }: SheetSectionProps) {
+	<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 pt-0">
+		if (children) {
+			<children />
+		} else {
+			<p class="text-sm opacity-80">{'Sheet content.'}</p>
+		}
+	</div>
+}
+
+export component SheetFooter({ children }: SheetSectionProps) {
+	<div class="flex items-center justify-end gap-2 border-t border-current/10 p-4 pt-3">
+		if (children) {
+			<children />
+		} else {
+			<span class="text-sm opacity-80">{'Sheet footer'}</span>
+		}
+	</div>
+}

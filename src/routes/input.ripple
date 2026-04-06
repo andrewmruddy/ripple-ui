@@ -1,0 +1,135 @@
+import { track } from 'ripple';
+import { Input } from '../components/input.ripple';
+
+type InputDemoTheme = 'default' | 'neobrutalist';
+
+export component InputDemo({ theme }: { theme?: InputDemoTheme }) {
+
+    let value = track('');
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Input
+                variant="primary"
+                placeholder="Primary"
+                value={@value}
+                onInput={(e) => @value = (e.target as HTMLInputElement).value}
+            />
+
+            <Input
+                variant="secondary"
+                placeholder="Secondary"
+            />
+
+            <Input
+                variant="ghost"
+                placeholder="Ghost"
+            />
+
+            <Input
+                variant="danger"
+                placeholder="Danger"
+            />
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Input
+                size="sm"
+                placeholder="Small"
+            />
+
+            <Input
+                size="md"
+                placeholder="Medium"
+            />
+
+            <Input
+                size="lg"
+                placeholder="Large"
+            />
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Input
+                fullWidth
+                variant="primary"
+                placeholder="Full width"
+            />
+
+            <Input
+                disabled
+                variant="secondary"
+                placeholder="Disabled"
+            />
+        </div>
+
+        <p>{'Value: '}{@value}</p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Input
+                theme={resolvedTheme}
+                variant="primary"
+                placeholder="Primary"
+            />
+
+            <Input
+                theme={resolvedTheme}
+                variant="secondary"
+                placeholder="Secondary"
+            />
+
+            <Input
+                theme={resolvedTheme}
+                variant="ghost"
+                placeholder="Ghost"
+            />
+
+            <Input
+                theme={resolvedTheme}
+                variant="danger"
+                placeholder="Danger"
+            />
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Input
+                theme={resolvedTheme}
+                size="sm"
+                placeholder="Small"
+            />
+
+            <Input
+                theme={resolvedTheme}
+                size="md"
+                placeholder="Medium"
+            />
+
+            <Input
+                theme={resolvedTheme}
+                size="lg"
+                placeholder="Large"
+            />
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Input
+                theme={resolvedTheme}
+                fullWidth
+                variant="primary"
+                placeholder="Full width"
+            />
+
+            <Input
+                theme={resolvedTheme}
+                disabled
+                variant="secondary"
+                placeholder="Disabled"
+            />
+        </div>
+
+        <p>{'Value: '}{@value}</p>
+    </div>
+}

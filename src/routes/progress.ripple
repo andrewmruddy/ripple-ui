@@ -1,0 +1,130 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { Progress, Spinner } from '../components/progress.ripple';
+
+type ProgressDemoTheme = 'default' | 'neobrutalist';
+
+export component ProgressDemo({ theme }: { theme?: ProgressDemoTheme }) {
+  let value = track(45);
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Progress variant="primary" theme={resolvedTheme} value={25} showLabel />
+      <Progress variant="secondary" theme={resolvedTheme} value={50} showLabel />
+      <Progress variant="ghost" theme={resolvedTheme} value={75} showLabel />
+      <Progress variant="danger" theme={resolvedTheme} value={90} showLabel />
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <div class="w-40">
+        <Progress size="sm" theme={resolvedTheme} value={35} />
+      </div>
+
+      <div class="w-40">
+        <Progress size="md" theme={resolvedTheme} value={55} />
+      </div>
+
+      <div class="w-40">
+        <Progress size="lg" theme={resolvedTheme} value={75} />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3 max-w-sm">
+      <Progress
+        variant="primary"
+        theme={resolvedTheme}
+        value={@value}
+        fullWidth
+        showLabel
+      />
+
+      <div class="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => @value = @value <= 0 ? 0 : @value - 10}
+        >
+          {'-10'}
+        </Button>
+
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => @value = @value >= 100 ? 100 : @value + 10}
+        >
+          {'+10'}
+        </Button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <Spinner size="sm" variant="primary" theme={resolvedTheme} />
+      <Spinner size="md" variant="secondary" theme={resolvedTheme} />
+      <Spinner size="lg" variant="danger" theme={resolvedTheme} />
+    </div>
+
+    <p>{'Current value: '}{@value}</p>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap gap-3">
+      <Progress variant="primary" theme={resolvedTheme} value={25} showLabel />
+      <Progress variant="secondary" theme={resolvedTheme} value={50} showLabel />
+      <Progress variant="ghost" theme={resolvedTheme} value={75} showLabel />
+      <Progress variant="danger" theme={resolvedTheme} value={90} showLabel />
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <div class="w-40">
+        <Progress size="sm" theme={resolvedTheme} value={35} />
+      </div>
+
+      <div class="w-40">
+        <Progress size="md" theme={resolvedTheme} value={55} />
+      </div>
+
+      <div class="w-40">
+        <Progress size="lg" theme={resolvedTheme} value={75} />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3 max-w-sm">
+      <Progress
+        variant="primary"
+        theme={resolvedTheme}
+        value={@value}
+        fullWidth
+        showLabel
+      />
+
+      <div class="flex flex-wrap gap-2">
+        <Button
+          theme={resolvedTheme}
+          size="sm"
+          variant="secondary"
+          onClick={() => @value = @value <= 0 ? 0 : @value - 10}
+        >
+          {'-10'}
+        </Button>
+
+        <Button
+          theme={resolvedTheme}
+          size="sm"
+          variant="primary"
+          onClick={() => @value = @value >= 100 ? 100 : @value + 10}
+        >
+          {'+10'}
+        </Button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <Spinner size="sm" variant="primary" theme={resolvedTheme} />
+      <Spinner size="md" variant="secondary" theme={resolvedTheme} />
+      <Spinner size="lg" variant="danger" theme={resolvedTheme} />
+    </div>
+
+    <p>{'Current value: '}{@value}</p>
+  </div>
+}

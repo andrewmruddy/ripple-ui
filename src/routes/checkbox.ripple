@@ -1,0 +1,43 @@
+import { track } from 'ripple';
+import { Checkbox } from '../components/checkbox.ripple';
+
+type CheckboxDemoTheme = 'default' | 'neobrutalist';
+
+export component CheckboxDemo({ theme }: { theme?: CheckboxDemoTheme }) {
+  let checked = track(true);
+  const resolvedTheme = theme ?? 'default';
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <Checkbox checked={@checked} variant="primary" onChange={(value) => @checked = value} />
+      <Checkbox checked variant="secondary" />
+      <Checkbox checked variant="ghost" />
+      <Checkbox checked variant="danger" />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <Checkbox size="sm" checked={@checked} onChange={(value) => @checked = value} />
+      <Checkbox size="md" checked={@checked} onChange={(value) => @checked = value} />
+      <Checkbox size="lg" checked={@checked} onChange={(value) => @checked = value} />
+      <Checkbox disabled checked />
+    </div>
+
+    <p>{'Checked: '}{@checked ? 'true' : 'false'}</p>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <Checkbox theme={resolvedTheme} checked={@checked} variant="primary" onChange={(value) => @checked = value} />
+      <Checkbox theme={resolvedTheme} checked variant="secondary" />
+      <Checkbox theme={resolvedTheme} checked variant="ghost" />
+      <Checkbox theme={resolvedTheme} checked variant="danger" />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <Checkbox theme={resolvedTheme} size="sm" checked={@checked} onChange={(value) => @checked = value} />
+      <Checkbox theme={resolvedTheme} size="md" checked={@checked} onChange={(value) => @checked = value} />
+      <Checkbox theme={resolvedTheme} size="lg" checked={@checked} onChange={(value) => @checked = value} />
+      <Checkbox theme={resolvedTheme} disabled checked />
+    </div>
+  </div>
+}

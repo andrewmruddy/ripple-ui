@@ -1,0 +1,59 @@
+import { resolveDemoTheme } from '../demo-theme';
+type SkeletonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type SkeletonSize = 'sm' | 'md' | 'lg';
+type SkeletonTheme = 'default' | 'neobrutalist';
+
+interface SkeletonProps {
+  variant?: SkeletonVariant;
+  size?: SkeletonSize;
+  theme?: SkeletonTheme;
+  fullWidth?: boolean;
+  rounded?: boolean;
+}
+
+export component Skeleton({
+  variant,
+  size,
+  theme,
+  fullWidth,
+  rounded,
+}: SkeletonProps) {
+  const sizeClasses: Record<SkeletonSize, string> = {
+    sm: 'h-4',
+    md: 'h-6',
+    lg: 'h-8',
+  };
+
+  const themeBaseClasses: Record<SkeletonTheme, string> = {
+    default: 'animate-pulse border',
+    neobrutalist: 'animate-pulse border-2 border-black',
+  };
+
+  const themeVariantClasses: Record<SkeletonTheme, Record<SkeletonVariant, string>> = {
+    default: {
+      primary: 'bg-blue-100 border-blue-200',
+      secondary: 'bg-zinc-100 border-zinc-200',
+      ghost: 'bg-zinc-50 border-zinc-200',
+      danger: 'bg-red-100 border-red-200',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300',
+      secondary: 'bg-white',
+      ghost: 'bg-lime-200',
+      danger: 'bg-red-500',
+    },
+  };
+
+  <div
+    aria-hidden="true"
+    class={[
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'secondary'],
+      fullWidth ? 'w-full' : 'w-32',
+      rounded
+        ? theme === 'neobrutalist' ? 'rounded-none' : 'rounded-full'
+        : theme === 'neobrutalist' ? 'rounded-none' : 'rounded-md',
+    ]}
+  />
+}

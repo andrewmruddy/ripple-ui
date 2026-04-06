@@ -1,0 +1,462 @@
+import { track } from 'ripple';
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+} from '../components/select.ripple';
+
+type SelectDemoTheme = 'default' | 'neobrutalist';
+
+export component SelectDemo({ theme }: { theme?: SelectDemoTheme }) {
+
+    let defaultPrimaryOpen = track(false);
+    let defaultSecondaryOpen = track(false);
+    let defaultGhostOpen = track(false);
+    let defaultDangerOpen = track(false);
+
+    let neoPrimaryOpen = track(false);
+    let neoSecondaryOpen = track(false);
+    let neoGhostOpen = track(false);
+    let neoDangerOpen = track(false);
+
+    let selectedValue = track('None');
+    let neoSelectedValue = track('None');
+    const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Select open={@defaultPrimaryOpen} variant="primary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultPrimaryOpen}
+                    value={@selectedValue === 'None' ? '' : @selectedValue}
+                    placeholder="Primary"
+                    variant="primary"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultPrimaryOpen = !@defaultPrimaryOpen}
+                />
+
+                <SelectContent
+                    open={@defaultPrimaryOpen}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem
+                        value="Profile"
+                        selected={@selectedValue === 'Profile'}
+                        theme={resolvedTheme}
+                        variant="primary"
+                        onClick={(value) => {
+                            @selectedValue = value;
+                            @defaultPrimaryOpen = false;
+                        }}
+                    >
+                        {'Profile'}
+                    </SelectItem>
+
+                    <SelectItem
+                        value="Settings"
+                        selected={@selectedValue === 'Settings'}
+                        theme={resolvedTheme}
+                        variant="primary"
+                        onClick={(value) => {
+                            @selectedValue = value;
+                            @defaultPrimaryOpen = false;
+                        }}
+                    >
+                        {'Settings'}
+                    </SelectItem>
+
+                    <SelectItem
+                        value="Billing"
+                        selected={@selectedValue === 'Billing'}
+                        theme={resolvedTheme}
+                        variant="primary"
+                        onClick={(value) => {
+                            @selectedValue = value;
+                            @defaultPrimaryOpen = false;
+                        }}
+                    >
+                        {'Billing'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@defaultSecondaryOpen} variant="secondary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultSecondaryOpen}
+                    placeholder="Secondary"
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultSecondaryOpen = !@defaultSecondaryOpen}
+                />
+
+                <SelectContent
+                    open={@defaultSecondaryOpen}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Draft" theme={resolvedTheme} variant="secondary">
+                        {'Draft'}
+                    </SelectItem>
+
+                    <SelectItem value="Published" theme={resolvedTheme} variant="secondary">
+                        {'Published'}
+                    </SelectItem>
+
+                    <SelectItem value="Archived" theme={resolvedTheme} variant="secondary" disabled>
+                        {'Archived'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@defaultGhostOpen} variant="ghost" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultGhostOpen}
+                    placeholder="Ghost"
+                    variant="ghost"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultGhostOpen = !@defaultGhostOpen}
+                />
+
+                <SelectContent
+                    open={@defaultGhostOpen}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Share" theme={resolvedTheme} variant="ghost">
+                        {'Share'}
+                    </SelectItem>
+
+                    <SelectItem value="Archive" theme={resolvedTheme} variant="ghost">
+                        {'Archive'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@defaultDangerOpen} variant="danger" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultDangerOpen}
+                    placeholder="Danger"
+                    variant="danger"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultDangerOpen = !@defaultDangerOpen}
+                />
+
+                <SelectContent
+                    open={@defaultDangerOpen}
+                    variant="danger"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Delete" theme={resolvedTheme} variant="danger">
+                        {'Delete'}
+                    </SelectItem>
+
+                    <SelectItem value="Reset" theme={resolvedTheme} variant="danger">
+                        {'Reset'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Select open={@defaultPrimaryOpen} size="sm" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultPrimaryOpen}
+                    placeholder="Small"
+                    size="sm"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultPrimaryOpen = !@defaultPrimaryOpen}
+                />
+
+                <SelectContent open={@defaultPrimaryOpen} size="sm" theme={resolvedTheme}>
+                    <SelectItem value="Small 1" theme={resolvedTheme}>{'Small 1'}</SelectItem>
+                    <SelectItem value="Small 2" theme={resolvedTheme}>{'Small 2'}</SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@defaultSecondaryOpen} size="md" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultSecondaryOpen}
+                    placeholder="Medium"
+                    size="md"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultSecondaryOpen = !@defaultSecondaryOpen}
+                />
+
+                <SelectContent open={@defaultSecondaryOpen} size="md" theme={resolvedTheme}>
+                    <SelectItem value="Medium 1" theme={resolvedTheme}>{'Medium 1'}</SelectItem>
+                    <SelectItem value="Medium 2" theme={resolvedTheme}>{'Medium 2'}</SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@defaultGhostOpen} size="lg" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultGhostOpen}
+                    placeholder="Large"
+                    size="lg"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultGhostOpen = !@defaultGhostOpen}
+                />
+
+                <SelectContent open={@defaultGhostOpen} size="lg" theme={resolvedTheme}>
+                    <SelectItem value="Large 1" theme={resolvedTheme}>{'Large 1'}</SelectItem>
+                    <SelectItem value="Large 2" theme={resolvedTheme}>{'Large 2'}</SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Select open={@defaultDangerOpen} fullWidth variant="primary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@defaultDangerOpen}
+                    fullWidth
+                    placeholder="Full width"
+                    variant="primary"
+                    theme={resolvedTheme}
+                    onClick={() => @defaultDangerOpen = !@defaultDangerOpen}
+                />
+
+                <SelectContent
+                    open={@defaultDangerOpen}
+                    fullWidth
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Option A" theme={resolvedTheme}>{'Option A'}</SelectItem>
+                    <SelectItem value="Option B" theme={resolvedTheme}>{'Option B'}</SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={false} variant="secondary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={false}
+                    placeholder="Disabled"
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    disabled
+                />
+            </Select>
+        </div>
+
+        <p>{'Selected: '}{@selectedValue}</p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Select open={@neoPrimaryOpen} variant="primary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoPrimaryOpen}
+                    value={@neoSelectedValue === 'None' ? '' : @neoSelectedValue}
+                    placeholder="Primary"
+                    variant="primary"
+                    theme={resolvedTheme}
+                    onClick={() => @neoPrimaryOpen = !@neoPrimaryOpen}
+                />
+
+                <SelectContent
+                    open={@neoPrimaryOpen}
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem
+                        value="Profile"
+                        selected={@neoSelectedValue === 'Profile'}
+                        theme={resolvedTheme}
+                        variant="primary"
+                        onClick={(value) => {
+                            @neoSelectedValue = value;
+                            @neoPrimaryOpen = false;
+                        }}
+                    >
+                        {'Profile'}
+                    </SelectItem>
+
+                    <SelectItem
+                        value="Settings"
+                        selected={@neoSelectedValue === 'Settings'}
+                        theme={resolvedTheme}
+                        variant="primary"
+                        onClick={(value) => {
+                            @neoSelectedValue = value;
+                            @neoPrimaryOpen = false;
+                        }}
+                    >
+                        {'Settings'}
+                    </SelectItem>
+
+                    <SelectItem
+                        value="Billing"
+                        selected={@neoSelectedValue === 'Billing'}
+                        theme={resolvedTheme}
+                        variant="primary"
+                        onClick={(value) => {
+                            @neoSelectedValue = value;
+                            @neoPrimaryOpen = false;
+                        }}
+                    >
+                        {'Billing'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@neoSecondaryOpen} variant="secondary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoSecondaryOpen}
+                    placeholder="Secondary"
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    onClick={() => @neoSecondaryOpen = !@neoSecondaryOpen}
+                />
+
+                <SelectContent
+                    open={@neoSecondaryOpen}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Draft" theme={resolvedTheme} variant="secondary">
+                        {'Draft'}
+                    </SelectItem>
+
+                    <SelectItem value="Published" theme={resolvedTheme} variant="secondary">
+                        {'Published'}
+                    </SelectItem>
+
+                    <SelectItem value="Archived" theme={resolvedTheme} variant="secondary" disabled>
+                        {'Archived'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@neoGhostOpen} variant="ghost" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoGhostOpen}
+                    placeholder="Ghost"
+                    variant="ghost"
+                    theme={resolvedTheme}
+                    onClick={() => @neoGhostOpen = !@neoGhostOpen}
+                />
+
+                <SelectContent
+                    open={@neoGhostOpen}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Share" theme={resolvedTheme} variant="ghost">
+                        {'Share'}
+                    </SelectItem>
+
+                    <SelectItem value="Archive" theme={resolvedTheme} variant="ghost">
+                        {'Archive'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@neoDangerOpen} variant="danger" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoDangerOpen}
+                    placeholder="Danger"
+                    variant="danger"
+                    theme={resolvedTheme}
+                    onClick={() => @neoDangerOpen = !@neoDangerOpen}
+                />
+
+                <SelectContent
+                    open={@neoDangerOpen}
+                    variant="danger"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Delete" theme={resolvedTheme} variant="danger">
+                        {'Delete'}
+                    </SelectItem>
+
+                    <SelectItem value="Reset" theme={resolvedTheme} variant="danger">
+                        {'Reset'}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Select open={@neoPrimaryOpen} size="sm" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoPrimaryOpen}
+                    placeholder="Small"
+                    size="sm"
+                    theme={resolvedTheme}
+                    onClick={() => @neoPrimaryOpen = !@neoPrimaryOpen}
+                />
+
+                <SelectContent open={@neoPrimaryOpen} size="sm" theme={resolvedTheme}>
+                    <SelectItem value="Small 1" theme={resolvedTheme}>{'Small 1'}</SelectItem>
+                    <SelectItem value="Small 2" theme={resolvedTheme}>{'Small 2'}</SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@neoSecondaryOpen} size="md" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoSecondaryOpen}
+                    placeholder="Medium"
+                    size="md"
+                    theme={resolvedTheme}
+                    onClick={() => @neoSecondaryOpen = !@neoSecondaryOpen}
+                />
+
+                <SelectContent open={@neoSecondaryOpen} size="md" theme={resolvedTheme}>
+                    <SelectItem value="Medium 1" theme={resolvedTheme}>{'Medium 1'}</SelectItem>
+                    <SelectItem value="Medium 2" theme={resolvedTheme}>{'Medium 2'}</SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={@neoGhostOpen} size="lg" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoGhostOpen}
+                    placeholder="Large"
+                    size="lg"
+                    theme={resolvedTheme}
+                    onClick={() => @neoGhostOpen = !@neoGhostOpen}
+                />
+
+                <SelectContent open={@neoGhostOpen} size="lg" theme={resolvedTheme}>
+                    <SelectItem value="Large 1" theme={resolvedTheme}>{'Large 1'}</SelectItem>
+                    <SelectItem value="Large 2" theme={resolvedTheme}>{'Large 2'}</SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <Select open={@neoDangerOpen} fullWidth variant="primary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={@neoDangerOpen}
+                    fullWidth
+                    placeholder="Full width"
+                    variant="primary"
+                    theme={resolvedTheme}
+                    onClick={() => @neoDangerOpen = !@neoDangerOpen}
+                />
+
+                <SelectContent
+                    open={@neoDangerOpen}
+                    fullWidth
+                    variant="primary"
+                    theme={resolvedTheme}
+                >
+                    <SelectItem value="Option A" theme={resolvedTheme}>{'Option A'}</SelectItem>
+                    <SelectItem value="Option B" theme={resolvedTheme}>{'Option B'}</SelectItem>
+                </SelectContent>
+            </Select>
+
+            <Select open={false} variant="secondary" theme={resolvedTheme}>
+                <SelectTrigger
+                    open={false}
+                    placeholder="Disabled"
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    disabled
+                />
+            </Select>
+        </div>
+
+        <p>{'Selected: '}{@neoSelectedValue}</p>
+    </div>
+}

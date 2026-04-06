@@ -1,0 +1,566 @@
+import { track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from '../components/tooltip.ripple';
+
+type TooltipDemoTheme = 'default' | 'neobrutalist';
+
+export component TooltipDemo({ theme }: { theme?: TooltipDemoTheme }) {
+    let defaultPrimaryOpen = track(false);
+    let defaultSecondaryOpen = track(false);
+    let defaultGhostOpen = track(false);
+    let defaultDangerOpen = track(false);
+
+    let defaultSmallOpen = track(false);
+    let defaultMediumOpen = track(false);
+    let defaultLargeOpen = track(false);
+
+    let defaultTopOpen = track(false);
+    let defaultRightOpen = track(false);
+    let defaultBottomOpen = track(false);
+    let defaultLeftOpen = track(false);
+
+    let neoPrimaryOpen = track(false);
+    let neoSecondaryOpen = track(false);
+    let neoGhostOpen = track(false);
+    let neoDangerOpen = track(false);
+
+    let neoSmallOpen = track(false);
+    let neoMediumOpen = track(false);
+    let neoLargeOpen = track(false);
+
+  let neoTopOpen = track(false);
+  let neoRightOpen = track(false);
+  let neoBottomOpen = track(false);
+  let neoLeftOpen = track(false);
+  const resolvedTheme = theme ?? 'default';
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Tooltip open={@defaultPrimaryOpen} variant="primary" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="primary"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultPrimaryOpen = true}
+                    onMouseLeave={() => @defaultPrimaryOpen = false}
+                    onFocus={() => @defaultPrimaryOpen = true}
+                    onBlur={() => @defaultPrimaryOpen = false}
+                >
+                    <Button variant="primary">
+                        {'Primary'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultPrimaryOpen}
+                    variant="primary"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Primary tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@defaultSecondaryOpen} variant="secondary" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultSecondaryOpen = true}
+                    onMouseLeave={() => @defaultSecondaryOpen = false}
+                    onFocus={() => @defaultSecondaryOpen = true}
+                    onBlur={() => @defaultSecondaryOpen = false}
+                >
+                    <Button variant="secondary">
+                        {'Secondary'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultSecondaryOpen}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Secondary tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@defaultGhostOpen} variant="ghost" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="ghost"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultGhostOpen = true}
+                    onMouseLeave={() => @defaultGhostOpen = false}
+                    onFocus={() => @defaultGhostOpen = true}
+                    onBlur={() => @defaultGhostOpen = false}
+                >
+                    <Button variant="ghost">
+                        {'Ghost'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultGhostOpen}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Ghost tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@defaultDangerOpen} variant="danger" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="danger"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultDangerOpen = true}
+                    onMouseLeave={() => @defaultDangerOpen = false}
+                    onFocus={() => @defaultDangerOpen = true}
+                    onBlur={() => @defaultDangerOpen = false}
+                >
+                    <Button variant="danger">
+                        {'Danger'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultDangerOpen}
+                    variant="danger"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Danger tooltip'}
+                </TooltipContent>
+            </Tooltip>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Tooltip open={@defaultSmallOpen} size="sm" theme={resolvedTheme}>
+                <TooltipTrigger
+                    size="sm"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultSmallOpen = true}
+                    onMouseLeave={() => @defaultSmallOpen = false}
+                    onFocus={() => @defaultSmallOpen = true}
+                    onBlur={() => @defaultSmallOpen = false}
+                >
+                    <Button size="sm" variant="secondary">
+                        {'Small'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultSmallOpen}
+                    size="sm"
+                    theme={resolvedTheme}
+                >
+                    {'Small tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@defaultMediumOpen} size="md" theme={resolvedTheme}>
+                <TooltipTrigger
+                    size="md"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultMediumOpen = true}
+                    onMouseLeave={() => @defaultMediumOpen = false}
+                    onFocus={() => @defaultMediumOpen = true}
+                    onBlur={() => @defaultMediumOpen = false}
+                >
+                    <Button size="md" variant="secondary">
+                        {'Medium'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultMediumOpen}
+                    size="md"
+                    theme={resolvedTheme}
+                >
+                    {'Medium tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@defaultLargeOpen} size="lg" theme={resolvedTheme}>
+                <TooltipTrigger
+                    size="lg"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @defaultLargeOpen = true}
+                    onMouseLeave={() => @defaultLargeOpen = false}
+                    onFocus={() => @defaultLargeOpen = true}
+                    onBlur={() => @defaultLargeOpen = false}
+                >
+                    <Button size="lg" variant="secondary">
+                        {'Large'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@defaultLargeOpen}
+                    size="lg"
+                    theme={resolvedTheme}
+                >
+                    {'Large tooltip'}
+                </TooltipContent>
+            </Tooltip>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <div class="flex flex-wrap gap-3">
+                <Tooltip open={@defaultTopOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @defaultTopOpen = true}
+                        onMouseLeave={() => @defaultTopOpen = false}
+                        onFocus={() => @defaultTopOpen = true}
+                        onBlur={() => @defaultTopOpen = false}
+                    >
+                        <Button variant="primary">
+                            {'Top'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@defaultTopOpen}
+                        theme={resolvedTheme}
+                        side="top"
+                    >
+                        {'Top tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+
+                <Tooltip open={@defaultRightOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @defaultRightOpen = true}
+                        onMouseLeave={() => @defaultRightOpen = false}
+                        onFocus={() => @defaultRightOpen = true}
+                        onBlur={() => @defaultRightOpen = false}
+                    >
+                        <Button variant="primary">
+                            {'Right'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@defaultRightOpen}
+                        theme={resolvedTheme}
+                        side="right"
+                    >
+                        {'Right tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+
+                <Tooltip open={@defaultBottomOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @defaultBottomOpen = true}
+                        onMouseLeave={() => @defaultBottomOpen = false}
+                        onFocus={() => @defaultBottomOpen = true}
+                        onBlur={() => @defaultBottomOpen = false}
+                    >
+                        <Button variant="primary">
+                            {'Bottom'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@defaultBottomOpen}
+                        theme={resolvedTheme}
+                        side="bottom"
+                    >
+                        {'Bottom tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+
+                <Tooltip open={@defaultLeftOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @defaultLeftOpen = true}
+                        onMouseLeave={() => @defaultLeftOpen = false}
+                        onFocus={() => @defaultLeftOpen = true}
+                        onBlur={() => @defaultLeftOpen = false}
+                    >
+                        <Button variant="primary">
+                            {'Left'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@defaultLeftOpen}
+                        theme={resolvedTheme}
+                        side="left"
+                    >
+                        {'Left tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-4 p-6">
+        <div class="flex flex-wrap gap-3">
+            <Tooltip open={@neoPrimaryOpen} variant="primary" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="primary"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoPrimaryOpen = true}
+                    onMouseLeave={() => @neoPrimaryOpen = false}
+                    onFocus={() => @neoPrimaryOpen = true}
+                    onBlur={() => @neoPrimaryOpen = false}
+                >
+                    <Button theme={resolvedTheme} variant="primary">
+                        {'Primary'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoPrimaryOpen}
+                    variant="primary"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Primary tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@neoSecondaryOpen} variant="secondary" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoSecondaryOpen = true}
+                    onMouseLeave={() => @neoSecondaryOpen = false}
+                    onFocus={() => @neoSecondaryOpen = true}
+                    onBlur={() => @neoSecondaryOpen = false}
+                >
+                    <Button theme={resolvedTheme} variant="secondary">
+                        {'Secondary'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoSecondaryOpen}
+                    variant="secondary"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Secondary tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@neoGhostOpen} variant="ghost" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="ghost"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoGhostOpen = true}
+                    onMouseLeave={() => @neoGhostOpen = false}
+                    onFocus={() => @neoGhostOpen = true}
+                    onBlur={() => @neoGhostOpen = false}
+                >
+                    <Button theme={resolvedTheme} variant="ghost">
+                        {'Ghost'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoGhostOpen}
+                    variant="ghost"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Ghost tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@neoDangerOpen} variant="danger" theme={resolvedTheme}>
+                <TooltipTrigger
+                    variant="danger"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoDangerOpen = true}
+                    onMouseLeave={() => @neoDangerOpen = false}
+                    onFocus={() => @neoDangerOpen = true}
+                    onBlur={() => @neoDangerOpen = false}
+                >
+                    <Button theme={resolvedTheme} variant="danger">
+                        {'Danger'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoDangerOpen}
+                    variant="danger"
+                    theme={resolvedTheme}
+                    side="top"
+                >
+                    {'Danger tooltip'}
+                </TooltipContent>
+            </Tooltip>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <Tooltip open={@neoSmallOpen} size="sm" theme={resolvedTheme}>
+                <TooltipTrigger
+                    size="sm"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoSmallOpen = true}
+                    onMouseLeave={() => @neoSmallOpen = false}
+                    onFocus={() => @neoSmallOpen = true}
+                    onBlur={() => @neoSmallOpen = false}
+                >
+                    <Button theme={resolvedTheme} size="sm" variant="secondary">
+                        {'Small'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoSmallOpen}
+                    size="sm"
+                    theme={resolvedTheme}
+                >
+                    {'Small tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@neoMediumOpen} size="md" theme={resolvedTheme}>
+                <TooltipTrigger
+                    size="md"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoMediumOpen = true}
+                    onMouseLeave={() => @neoMediumOpen = false}
+                    onFocus={() => @neoMediumOpen = true}
+                    onBlur={() => @neoMediumOpen = false}
+                >
+                    <Button theme={resolvedTheme} size="md" variant="secondary">
+                        {'Medium'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoMediumOpen}
+                    size="md"
+                    theme={resolvedTheme}
+                >
+                    {'Medium tooltip'}
+                </TooltipContent>
+            </Tooltip>
+
+            <Tooltip open={@neoLargeOpen} size="lg" theme={resolvedTheme}>
+                <TooltipTrigger
+                    size="lg"
+                    theme={resolvedTheme}
+                    onMouseEnter={() => @neoLargeOpen = true}
+                    onMouseLeave={() => @neoLargeOpen = false}
+                    onFocus={() => @neoLargeOpen = true}
+                    onBlur={() => @neoLargeOpen = false}
+                >
+                    <Button theme={resolvedTheme} size="lg" variant="secondary">
+                        {'Large'}
+                    </Button>
+                </TooltipTrigger>
+
+                <TooltipContent
+                    open={@neoLargeOpen}
+                    size="lg"
+                    theme={resolvedTheme}
+                >
+                    {'Large tooltip'}
+                </TooltipContent>
+            </Tooltip>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-sm">
+            <div class="flex flex-wrap gap-3">
+                <Tooltip open={@neoTopOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @neoTopOpen = true}
+                        onMouseLeave={() => @neoTopOpen = false}
+                        onFocus={() => @neoTopOpen = true}
+                        onBlur={() => @neoTopOpen = false}
+                    >
+                        <Button theme={resolvedTheme} variant="primary">
+                            {'Top'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@neoTopOpen}
+                        theme={resolvedTheme}
+                        side="top"
+                    >
+                        {'Top tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+
+                <Tooltip open={@neoRightOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @neoRightOpen = true}
+                        onMouseLeave={() => @neoRightOpen = false}
+                        onFocus={() => @neoRightOpen = true}
+                        onBlur={() => @neoRightOpen = false}
+                    >
+                        <Button theme={resolvedTheme} variant="primary">
+                            {'Right'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@neoRightOpen}
+                        theme={resolvedTheme}
+                        side="right"
+                    >
+                        {'Right tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+
+                <Tooltip open={@neoBottomOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @neoBottomOpen = true}
+                        onMouseLeave={() => @neoBottomOpen = false}
+                        onFocus={() => @neoBottomOpen = true}
+                        onBlur={() => @neoBottomOpen = false}
+                    >
+                        <Button theme={resolvedTheme} variant="primary">
+                            {'Bottom'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@neoBottomOpen}
+                        theme={resolvedTheme}
+                        side="bottom"
+                    >
+                        {'Bottom tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+
+                <Tooltip open={@neoLeftOpen} theme={resolvedTheme}>
+                    <TooltipTrigger
+                        theme={resolvedTheme}
+                        onMouseEnter={() => @neoLeftOpen = true}
+                        onMouseLeave={() => @neoLeftOpen = false}
+                        onFocus={() => @neoLeftOpen = true}
+                        onBlur={() => @neoLeftOpen = false}
+                    >
+                        <Button theme={resolvedTheme} variant="primary">
+                            {'Left'}
+                        </Button>
+                    </TooltipTrigger>
+
+                    <TooltipContent
+                        open={@neoLeftOpen}
+                        theme={resolvedTheme}
+                        side="left"
+                    >
+                        {'Left tooltip'}
+                    </TooltipContent>
+                </Tooltip>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,275 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { AreaChart } from '../components/charts/area-chart.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type AreaChartDemoTheme = 'default' | 'neobrutalist';
+type AreaMode = 'stacked' | 'normalized';
+
+const cumulativeOutputData = [
+	{ hour: 1, units: 12 },
+	{ hour: 2, units: 21 },
+	{ hour: 3, units: 33 },
+	{ hour: 4, units: 46 },
+	{ hour: 5, units: 58 },
+	{ hour: 6, units: 69 },
+	{ hour: 7, units: 81 },
+	{ hour: 8, units: 94 },
+];
+
+const wipEnvelopeData = [
+	{ interval: 1, parts: 18 },
+	{ interval: 2, parts: 22 },
+	{ interval: 3, parts: 19 },
+	{ interval: 4, parts: 27 },
+	{ interval: 5, parts: 24 },
+	{ interval: 6, parts: 29 },
+	{ interval: 7, parts: 26 },
+	{ interval: 8, parts: 31 },
+];
+
+const laborMixData = [
+	{ hour: 1, category: 'Value Add', minutes: 26 },
+	{ hour: 1, category: 'Walking', minutes: 8 },
+	{ hour: 1, category: 'Waiting', minutes: 6 },
+	{ hour: 2, category: 'Value Add', minutes: 29 },
+	{ hour: 2, category: 'Walking', minutes: 7 },
+	{ hour: 2, category: 'Waiting', minutes: 4 },
+	{ hour: 3, category: 'Value Add', minutes: 31 },
+	{ hour: 3, category: 'Walking', minutes: 6 },
+	{ hour: 3, category: 'Waiting', minutes: 5 },
+	{ hour: 4, category: 'Value Add', minutes: 28 },
+	{ hour: 4, category: 'Walking', minutes: 9 },
+	{ hour: 4, category: 'Waiting', minutes: 7 },
+	{ hour: 5, category: 'Value Add', minutes: 34 },
+	{ hour: 5, category: 'Walking', minutes: 5 },
+	{ hour: 5, category: 'Waiting', minutes: 4 },
+	{ hour: 6, category: 'Value Add', minutes: 32 },
+	{ hour: 6, category: 'Walking', minutes: 6 },
+	{ hour: 6, category: 'Waiting', minutes: 3 },
+];
+
+const energyProfileData = [
+	{ hour: 1, kw: 48 },
+	{ hour: 2, kw: 52 },
+	{ hour: 3, kw: 57 },
+	{ hour: 4, kw: 63 },
+	{ hour: 5, kw: 68 },
+	{ hour: 6, kw: 72 },
+	{ hour: 7, kw: 67 },
+	{ hour: 8, kw: 61 },
+];
+
+export component AreaChartDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<AreaChartDemoTheme>(sharedTheme ?? 'default');
+	let editableOutputRows = track(
+		cumulativeOutputData.map(
+			(row) => ({
+				hour: String(row.hour),
+				units: String(row.units),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let areaMode = track<AreaMode>('stacked');
+	let showTrendLine = track(true);
+
+	function updateEditableOutputRows(rowIndex: number, key: string, value: string) {
+		@editableOutputRows = @editableOutputRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableOutputData() {
+		return @editableOutputRows.map(
+			(row) => ({
+				hour: toNonNegativeNumber(row.hour),
+				units: toNonNegativeNumber(row.units),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Area Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Area charts for cumulative trends, envelopes, and stacked composition over time.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Cumulative Output Trend'}
+				</h3>
+
+				<AreaChart
+					data={getEditableOutputData()}
+					xField="hour"
+					yField="units"
+					title="Cumulative Units Completed"
+					xTitle="Hour"
+					yTitle="Units"
+					showLine
+					showPoints
+					{@theme}
+					height={320}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableOutputRows}
+					columns={[
+						{ key: 'hour', label: 'Hour', type: 'number', min: '0' },
+						{ key: 'units', label: 'Units', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableOutputRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h3
+						class={[
+							'text-sm',
+							@theme === 'default' && 'font-semibold',
+							@theme === 'neobrutalist' && 'font-black uppercase',
+						]}
+					>
+						{'Work-In-Process Envelope'}
+					</h3>
+
+					<Button
+						{@theme}
+						variant={@showTrendLine ? 'primary' : 'ghost'}
+						size="sm"
+						onClick={() => (@showTrendLine = !@showTrendLine)}
+					>
+						{@showTrendLine ? 'Hide Line Overlay' : 'Show Line Overlay'}
+					</Button>
+				</div>
+
+				<AreaChart
+					data={wipEnvelopeData}
+					xField="interval"
+					yField="parts"
+					title={@showTrendLine
+						? 'WIP Across Observation Intervals'
+						: 'WIP Across Observation Intervals (Area Only)'}
+					xTitle="Interval"
+					yTitle="Parts in Process"
+					showLine={@showTrendLine}
+					showPoints={@showTrendLine}
+					{@theme}
+					height={320}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Multi-Series Area Modes'}
+			</h3>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@areaMode === 'stacked' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@areaMode = 'stacked')}
+				>
+					{'Stacked'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@areaMode === 'normalized' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@areaMode = 'normalized')}
+				>
+					{'100% Stacked'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Labor Mix by Hour'}
+				</h3>
+
+				<AreaChart
+					data={laborMixData}
+					xField="hour"
+					yField="minutes"
+					seriesField="category"
+					{@areaMode}
+					title={@areaMode === 'normalized'
+						? 'Labor Mix by Hour · 100% Stacked'
+						: 'Labor Mix by Hour · Stacked'}
+					xTitle="Hour"
+					yTitle={@areaMode === 'normalized' ? 'Share of Labor Time' : 'Minutes'}
+					{@theme}
+					height={340}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Demand Profile with Trend Overlay'}
+				</h3>
+
+				<AreaChart
+					data={energyProfileData}
+					xField="hour"
+					yField="kw"
+					title="Energy Demand by Hour"
+					xTitle="Hour"
+					yTitle="kW"
+					showLine
+					{@theme}
+					height={340}
+				/>
+			</div>
+		</div>
+	</div>
+}

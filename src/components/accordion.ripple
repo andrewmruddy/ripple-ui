@@ -1,0 +1,235 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type AccordionVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type AccordionSize = 'sm' | 'md' | 'lg';
+type AccordionTheme = 'default' | 'neobrutalist';
+
+interface AccordionProps {
+	children?: Component;
+	variant?: AccordionVariant;
+	size?: AccordionSize;
+	theme?: AccordionTheme;
+	fullWidth?: boolean;
+}
+
+interface AccordionItemProps {
+	children?: Component;
+	value?: string;
+	open?: boolean;
+	variant?: AccordionVariant;
+	size?: AccordionSize;
+	theme?: AccordionTheme;
+	disabled?: boolean;
+	fullWidth?: boolean;
+}
+
+interface AccordionTriggerProps {
+	children?: Component;
+	value?: string;
+	open?: boolean;
+	variant?: AccordionVariant;
+	size?: AccordionSize;
+	theme?: AccordionTheme;
+	disabled?: boolean;
+	fullWidth?: boolean;
+	onToggle?: (value?: string, event?: MouseEvent) => void;
+}
+
+interface AccordionContentProps {
+	children?: Component;
+	open?: boolean;
+	size?: AccordionSize;
+	theme?: AccordionTheme;
+	fullWidth?: boolean;
+}
+
+export component Accordion({ children, variant, size, theme, fullWidth }: AccordionProps) {
+	<div
+		class={[
+			'flex flex-col gap-3',
+			fullWidth && 'w-full',
+		]}
+		data-variant={variant ?? 'primary'}
+		data-size={size ?? 'md'}
+		data-theme={resolveDemoTheme(theme)}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component AccordionItem({
+	children,
+	value,
+	open,
+	variant,
+	size,
+	theme,
+	disabled,
+	fullWidth,
+}: AccordionItemProps) {
+	const themeBaseClasses: Record<AccordionTheme, string> = {
+		default: 'rounded-xl border transition-colors duration-150 overflow-hidden',
+		neobrutalist: 'rounded-none border-2 border-black transition-all duration-75 overflow-hidden',
+	};
+
+	const themeVariantClasses: Record<AccordionTheme, Record<AccordionVariant, string>> = {
+		default: {
+			primary: 'bg-white text-zinc-900 border-zinc-200',
+			secondary: 'bg-zinc-100 text-zinc-900 border-zinc-200',
+			ghost: 'bg-transparent text-zinc-900 border-zinc-300',
+			danger: 'bg-red-50 text-zinc-900 border-red-300',
+		},
+		neobrutalist: {
+			primary: 'bg-yellow-300 text-black shadow-[6px_6px_0px_0px_black]',
+			secondary: 'bg-white text-black shadow-[6px_6px_0px_0px_black]',
+			ghost: 'bg-lime-200 text-black shadow-[6px_6px_0px_0px_black]',
+			danger: 'bg-red-500 text-white shadow-[6px_6px_0px_0px_black]',
+		},
+	};
+
+	const disabledClassesByTheme: Record<AccordionTheme, string> = {
+		default: 'opacity-60',
+		neobrutalist: 'opacity-75 shadow-none',
+	};
+
+	<div
+		data-value={value ?? ''}
+		data-open={open ? 'true' : 'false'}
+		class={[
+			'flex flex-col',
+			themeBaseClasses[resolveDemoTheme(theme)],
+			themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+			fullWidth && 'w-full',
+			disabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+		]}
+	>
+		if (children) {
+			<children />
+		}
+	</div>
+}
+
+export component AccordionTrigger({
+	children,
+	value,
+	open,
+	variant,
+	size,
+	theme,
+	disabled,
+	fullWidth,
+	onToggle,
+}: AccordionTriggerProps) {
+	const isDisabled = !!disabled;
+
+	const paddingClasses: Record<AccordionSize, string> = {
+		sm: 'px-3 py-2 text-sm',
+		md: 'px-4 py-3 text-sm',
+		lg: 'px-5 py-4 text-base',
+	};
+
+	const themeHoverClasses: Record<AccordionTheme, Record<AccordionVariant, string>> = {
+		default: {
+			primary: 'hover:bg-zinc-50',
+			secondary: 'hover:bg-zinc-200/70',
+			ghost: 'hover:bg-zinc-100/70',
+			danger: 'hover:bg-red-100/80',
+		},
+		neobrutalist: {
+			primary: 'hover:bg-yellow-200',
+			secondary: 'hover:bg-lime-100',
+			ghost: 'hover:bg-lime-300',
+			danger: 'hover:bg-red-400',
+		},
+	};
+
+	function handleClick(event: MouseEvent) {
+		if (isDisabled) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+
+		onToggle?.(value, event);
+	}
+
+	<button
+		type="button"
+		disabled={isDisabled}
+		aria-expanded={open ? 'true' : 'false'}
+		class={[
+			'flex items-center justify-between gap-3 text-left transition-colors duration-150',
+			paddingClasses[size ?? 'md'],
+			themeHoverClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+			fullWidth && 'w-full',
+			isDisabled && 'cursor-not-allowed',
+		]}
+		onClick={handleClick}
+	>
+		<div class="flex min-w-0 flex-1 flex-col gap-1">
+			if (children) {
+				<children />
+			} else {
+				<span>{'Accordion Item'}</span>
+			}
+		</div>
+
+		<span
+			aria-hidden="true"
+			class={[
+				'inline-flex h-7 w-7 items-center justify-center rounded-full border border-current/20 text-sm transition-transform duration-150',
+				open && 'rotate-45',
+				theme === 'neobrutalist' && 'rounded-none border-2 border-current',
+			]}
+		>
+			{'+'}
+		</span>
+	</button>
+}
+
+export component AccordionContent({
+	children,
+	open,
+	size,
+	theme,
+	fullWidth,
+}: AccordionContentProps) {
+	const paddingClasses: Record<AccordionSize, string> = {
+		sm: 'px-3 pb-3 pt-0',
+		md: 'px-4 pb-4 pt-0',
+		lg: 'px-5 pb-5 pt-0',
+	};
+
+	const borderClassesByTheme: Record<AccordionTheme, string> = {
+		default: 'border-t border-current/10',
+		neobrutalist: 'border-t-2 border-black/80',
+	};
+
+	<div
+		aria-hidden={open ? 'false' : 'true'}
+		class={[
+			'transition-all duration-150',
+			open ? 'block opacity-100' : 'hidden opacity-0',
+			fullWidth && 'w-full',
+		]}
+	>
+		if (open) {
+			<div
+				class={[
+					'flex flex-col gap-2 text-sm opacity-85',
+					paddingClasses[size ?? 'md'],
+					borderClassesByTheme[resolveDemoTheme(theme)],
+				]}
+			>
+				if (children) {
+					<children />
+				} else {
+					<p>{'Accordion content.'}</p>
+				}
+			</div>
+		}
+	</div>
+}

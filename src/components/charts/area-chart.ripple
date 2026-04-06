@@ -1,0 +1,174 @@
+import { resolveDemoTheme } from '../../demo-theme';
+import { VegaLiteChart } from './vega-lite-chart.ripple';
+import type { VisualizationSpec } from './vega-embed-shim';
+import { getChartPalette, type ChartTheme } from './chart-themes';
+
+type VegaLiteRenderer = 'canvas' | 'svg';
+type AreaChartMode = 'single' | 'stacked' | 'normalized';
+
+interface AreaChartProps {
+	data: Record<string, unknown>[];
+	xField: string;
+	yField: string;
+	seriesField?: string;
+	areaMode?: AreaChartMode;
+	title?: string;
+	xTitle?: string;
+	yTitle?: string;
+	showLine?: boolean;
+	showPoints?: boolean;
+	theme?: ChartTheme;
+	width?: number;
+	height?: number;
+	actions?: boolean;
+	renderer?: VegaLiteRenderer;
+	class?: string;
+}
+
+function buildAreaChartSpec(
+	xField: string,
+	yField: string,
+	seriesField?: string,
+	areaMode?: AreaChartMode,
+	title?: string,
+	xTitle?: string,
+	yTitle?: string,
+	showLine?: boolean,
+	showPoints?: boolean,
+	theme?: ChartTheme,
+): VisualizationSpec {
+	const resolvedTheme = resolveDemoTheme(theme);
+	const resolvedMode = areaMode ?? 'single';
+	const hasSeries = !!seriesField;
+	const palette = getChartPalette(resolvedTheme);
+
+	const stackValue =
+		hasSeries
+			? resolvedMode === 'stacked'
+				? 'zero'
+				: resolvedMode === 'normalized'
+					? 'normalize'
+					: null
+			: null;
+
+	const sharedEncoding = {
+		x: {
+			field: xField,
+			type: 'quantitative',
+			title: xTitle,
+		},
+		y: {
+			field: yField,
+			type: 'quantitative',
+			title: yTitle,
+			stack: stackValue,
+		},
+		...(hasSeries
+			? {
+					color: {
+						field: seriesField!,
+						type: 'nominal',
+						title: seriesField,
+						scale: {
+							range: palette.categorical,
+						},
+					},
+				}
+			: {}),
+		tooltip: [
+			{
+				field: xField,
+				type: 'quantitative',
+				title: xTitle ?? xField,
+			},
+			...(hasSeries
+				? [
+						{
+							field: seriesField!,
+							type: 'nominal',
+							title: seriesField,
+						},
+					]
+				: []),
+			{
+				field: yField,
+				type: 'quantitative',
+				title: yTitle ?? yField,
+			},
+		],
+	};
+
+	const areaLayer = {
+		mark: {
+			type: 'area',
+			line: false,
+		},
+		encoding: sharedEncoding,
+	};
+
+	if (!(showLine ?? false)) {
+		return {
+			$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+			title,
+			...areaLayer,
+		};
+	}
+
+	const lineLayer = {
+		mark: {
+			type: 'line',
+			point: showPoints ?? false,
+		},
+		encoding: sharedEncoding,
+	};
+
+	return {
+		$schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+		title,
+		layer: [areaLayer, lineLayer],
+	};
+}
+
+export component AreaChart({
+	data,
+	xField,
+	yField,
+	seriesField,
+	areaMode,
+	title,
+	xTitle,
+	yTitle,
+	showLine,
+	showPoints,
+	theme,
+	width,
+	height,
+	actions,
+	renderer,
+	class: className,
+}: AreaChartProps) {
+	<VegaLiteChart
+		spec={buildAreaChartSpec(
+			xField,
+			yField,
+			seriesField,
+			areaMode,
+			title,
+			xTitle,
+			yTitle,
+			showLine,
+			showPoints,
+			theme,
+		)}
+		{data}
+		theme={resolveDemoTheme(theme)}
+		{width}
+		{height}
+		{actions}
+		renderer={renderer ?? 'svg'}
+		class={className}
+		refreshKey={`${xField}:${yField}:${seriesField ?? ''}:${areaMode ?? 'single'}:${
+			showLine ?? false
+		}:${showPoints ?? false}:${resolveDemoTheme(theme)}`}
+	/>
+}

@@ -1,0 +1,179 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import { ChartDataEditor } from '../components/chart-data-editor.ripple';
+import { FunnelChart } from '../components/charts/funnel-chart.ripple';
+import { toNonNegativeNumber } from '../chart-demo-editing';
+
+type FunnelChartDemoTheme = 'default' | 'neobrutalist';
+
+const salesPipelineData = [
+	{ stage: 'Leads', count: 1200 },
+	{ stage: 'Qualified', count: 860 },
+	{ stage: 'Demo', count: 520 },
+	{ stage: 'Proposal', count: 260 },
+	{ stage: 'Closed Won', count: 104 },
+];
+
+const hiringPipelineData = [
+	{ stage: 'Applicants', count: 340 },
+	{ stage: 'Phone Screen', count: 140 },
+	{ stage: 'Onsite', count: 48 },
+	{ stage: 'Final Round', count: 18 },
+	{ stage: 'Offers', count: 7 },
+	{ stage: 'Accepted', count: 4 },
+];
+
+const kaizenIntakeData = [
+	{ stage: 'Ideas Submitted', count: 78 },
+	{ stage: 'Reviewed', count: 52 },
+	{ stage: 'Approved', count: 29 },
+	{ stage: 'Piloted', count: 16 },
+	{ stage: 'Standardized', count: 9 },
+];
+
+export component FunnelChartDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<FunnelChartDemoTheme>(sharedTheme ?? 'default');
+	let editableSalesRows = track(
+		salesPipelineData.map(
+			(row) => ({
+				stage: row.stage,
+				count: String(row.count),
+			}),
+		),
+	);
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let showConversion = track(true);
+
+	function updateEditableSalesRows(rowIndex: number, key: string, value: string) {
+		@editableSalesRows = @editableSalesRows.map(
+			(row, index) => index === rowIndex ? { ...row, [key]: value } : row,
+		);
+	}
+
+	function getEditableSalesData() {
+		return @editableSalesRows.map(
+			(row) => ({
+				stage: row.stage,
+				count: toNonNegativeNumber(row.count),
+			}),
+		);
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Funnel Chart Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Centered funnel charts for conversion pipelines, intake stages, and drop-off analysis.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@showConversion ? 'secondary' : 'ghost'}
+					size="sm"
+					onClick={() => (@showConversion = !@showConversion)}
+				>
+					{@showConversion ? 'Hide Conversion' : 'Show Conversion'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Sales Pipeline'}
+				</h3>
+
+				<FunnelChart
+					data={getEditableSalesData()}
+					stageField="stage"
+					valueField="count"
+					title="Sales Conversion Funnel"
+					stageTitle="Stage"
+					valueTitle="Opportunities"
+					{@showConversion}
+					{@theme}
+					height={360}
+				/>
+
+				<ChartDataEditor
+					{@theme}
+					rows={@editableSalesRows}
+					columns={[
+						{ key: 'stage', label: 'Stage' },
+						{ key: 'count', label: 'Count', type: 'number', min: '0' },
+					]}
+					onChange={updateEditableSalesRows}
+				/>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Hiring Pipeline'}
+				</h3>
+
+				<FunnelChart
+					data={hiringPipelineData}
+					stageField="stage"
+					valueField="count"
+					title="Hiring Funnel"
+					stageTitle="Stage"
+					valueTitle="Candidates"
+					{@showConversion}
+					{@theme}
+					height={380}
+				/>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Kaizen Intake'}
+			</h3>
+
+			<FunnelChart
+				data={kaizenIntakeData}
+				stageField="stage"
+				valueField="count"
+				title="Kaizen Intake Funnel"
+				stageTitle="Stage"
+				valueTitle="Ideas"
+				{@showConversion}
+				{@theme}
+				height={360}
+			/>
+		</div>
+	</div>
+}

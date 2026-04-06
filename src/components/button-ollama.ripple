@@ -1,0 +1,243 @@
+import type { Component } from "ripple";
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
+type ButtonTheme = 'default' | 'neobrutalist';
+type ButtonType = 'button' | 'submit' | 'reset';
+
+interface ButtonProps {
+  children?: Component
+  variant?: ButtonVariant
+  size?: ButtonSize
+  theme?: ButtonTheme
+  disabled?: boolean
+  loading?: boolean
+  fullWidth?: boolean
+  type?: ButtonType
+  onClick?: (event: MouseEvent) => void
+}
+
+// 1. Base Styles
+const baseStyles = "button-base"
+
+// 2. Variant Styles
+const variantStyles = {
+  primary: "variant-primary",
+  secondary: "variant-secondary",
+  ghost: "variant-ghost",
+  danger: "variant-danger"
+}
+
+// 3. Size Styles
+const sizeStyles = {
+  sm: "size-sm",
+  md: "size-md",
+  lg: "size-lg"
+}
+
+// 4. Theme Styles
+const themeStyles = {
+  default: "theme-default",
+  neobrutalist: "theme-neobrutalist"
+}
+
+// 5. State Styles
+const stateStyles = {
+  disabled: "state-disabled",
+  loading: "state-loading",
+  fullWidth: "state-fullwidth"
+}
+
+export component Button(props: ButtonProps) {
+  const {
+    children,
+    variant = "primary",
+    size = "md",
+    theme = "default",
+    disabled = false,
+    loading = false,
+    fullWidth = false,
+    type = "button",
+    onClick
+  } = props
+
+  // Style Construction (Explicit String Concatenation)
+  // Note: We add spaces explicitly to separate classes
+  let className = `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${themeStyles[theme]} ${disabled ? stateStyles.disabled : ""} ${loading ? stateStyles.loading : ""} ${fullWidth ? stateStyles.fullWidth : ""}`
+
+  // Interaction Guard
+  const handleClick = (event: MouseEvent) => {
+    if (disabled || loading) {
+      event.preventDefault()
+      return
+    }
+    onClick?.(event)
+  }
+
+  <button
+    type={type}
+    class={className}
+    disabled={disabled || loading}
+    onClick={handleClick}
+  >
+    if (loading) {
+      <span class="spinner">
+        {" "}
+        <svg class="spinner-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" />
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+        </svg>
+        {" "}
+      </span>
+      // Return early from component render loop? No, Ripple doesn't return from template.
+      // We just finished rendering the loading state.
+    } else {
+      {children}
+    }
+  </button>
+
+  <style>
+    .button-base {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      outline: none;
+      font-family: inherit;
+      font-weight: 500;
+    }
+
+    /* --- Theme: Default --- */
+    .theme-default {
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .theme-default.variant-primary {
+      background-color: #0070f3;
+      color: #fff;
+    }
+    .theme-default.variant-primary:hover:not(:disabled) {
+      background-color: #0052cc;
+    }
+
+    .theme-default.variant-secondary {
+      background-color: #f4f5f7;
+      color: #172b4d;
+    }
+    .theme-default.variant-secondary:hover:not(:disabled) {
+      background-color: #e3e4e8;
+    }
+
+    .theme-default.variant-ghost {
+      background-color: transparent;
+      color: #0070f3;
+    }
+    .theme-default.variant-ghost:hover:not(:disabled) {
+      background-color: rgba(0,112,243, 0.04);
+    }
+
+    .theme-default.variant-danger {
+      background-color: #de350b;
+      color: #fff;
+    }
+    .theme-default.variant-danger:hover:not(:disabled) {
+      background-color: #bf2603;
+    }
+
+    /* --- Theme: Neobrutalist --- */
+    .theme-neobrutalist {
+      border-radius: 0;
+      border: 2px solid #000;
+      box-shadow: 4px 4px 0px #000;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .theme-neobrutalist:hover:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 5px 5px 0px #000;
+    }
+
+    .theme-neobrutalist:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #000;
+    }
+
+    .theme-neobrutalist.variant-primary {
+      background-color: #ff9e00;
+      color: #000;
+    }
+
+    .theme-neobrutalist.variant-secondary {
+      background-color: #00b4d8;
+      color: #000;
+    }
+
+    .theme-neobrutalist.variant-ghost {
+      background-color: #fff;
+      color: #000;
+    }
+    .theme-neobrutalist.variant-ghost:hover:not(:disabled) {
+      background-color: #f1f1f1;
+    }
+
+    .theme-neobrutalist.variant-danger {
+      background-color: #e63946;
+      color: #fff;
+    }
+
+    /* --- Sizes --- */
+    .size-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .size-md {
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+
+    .size-lg {
+      padding: 14px 24px;
+      font-size: 16px;
+    }
+
+    /* --- States --- */
+    .state-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    .state-loading {
+      position: relative;
+      user-select: none;
+    }
+
+    .state-loading .button-text {
+      opacity: 0;
+    }
+
+    .state-fullwidth {
+      width: 100%;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spinner-icon {
+      animation: spinner-spin 0.8s linear infinite;
+    }
+
+    @keyframes spinner-spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+}

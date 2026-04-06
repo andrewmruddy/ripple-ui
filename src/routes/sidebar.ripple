@@ -1,0 +1,522 @@
+import { effect, track } from 'ripple';
+import {
+	SidebarProvider,
+	SidebarTrigger,
+	SidebarInset,
+	Sidebar,
+	SidebarHeader,
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarGroupLabel,
+	SidebarGroupContent,
+	SidebarGroupAction,
+	SidebarMenu,
+	SidebarMenuItem,
+	SidebarMenuButton,
+} from '../components/sidebar.ripple';
+import { AppShell } from '../components/app-shell.ripple';
+import { Card, CardHeader, CardContent } from '../components/card.ripple';
+import { Button } from '../components/button.ripple';
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+} from '../components/dropdown-menu.ripple';
+
+export component SidebarDemo({ theme }: { theme?: 'default' | 'neobrutalist' }) {
+	const workspaces = [
+		{ id: 'acme', name: 'Acme Inc', detail: 'Enterprise', route: 'playground' },
+		{ id: 'beta', name: 'Beta Works', detail: 'Operations', route: 'models' },
+		{ id: 'north', name: 'North Plant', detail: 'Manufacturing', route: 'docs' },
+	];
+
+	let sidebarTheme = track<'default' | 'neobrutalist'>(theme ?? 'default');
+	let activeRoute = track('playground');
+	let workspaceMenuOpen = track(false);
+	let footerWorkspaceMenuOpen = track(false);
+	let playgroundExpanded = track(true);
+	let selectedWorkspaceId = track('acme');
+
+	function getSelectedWorkspace() {
+		return workspaces.find((workspace) => workspace.id === @selectedWorkspaceId) ??
+			workspaces[0];
+	}
+
+	function closeMenus() {
+		@workspaceMenuOpen = false;
+		@footerWorkspaceMenuOpen = false;
+	}
+
+	function selectWorkspace(workspaceId: string) {
+		@selectedWorkspaceId = workspaceId;
+		closeMenus();
+	}
+
+	effect(() => {
+		@sidebarTheme = theme ?? 'default';
+	});
+
+	effect(() => {
+		function handleDocumentMouseDown(event: MouseEvent) {
+			const target = event.target as HTMLElement | null;
+			if (!target) {
+				return;
+			}
+
+			if (
+				target.closest('[data-sidebar-demo-menu]') ||
+					target.closest('[data-sidebar-footer-menu]')
+			) {
+				return;
+			}
+
+			closeMenus();
+		}
+
+		document.addEventListener('mousedown', handleDocumentMouseDown);
+
+		return () => {
+			document.removeEventListener('mousedown', handleDocumentMouseDown);
+		};
+	});
+
+	<AppShell padded>
+		<SidebarProvider defaultOpen width="16rem" mobileWidth="18rem" collapsible="icon">
+			<Sidebar theme={@sidebarTheme} variant="sidebar" collapsible="icon">
+				<SidebarHeader>
+					<SidebarMenu>
+						<SidebarMenuItem>
+							<DropdownMenu open={@workspaceMenuOpen} theme={@sidebarTheme} fullWidth>
+								<div data-sidebar-demo-menu class="w-full">
+									<SidebarMenuButton
+										icon="WS"
+										theme={@sidebarTheme}
+										variant="outline"
+										isActive={@workspaceMenuOpen}
+										onClick={() => (@workspaceMenuOpen = !@workspaceMenuOpen)}
+									>
+										<span
+											class="flex w-full items-center justify-between gap-2"
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{getSelectedWorkspace().name}</span>
+												<span class="text-[10px] opacity-60">
+													{getSelectedWorkspace().detail}
+												</span>
+											</span>
+											<span class="text-[10px] opacity-60">
+												{'Workspace'}
+											</span>
+										</span>
+									</SidebarMenuButton>
+
+									<DropdownMenuContent
+										open={@workspaceMenuOpen}
+										theme={@sidebarTheme}
+										variant="secondary"
+										align="start"
+										fullWidth
+									>
+										<DropdownMenuItem
+											theme={@sidebarTheme}
+											onClick={() => selectWorkspace('acme')}
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{'Acme Inc'}</span>
+												<span class="text-[10px] opacity-60">
+													{'Enterprise'}
+												</span>
+											</span>
+										</DropdownMenuItem>
+
+										<DropdownMenuItem
+											theme={@sidebarTheme}
+											onClick={() => selectWorkspace('beta')}
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{'Beta Works'}</span>
+												<span class="text-[10px] opacity-60">
+													{'Operations'}
+												</span>
+											</span>
+										</DropdownMenuItem>
+
+										<DropdownMenuItem
+											theme={@sidebarTheme}
+											onClick={() => selectWorkspace('north')}
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{'North Plant'}</span>
+												<span class="text-[10px] opacity-60">
+													{'Manufacturing'}
+												</span>
+											</span>
+										</DropdownMenuItem>
+									</DropdownMenuContent>
+								</div>
+							</DropdownMenu>
+						</SidebarMenuItem>
+					</SidebarMenu>
+				</SidebarHeader>
+
+				<SidebarContent>
+					<SidebarGroup theme={@sidebarTheme}>
+						<div class="flex items-center justify-between gap-2 px-1">
+							<SidebarGroupLabel theme={@sidebarTheme}>
+								{'Platform'}
+							</SidebarGroupLabel>
+							<SidebarGroupAction theme={@sidebarTheme}>{'+'}</SidebarGroupAction>
+						</div>
+
+						<SidebarGroupContent>
+							<SidebarMenu>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										icon="PG"
+										theme={@sidebarTheme}
+										isActive={@activeRoute === 'playground' ||
+											@activeRoute === 'history' ||
+											@activeRoute === 'starred' ||
+											@activeRoute === 'settings'}
+										onClick={() => (@playgroundExpanded = !@playgroundExpanded)}
+									>
+										<span
+											class="flex w-full items-center justify-between gap-2"
+										>
+											<span>{'Playground'}</span>
+											<span class="text-[10px] opacity-60">
+												{@playgroundExpanded ? 'v' : '>'}
+											</span>
+										</span>
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+
+								if (@playgroundExpanded) {
+									<div
+										class={[
+											'ml-5 flex flex-col gap-1 pl-4',
+											@sidebarTheme === 'default' &&
+												'border-l border-zinc-200/80',
+											@sidebarTheme === 'neobrutalist' &&
+												'border-l-2 border-black',
+										]}
+									>
+										<button
+											type="button"
+											onClick={() => (@activeRoute = 'history')}
+											class={[
+												'rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+												@sidebarTheme === 'default' &&
+													'text-zinc-700 hover:bg-zinc-100',
+												@sidebarTheme === 'default' &&
+													@activeRoute === 'history' &&
+													'bg-blue-50 font-medium text-blue-700 ring-1 ring-blue-200',
+												@sidebarTheme === 'neobrutalist' &&
+													'text-black hover:bg-lime-200',
+												@sidebarTheme === 'neobrutalist' &&
+													@activeRoute === 'history' &&
+													'border-2 border-black bg-yellow-300 font-bold shadow-[3px_3px_0px_0px_black]',
+											]}
+										>
+											{'History'}
+										</button>
+
+										<button
+											type="button"
+											onClick={() => (@activeRoute = 'starred')}
+											class={[
+												'rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+												@sidebarTheme === 'default' &&
+													'text-zinc-700 hover:bg-zinc-100',
+												@sidebarTheme === 'default' &&
+													@activeRoute === 'starred' &&
+													'bg-blue-50 font-medium text-blue-700 ring-1 ring-blue-200',
+												@sidebarTheme === 'neobrutalist' &&
+													'text-black hover:bg-lime-200',
+												@sidebarTheme === 'neobrutalist' &&
+													@activeRoute === 'starred' &&
+													'border-2 border-black bg-yellow-300 font-bold shadow-[3px_3px_0px_0px_black]',
+											]}
+										>
+											{'Starred'}
+										</button>
+
+										<button
+											type="button"
+											onClick={() => (@activeRoute = 'settings')}
+											class={[
+												'rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+												@sidebarTheme === 'default' &&
+													'text-zinc-700 hover:bg-zinc-100',
+												@sidebarTheme === 'default' &&
+													@activeRoute === 'settings' &&
+													'bg-blue-50 font-medium text-blue-700 ring-1 ring-blue-200',
+												@sidebarTheme === 'neobrutalist' &&
+													'text-black hover:bg-lime-200',
+												@sidebarTheme === 'neobrutalist' &&
+													@activeRoute === 'settings' &&
+													'border-2 border-black bg-yellow-300 font-bold shadow-[3px_3px_0px_0px_black]',
+											]}
+										>
+											{'Settings'}
+										</button>
+									</div>
+								}
+							</SidebarMenu>
+						</SidebarGroupContent>
+					</SidebarGroup>
+
+					<SidebarGroup theme={@sidebarTheme}>
+						<SidebarGroupLabel theme={@sidebarTheme}>{'Workspace'}</SidebarGroupLabel>
+
+						<SidebarGroupContent>
+							<SidebarMenu>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										icon="WS"
+										theme={@sidebarTheme}
+										isActive={@selectedWorkspaceId === 'acme'}
+										onClick={() => selectWorkspace('acme')}
+									>
+										<span class="flex flex-col items-start leading-tight">
+											<span>{'Acme Inc'}</span>
+											<span class="text-[10px] opacity-60">
+												{'Enterprise'}
+											</span>
+										</span>
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										icon="WS"
+										theme={@sidebarTheme}
+										isActive={@selectedWorkspaceId === 'beta'}
+										onClick={() => selectWorkspace('beta')}
+									>
+										<span class="flex flex-col items-start leading-tight">
+											<span>{'Beta Works'}</span>
+											<span class="text-[10px] opacity-60">
+												{'Operations'}
+											</span>
+										</span>
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										icon="WS"
+										theme={@sidebarTheme}
+										isActive={@selectedWorkspaceId === 'north'}
+										onClick={() => selectWorkspace('north')}
+									>
+										<span class="flex flex-col items-start leading-tight">
+											<span>{'North Plant'}</span>
+											<span class="text-[10px] opacity-60">
+												{'Manufacturing'}
+											</span>
+										</span>
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+							</SidebarMenu>
+						</SidebarGroupContent>
+					</SidebarGroup>
+				</SidebarContent>
+
+				<SidebarFooter>
+					<SidebarMenu>
+						<SidebarMenuItem>
+							<DropdownMenu
+								open={@footerWorkspaceMenuOpen}
+								theme={@sidebarTheme}
+								fullWidth
+							>
+								<div data-sidebar-footer-menu class="w-full">
+									<SidebarMenuButton
+										icon="WS"
+										theme={@sidebarTheme}
+										variant="outline"
+										isActive={@footerWorkspaceMenuOpen}
+										onClick={() => (@footerWorkspaceMenuOpen =
+											!@footerWorkspaceMenuOpen)}
+									>
+										<span
+											class="flex w-full items-center justify-between gap-2"
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{getSelectedWorkspace().name}</span>
+												<span class="text-[10px] opacity-60">
+													{getSelectedWorkspace().detail}
+												</span>
+											</span>
+											<span class="text-[10px] opacity-60">
+												{'Workspace'}
+											</span>
+										</span>
+									</SidebarMenuButton>
+
+									<DropdownMenuContent
+										open={@footerWorkspaceMenuOpen}
+										theme={@sidebarTheme}
+										variant="secondary"
+										align="start"
+										fullWidth
+									>
+										<DropdownMenuItem
+											theme={@sidebarTheme}
+											onClick={() => selectWorkspace('acme')}
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{'Acme Inc'}</span>
+												<span class="text-[10px] opacity-60">
+													{'Enterprise'}
+												</span>
+											</span>
+										</DropdownMenuItem>
+
+										<DropdownMenuItem
+											theme={@sidebarTheme}
+											onClick={() => selectWorkspace('beta')}
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{'Beta Works'}</span>
+												<span class="text-[10px] opacity-60">
+													{'Operations'}
+												</span>
+											</span>
+										</DropdownMenuItem>
+
+										<DropdownMenuItem
+											theme={@sidebarTheme}
+											onClick={() => selectWorkspace('north')}
+										>
+											<span class="flex flex-col items-start leading-tight">
+												<span>{'North Plant'}</span>
+												<span class="text-[10px] opacity-60">
+													{'Manufacturing'}
+												</span>
+											</span>
+										</DropdownMenuItem>
+									</DropdownMenuContent>
+								</div>
+							</DropdownMenu>
+						</SidebarMenuItem>
+					</SidebarMenu>
+				</SidebarFooter>
+			</Sidebar>
+
+			<SidebarInset theme={@sidebarTheme}>
+				<div class="flex h-full flex-col gap-4 overflow-auto">
+					<div class="flex items-center justify-between gap-3">
+						<div class="flex items-center gap-2">
+							<SidebarTrigger theme={@sidebarTheme} variant="secondary" size="sm">
+								{'Toggle Sidebar'}
+							</SidebarTrigger>
+						</div>
+
+						<div class="flex gap-2">
+							<Button
+								theme={@sidebarTheme}
+								variant={@sidebarTheme === 'default' ? 'primary' : 'ghost'}
+								size="sm"
+								onClick={() => (@sidebarTheme = 'default')}
+							>
+								{'Default'}
+							</Button>
+
+							<Button
+								theme={@sidebarTheme}
+								variant={@sidebarTheme === 'neobrutalist' ? 'primary' : 'ghost'}
+								size="sm"
+								onClick={() => (@sidebarTheme = 'neobrutalist')}
+							>
+								{'Neobrutalist'}
+							</Button>
+						</div>
+					</div>
+
+					<Card theme={@sidebarTheme} variant="primary" padding="lg" fullWidth>
+						<CardHeader>
+							<h3
+								class={[
+									'text-base',
+									@sidebarTheme === 'default' && 'font-semibold',
+									@sidebarTheme === 'neobrutalist' && 'font-black uppercase',
+								]}
+							>
+								{'Sidebar Architecture Demo'}
+							</h3>
+						</CardHeader>
+
+						<CardContent>
+							<div class="flex flex-col gap-3">
+								<p>
+									{'Active item: '}
+									{@activeRoute}
+								</p>
+								<p class="text-sm opacity-80">
+									{'This demo now uses the shadcn-style architecture directly: provider-owned state, a trigger in the content layer, sticky header/footer regions, grouped content, and menu/button primitives.'}
+								</p>
+
+								<div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+									<Card
+										theme={@sidebarTheme}
+										variant="secondary"
+										padding="md"
+										fullWidth
+									>
+										<CardHeader>
+											<h4
+												class={[
+													'text-sm',
+													@sidebarTheme === 'default' && 'font-semibold',
+													@sidebarTheme === 'neobrutalist' &&
+														'font-black uppercase',
+												]}
+											>
+												{'Layout Pattern'}
+											</h4>
+										</CardHeader>
+
+										<CardContent>
+											<p>
+												{'`SidebarProvider` wraps both the sidebar and the inset content, while `SidebarTrigger` lives with the page content.'}
+											</p>
+										</CardContent>
+									</Card>
+
+									<Card
+										theme={@sidebarTheme}
+										variant="ghost"
+										padding="md"
+										fullWidth
+									>
+										<CardHeader>
+											<h4
+												class={[
+													'text-sm',
+													@sidebarTheme === 'default' && 'font-semibold',
+													@sidebarTheme === 'neobrutalist' &&
+														'font-black uppercase',
+												]}
+											>
+												{'Theme Mapping'}
+											</h4>
+										</CardHeader>
+
+										<CardContent>
+											<p>
+												{'The component keeps your `default` and `neobrutalist` themes while using the shadcn sidebar structure and row geometry.'}
+											</p>
+										</CardContent>
+									</Card>
+								</div>
+							</div>
+						</CardContent>
+					</Card>
+				</div>
+			</SidebarInset>
+		</SidebarProvider>
+	</AppShell>
+}

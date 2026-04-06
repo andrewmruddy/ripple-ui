@@ -1,0 +1,209 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type TableVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type TableSize = 'sm' | 'md' | 'lg';
+type TableTheme = 'default' | 'neobrutalist';
+
+interface TableProps {
+  children?: Component;
+  variant?: TableVariant;
+  size?: TableSize;
+  theme?: TableTheme;
+  fullWidth?: boolean;
+}
+
+interface TableHeaderProps {
+  children?: Component;
+  variant?: TableVariant;
+  size?: TableSize;
+  theme?: TableTheme;
+}
+
+interface TableRowProps {
+  children?: Component;
+  variant?: TableVariant;
+  size?: TableSize;
+  theme?: TableTheme;
+  header?: boolean;
+}
+
+interface TableCellProps {
+  children?: Component;
+  variant?: TableVariant;
+  size?: TableSize;
+  theme?: TableTheme;
+  header?: boolean;
+  numeric?: boolean;
+}
+
+export component Table({
+  children,
+  variant,
+  size,
+  theme,
+  fullWidth,
+}: TableProps) {
+  const themeBaseClasses: Record<TableTheme, string> = {
+    default: 'rounded-xl border overflow-hidden',
+    neobrutalist: 'rounded-none border-2 border-black overflow-hidden shadow-[6px_6px_0px_0px_black]',
+  };
+
+  const themeVariantClasses: Record<TableTheme, Record<TableVariant, string>> = {
+    default: {
+      primary: 'bg-white text-zinc-900 border-zinc-200',
+      secondary: 'bg-zinc-100 text-zinc-900 border-zinc-200',
+      ghost: 'bg-transparent text-zinc-900 border-zinc-300',
+      danger: 'bg-red-50 text-zinc-900 border-red-300',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300 text-black',
+      secondary: 'bg-white text-black',
+      ghost: 'bg-lime-200 text-black',
+      danger: 'bg-red-500 text-white',
+    },
+  };
+
+  <div
+    class={[
+      'overflow-x-auto',
+      fullWidth && 'w-full',
+    ]}
+  >
+    <table
+      class={[
+        'w-full border-collapse',
+        themeBaseClasses[resolveDemoTheme(theme)],
+        themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      ]}
+    >
+      if (children) {
+        <children />
+      } else {
+        <tbody>
+          <TableRow>
+            <TableCell header>{'Header'}</TableCell>
+            <TableCell header>{'Value'}</TableCell>
+          </TableRow>
+
+          <TableRow>
+            <TableCell>{'Example'}</TableCell>
+            <TableCell>{'123'}</TableCell>
+          </TableRow>
+        </tbody>
+      }
+    </table>
+  </div>
+}
+
+export component TableHeader({
+  children,
+  variant,
+  size,
+  theme,
+}: TableHeaderProps) {
+  const themeVariantClasses: Record<TableTheme, Record<TableVariant, string>> = {
+    default: {
+      primary: 'bg-zinc-50',
+      secondary: 'bg-zinc-200',
+      ghost: 'bg-zinc-100',
+      danger: 'bg-red-100',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-400',
+      secondary: 'bg-zinc-200',
+      ghost: 'bg-lime-300',
+      danger: 'bg-red-600',
+    },
+  };
+
+  <thead
+    class={[
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+    ]}
+  >
+    if (children) {
+      <children />
+    }
+  </thead>
+}
+
+export component TableRow({
+  children,
+  variant,
+  size,
+  theme,
+  header,
+}: TableRowProps) {
+  const themeRowClasses: Record<TableTheme, string> = {
+    default: 'border-b border-current/10 last:border-b-0',
+    neobrutalist: 'border-b-2 border-current/20 last:border-b-0',
+  };
+
+  const interactiveRowClasses: Record<TableTheme, string> = {
+    default: 'hover:bg-black/5',
+    neobrutalist: 'hover:bg-black/10',
+  };
+
+  <tr
+    class={[
+      themeRowClasses[resolveDemoTheme(theme)],
+      !header && interactiveRowClasses[resolveDemoTheme(theme)],
+    ]}
+  >
+    if (children) {
+      <children />
+    }
+  </tr>
+}
+
+export component TableCell({
+  children,
+  variant,
+  size,
+  theme,
+  header,
+  numeric,
+}: TableCellProps) {
+  const sizeClasses: Record<TableSize, string> = {
+    sm: 'px-3 py-2 text-xs',
+    md: 'px-4 py-3 text-sm',
+    lg: 'px-5 py-4 text-base',
+  };
+
+  const headerThemeClasses: Record<TableTheme, string> = {
+    default: 'font-semibold',
+    neobrutalist: 'font-black uppercase tracking-wide',
+  };
+
+  if (header) {
+    <th
+      class={[
+        sizeClasses[size ?? 'md'],
+        headerThemeClasses[resolveDemoTheme(theme)],
+        numeric && 'text-right',
+        !numeric && 'text-left',
+      ]}
+    >
+      if (children) {
+        <children />
+      } else {
+        <span>{'Header'}</span>
+      }
+    </th>
+  } else {
+    <td
+      class={[
+        sizeClasses[size ?? 'md'],
+        numeric && 'text-right',
+        !numeric && 'text-left',
+      ]}
+    >
+      if (children) {
+        <children />
+      } else {
+        <span>{'Cell'}</span>
+      }
+    </td>
+  }
+}

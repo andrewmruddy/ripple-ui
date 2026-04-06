@@ -1,0 +1,45 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { AppLayout } from './app-layout.ripple';
+
+type DemoTheme = 'default' | 'neobrutalist';
+
+interface DemoNavRoute {
+	path: string;
+	label?: string;
+	group?: string;
+	groupOrder?: number;
+	icon?: string;
+	order?: number;
+	showInSidebar?: boolean;
+}
+
+interface DemoLayoutProps {
+	children?: Component;
+	title?: string;
+	currentPath?: string;
+	navRoutes?: DemoNavRoute[];
+	theme?: DemoTheme;
+	onThemeChange?: (theme: DemoTheme) => void;
+}
+
+export component DemoLayout({
+	children,
+	title,
+	currentPath,
+	navRoutes,
+	theme,
+	onThemeChange,
+}: DemoLayoutProps) {
+	<AppLayout
+		title={title ?? 'Ripple UI'}
+		{currentPath}
+		{navRoutes}
+		theme={resolveDemoTheme(theme)}
+		{onThemeChange}
+	>
+		if (children) {
+			<children theme={resolveDemoTheme(theme)} />
+		}
+	</AppLayout>
+}

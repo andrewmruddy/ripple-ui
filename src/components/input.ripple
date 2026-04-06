@@ -1,0 +1,146 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type InputVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type InputSize = 'sm' | 'md' | 'lg';
+type InputTheme = 'default' | 'neobrutalist';
+type InputType = 'text' | 'email' | 'password' | 'number' | 'search' | 'tel' | 'url';
+
+interface InputProps {
+  value?: string;
+  variant?: InputVariant;
+  size?: InputSize;
+  theme?: InputTheme;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  type?: InputType;
+  placeholder?: string;
+  name?: string;
+  id?: string;
+  autocomplete?: string;
+  onInput?: (event: Event) => void;
+  onChange?: (event: Event) => void;
+  onFocus?: (event: FocusEvent) => void;
+  onBlur?: (event: FocusEvent) => void;
+}
+
+export component Input({
+  value,
+  variant,
+  size,
+  theme,
+  disabled,
+  fullWidth,
+  type,
+  placeholder,
+  name,
+  id,
+  autocomplete,
+  onInput,
+  onChange,
+  onFocus,
+  onBlur,
+}: InputProps) {
+  const isDisabled = !!disabled;
+
+  const baseClasses =
+    'inline-flex items-center select-none';
+
+  const sizeClasses: Record<InputSize, string> = {
+    sm: 'h-9 px-3 text-sm',
+    md: 'h-10 px-4 text-sm',
+    lg: 'h-12 px-5 text-base',
+  };
+
+  const themeBaseClasses: Record<InputTheme, string> = {
+    default:
+      'rounded-lg font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2',
+    neobrutalist:
+      'rounded-none border-2 border-black font-black tracking-wide transition-all duration-75 shadow-[4px_4px_0px_0px_black] focus:outline-none',
+  };
+
+  const themeVariantClasses: Record<InputTheme, Record<InputVariant, string>> = {
+    default: {
+      primary:
+        'bg-white text-zinc-900 border border-zinc-300 placeholder:text-zinc-400 focus:ring-blue-500 focus:border-blue-500',
+      secondary:
+        'bg-zinc-100 text-zinc-900 border border-zinc-200 placeholder:text-zinc-500 focus:ring-zinc-400 focus:border-zinc-400',
+      ghost:
+        'bg-transparent text-zinc-900 border border-zinc-300 placeholder:text-zinc-400 focus:ring-zinc-400 focus:border-zinc-500',
+      danger:
+        'bg-white text-zinc-900 border border-red-500 placeholder:text-zinc-400 focus:ring-red-500 focus:border-red-500',
+    },
+    neobrutalist: {
+      primary:
+        'bg-yellow-300 text-black placeholder:text-black/60 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+      secondary:
+        'bg-white text-black placeholder:text-black/60 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+      ghost:
+        'bg-transparent text-black placeholder:text-black/60 hover:bg-lime-200 focus:bg-lime-200 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+      danger:
+        'bg-red-500 text-white placeholder:text-white/70 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0px_0px_black] focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[3px_3px_0px_0px_black]',
+    },
+  };
+
+  const disabledClassesByTheme: Record<InputTheme, string> = {
+    default: 'cursor-not-allowed opacity-60',
+    neobrutalist: 'cursor-not-allowed opacity-60 shadow-none translate-x-0 translate-y-0',
+  };
+
+  function handleInput(event: Event) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onInput?.(event);
+  }
+
+  function handleChange(event: Event) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onChange?.(event);
+  }
+
+  function handleFocus(event: FocusEvent) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onFocus?.(event);
+  }
+
+  function handleBlur(event: FocusEvent) {
+    onBlur?.(event);
+  }
+
+  <input
+    id={id}
+    name={name}
+    type={type ?? 'text'}
+    value={value ?? ''}
+    placeholder={placeholder}
+    autocomplete={autocomplete}
+    disabled={isDisabled}
+    aria-disabled={isDisabled ? 'true' : 'false'}
+    class={[
+      baseClasses,
+      sizeClasses[size ?? 'md'],
+      themeBaseClasses[resolveDemoTheme(theme)],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      fullWidth && 'w-full',
+      isDisabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+    ]}
+    onInput={handleInput}
+    onChange={handleChange}
+    onFocus={handleFocus}
+    onBlur={handleBlur}
+  />
+}

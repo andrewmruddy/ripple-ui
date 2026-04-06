@@ -1,0 +1,590 @@
+import { effect, track } from 'ripple';
+import { Table, TableHeader, TableRow, TableCell } from '../components/table.ripple';
+import { Button } from '../components/button.ripple';
+
+type TableDemoTheme = 'default' | 'neobrutalist';
+
+export component TableDemo({ theme }: { theme?: TableDemoTheme }) {
+	let selectedPlant = track('OKC');
+	const resolvedTheme = theme ?? 'default';
+
+	<div class="flex flex-col gap-4 p-6">
+		<div class="flex flex-wrap gap-3">
+			<Table variant="primary" theme={resolvedTheme}>
+				<TableHeader variant="primary" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Plant'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Status'}</TableCell>
+						<TableCell header theme={resolvedTheme} numeric>{'Output'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'OKC'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Running'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'124'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Ville Platte'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Stable'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'98'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Stafford'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Delayed'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'77'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table variant="secondary" theme={resolvedTheme}>
+				<TableHeader variant="secondary" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Program'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Owner'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'VIPER'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Andrew'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Momentum'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Team'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table variant="ghost" theme={resolvedTheme}>
+				<TableHeader variant="ghost" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Metric'}</TableCell>
+						<TableCell header theme={resolvedTheme} numeric>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'PCTC'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'0.42'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'OEE'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'81%'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table variant="danger" theme={resolvedTheme}>
+				<TableHeader variant="danger" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Issue'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Severity'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Late CAPEX'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'High'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Supplier Delay'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Medium'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<div class="flex flex-wrap gap-3">
+			<Table size="sm" theme={resolvedTheme}>
+				<TableHeader theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header size="sm" theme={resolvedTheme}>{'Small'}</TableCell>
+						<TableCell header size="sm" theme={resolvedTheme}>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell size="sm" theme={resolvedTheme}>{'A'}</TableCell>
+						<TableCell size="sm" theme={resolvedTheme}>{'10'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table size="md" theme={resolvedTheme}>
+				<TableHeader theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header size="md" theme={resolvedTheme}>{'Medium'}</TableCell>
+						<TableCell header size="md" theme={resolvedTheme}>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell size="md" theme={resolvedTheme}>{'B'}</TableCell>
+						<TableCell size="md" theme={resolvedTheme}>{'20'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table size="lg" theme={resolvedTheme}>
+				<TableHeader theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header size="lg" theme={resolvedTheme}>{'Large'}</TableCell>
+						<TableCell header size="lg" theme={resolvedTheme}>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell size="lg" theme={resolvedTheme}>{'C'}</TableCell>
+						<TableCell size="lg" theme={resolvedTheme}>{'30'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<div class="flex flex-col gap-3 max-w-3xl">
+			<Table fullWidth variant="primary" theme={resolvedTheme}>
+				<TableHeader variant="primary" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Plant'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Focus'}</TableCell>
+						<TableCell header theme={resolvedTheme} numeric>{'Priority'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{@selectedPlant}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Automation'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'1'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Weifang'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Testing'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'2'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<p>
+			{'Selected plant: '}
+			{@selectedPlant}
+		</p>
+	</div>
+
+	<div class="flex flex-col gap-4 p-6">
+		<div class="flex flex-wrap gap-3">
+			<Table variant="primary" theme={resolvedTheme}>
+				<TableHeader variant="primary" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Plant'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Status'}</TableCell>
+						<TableCell header theme={resolvedTheme} numeric>{'Output'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'OKC'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Running'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'124'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Ville Platte'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Stable'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'98'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Stafford'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Delayed'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'77'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table variant="secondary" theme={resolvedTheme}>
+				<TableHeader variant="secondary" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Program'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Owner'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'VIPER'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Andrew'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Momentum'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Team'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table variant="ghost" theme={resolvedTheme}>
+				<TableHeader variant="ghost" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Metric'}</TableCell>
+						<TableCell header theme={resolvedTheme} numeric>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'PCTC'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'0.42'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'OEE'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'81%'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table variant="danger" theme={resolvedTheme}>
+				<TableHeader variant="danger" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Issue'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Severity'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Late CAPEX'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'High'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Supplier Delay'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Medium'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<div class="flex flex-wrap gap-3">
+			<Table size="sm" theme={resolvedTheme}>
+				<TableHeader theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header size="sm" theme={resolvedTheme}>{'Small'}</TableCell>
+						<TableCell header size="sm" theme={resolvedTheme}>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell size="sm" theme={resolvedTheme}>{'A'}</TableCell>
+						<TableCell size="sm" theme={resolvedTheme}>{'10'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table size="md" theme={resolvedTheme}>
+				<TableHeader theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header size="md" theme={resolvedTheme}>{'Medium'}</TableCell>
+						<TableCell header size="md" theme={resolvedTheme}>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell size="md" theme={resolvedTheme}>{'B'}</TableCell>
+						<TableCell size="md" theme={resolvedTheme}>{'20'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+
+			<Table size="lg" theme={resolvedTheme}>
+				<TableHeader theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header size="lg" theme={resolvedTheme}>{'Large'}</TableCell>
+						<TableCell header size="lg" theme={resolvedTheme}>{'Value'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell size="lg" theme={resolvedTheme}>{'C'}</TableCell>
+						<TableCell size="lg" theme={resolvedTheme}>{'30'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<div class="flex flex-col gap-3 max-w-3xl">
+			<Table fullWidth variant="primary" theme={resolvedTheme}>
+				<TableHeader variant="primary" theme={resolvedTheme}>
+					<TableRow header theme={resolvedTheme}>
+						<TableCell header theme={resolvedTheme}>{'Plant'}</TableCell>
+						<TableCell header theme={resolvedTheme}>{'Focus'}</TableCell>
+						<TableCell header theme={resolvedTheme} numeric>{'Priority'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{@selectedPlant}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Automation'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'1'}</TableCell>
+					</TableRow>
+
+					<TableRow theme={resolvedTheme}>
+						<TableCell theme={resolvedTheme}>{'Weifang'}</TableCell>
+						<TableCell theme={resolvedTheme}>{'Testing'}</TableCell>
+						<TableCell theme={resolvedTheme} numeric>{'2'}</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<p>
+			{'Selected plant: '}
+			{@selectedPlant}
+		</p>
+	</div>
+}
+
+export component TableInteractiveDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<'default' | 'neobrutalist'>(sharedTheme ?? 'default');
+	let selectedPlant = track('OKC');
+
+	let row1Name = track('OKC');
+	let row1Output = track('124');
+	let row1Status = track('Running');
+
+	let row2Name = track('Ville Platte');
+	let row2Output = track('98');
+	let row2Status = track('Stable');
+
+	let row3Name = track('Stafford');
+	let row3Output = track('77');
+	let row3Status = track('Delayed');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	function getResolvedTheme() {
+		return @theme;
+	}
+
+	function getEditorClasses(numeric?: boolean) {
+		return [
+			'w-full bg-transparent text-sm outline-none',
+			getResolvedTheme() === 'default' && 'text-zinc-900',
+			getResolvedTheme() === 'neobrutalist' && 'text-black font-medium',
+			numeric && 'text-right',
+		];
+	}
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						getResolvedTheme() === 'default' && 'font-semibold',
+						getResolvedTheme() === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Interactive Table Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'A compact editable table that keeps the same visual footprint as the base table demo while allowing inline changes.'}
+				</p>
+			</div>
+
+		</div>
+
+		<div class="flex flex-col gap-3 max-w-3xl">
+			<Table fullWidth variant="primary" theme={getResolvedTheme()}>
+				<TableHeader variant="primary" theme={getResolvedTheme()}>
+					<TableRow header theme={getResolvedTheme()}>
+						<TableCell header theme={getResolvedTheme()}>{'Plant'}</TableCell>
+						<TableCell header theme={getResolvedTheme()}>{'Status'}</TableCell>
+						<TableCell header theme={getResolvedTheme()} numeric>{'Output'}</TableCell>
+					</TableRow>
+				</TableHeader>
+
+				<tbody>
+					<TableRow theme={getResolvedTheme()}>
+						<TableCell theme={getResolvedTheme()}>
+							<input
+								type="text"
+								value={@row1Name}
+								class={getEditorClasses()}
+								onFocus={() => {
+									@selectedPlant = @row1Name;
+								}}
+								onInput={(event) => {
+									@row1Name = (event.target as HTMLInputElement).value;
+									@selectedPlant = @row1Name;
+								}}
+							/>
+						</TableCell>
+
+						<TableCell theme={getResolvedTheme()}>
+							<select
+								value={@row1Status}
+								class={getEditorClasses()}
+								onFocus={() => {
+									@selectedPlant = @row1Name;
+								}}
+								onInput={(event) => {
+									@row1Status = (event.target as HTMLSelectElement).value;
+									@selectedPlant = @row1Name;
+								}}
+							>
+								<option value="Running">{'Running'}</option>
+								<option value="Stable">{'Stable'}</option>
+								<option value="Delayed">{'Delayed'}</option>
+							</select>
+						</TableCell>
+
+						<TableCell theme={getResolvedTheme()} numeric>
+							<input
+								type="number"
+								value={@row1Output}
+								class={getEditorClasses(true)}
+								onFocus={() => {
+									@selectedPlant = @row1Name;
+								}}
+								onInput={(event) => {
+									@row1Output = (event.target as HTMLInputElement).value;
+									@selectedPlant = @row1Name;
+								}}
+							/>
+						</TableCell>
+					</TableRow>
+
+					<TableRow theme={getResolvedTheme()}>
+						<TableCell theme={getResolvedTheme()}>
+							<input
+								type="text"
+								value={@row2Name}
+								class={getEditorClasses()}
+								onFocus={() => {
+									@selectedPlant = @row2Name;
+								}}
+								onInput={(event) => {
+									@row2Name = (event.target as HTMLInputElement).value;
+									@selectedPlant = @row2Name;
+								}}
+							/>
+						</TableCell>
+
+						<TableCell theme={getResolvedTheme()}>
+							<select
+								value={@row2Status}
+								class={getEditorClasses()}
+								onFocus={() => {
+									@selectedPlant = @row2Name;
+								}}
+								onInput={(event) => {
+									@row2Status = (event.target as HTMLSelectElement).value;
+									@selectedPlant = @row2Name;
+								}}
+							>
+								<option value="Running">{'Running'}</option>
+								<option value="Stable">{'Stable'}</option>
+								<option value="Delayed">{'Delayed'}</option>
+							</select>
+						</TableCell>
+
+						<TableCell theme={getResolvedTheme()} numeric>
+							<input
+								type="number"
+								value={@row2Output}
+								class={getEditorClasses(true)}
+								onFocus={() => {
+									@selectedPlant = @row2Name;
+								}}
+								onInput={(event) => {
+									@row2Output = (event.target as HTMLInputElement).value;
+									@selectedPlant = @row2Name;
+								}}
+							/>
+						</TableCell>
+					</TableRow>
+
+					<TableRow theme={getResolvedTheme()}>
+						<TableCell theme={getResolvedTheme()}>
+							<input
+								type="text"
+								value={@row3Name}
+								class={getEditorClasses()}
+								onFocus={() => {
+									@selectedPlant = @row3Name;
+								}}
+								onInput={(event) => {
+									@row3Name = (event.target as HTMLInputElement).value;
+									@selectedPlant = @row3Name;
+								}}
+							/>
+						</TableCell>
+
+						<TableCell theme={getResolvedTheme()}>
+							<select
+								value={@row3Status}
+								class={getEditorClasses()}
+								onFocus={() => {
+									@selectedPlant = @row3Name;
+								}}
+								onInput={(event) => {
+									@row3Status = (event.target as HTMLSelectElement).value;
+									@selectedPlant = @row3Name;
+								}}
+							>
+								<option value="Running">{'Running'}</option>
+								<option value="Stable">{'Stable'}</option>
+								<option value="Delayed">{'Delayed'}</option>
+							</select>
+						</TableCell>
+
+						<TableCell theme={getResolvedTheme()} numeric>
+							<input
+								type="number"
+								value={@row3Output}
+								class={getEditorClasses(true)}
+								onFocus={() => {
+									@selectedPlant = @row3Name;
+								}}
+								onInput={(event) => {
+									@row3Output = (event.target as HTMLInputElement).value;
+									@selectedPlant = @row3Name;
+								}}
+							/>
+						</TableCell>
+					</TableRow>
+				</tbody>
+			</Table>
+		</div>
+
+		<p>
+			{'Selected plant: '}
+			{@selectedPlant}
+		</p>
+	</div>
+}

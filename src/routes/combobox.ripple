@@ -1,0 +1,272 @@
+import { effect, track } from 'ripple';
+import { Combobox } from '../components/combobox.ripple';
+
+type ComboboxDemoTheme = 'default' | 'neobrutalist';
+
+const userOptions = [
+	{ value: 'alopez', label: 'Ava Lopez', description: 'Manufacturing Engineer' },
+	{ value: 'cnguyen', label: 'Chris Nguyen', description: 'Operations Manager' },
+	{ value: 'jpatel', label: 'Jules Patel', description: 'Quality Lead' },
+	{ value: 'mgarcia', label: 'Maya Garcia', description: 'Maintenance Planner' },
+	{ value: 'rkim', label: 'Riley Kim', description: 'Process Engineer' },
+];
+
+const lineOptions = [
+	{ value: 'line-a', label: 'Line A', description: 'High-volume assembly' },
+	{ value: 'line-b', label: 'Line B', description: 'Mixed-model cell' },
+	{ value: 'line-c', label: 'Line C', description: 'Pilot and validation' },
+	{ value: 'line-d', label: 'Line D', description: 'Packaging and kitting', disabled: true },
+];
+
+const kaizenOptions = [
+	{ value: 'setup', label: 'Reduce setup time', description: 'SMED event candidate' },
+	{
+		value: 'scrap',
+		label: 'Lower scrap on press 4',
+		description: 'Quality containment follow-up',
+	},
+	{ value: 'layout', label: 'Rework material flow', description: 'Cell layout improvement' },
+	{
+		value: 'inspection',
+		label: 'Automate inspection checks',
+		description: 'Requires capital review',
+	},
+];
+
+export component ComboboxDemo({ theme: sharedTheme }: { theme?: ComboboxDemoTheme }) {
+	let theme = track<ComboboxDemoTheme>(sharedTheme ?? 'default');
+	let teamOpen = track(false);
+	let teamQuery = track('');
+	let selectedTeam = track('line-b');
+
+	let userOpen = track(false);
+	let userQuery = track('');
+	let selectedUser = track('cnguyen');
+
+	let lineOpen = track(false);
+	let lineQuery = track('');
+	let selectedLine = track('');
+
+	let ideaOpen = track(false);
+	let ideaQuery = track('');
+	let selectedIdea = track('setup');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Combobox Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Searchable selection controls for assignee pickers, line filters, and idea lookups where a plain select becomes too cramped.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Dropdown-Style Picker'}
+				</h3>
+
+				<Combobox
+					options={lineOptions}
+					value={@selectedTeam}
+					query={@teamQuery}
+					open={@teamOpen}
+					placeholder="Choose a production line..."
+					variant="primary"
+					{@theme}
+					fullWidth
+					onOpenChange={(next) => {
+						@teamOpen = next;
+						if (!next) {
+							@teamQuery = '';
+						}
+					}}
+					onQueryChange={(next) => {
+						@teamQuery = next;
+						@teamOpen = true;
+					}}
+					onSelect={(option) => {
+						@selectedTeam = option.value;
+						@teamQuery = '';
+						@teamOpen = false;
+					}}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'Click the chevron or focus the field to open the full dropdown list. After selection, the filter clears so all options are available the next time you open it.'}
+				</p>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Assignee Picker'}
+				</h3>
+
+				<Combobox
+					options={userOptions}
+					value={@selectedUser}
+					query={@userQuery}
+					open={@userOpen}
+					placeholder="Search people..."
+					{@theme}
+					fullWidth
+					onOpenChange={(next) => {
+						@userOpen = next;
+						if (!next) {
+							@userQuery = '';
+						}
+					}}
+					onQueryChange={(next) => {
+						@userQuery = next;
+						@userOpen = true;
+					}}
+					onSelect={(option) => {
+						@selectedUser = option.value;
+						@userQuery = '';
+						@userOpen = false;
+					}}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'Selected assignee: '}
+					{@selectedUser || 'None'}
+				</p>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Line Filter'}
+				</h3>
+
+				<Combobox
+					options={lineOptions}
+					value={@selectedLine}
+					query={@lineQuery}
+					open={@lineOpen}
+					placeholder="Filter by line..."
+					variant="secondary"
+					{@theme}
+					fullWidth
+					onOpenChange={(next) => {
+						@lineOpen = next;
+						if (!next) {
+							@lineQuery = '';
+						}
+					}}
+					onQueryChange={(next) => {
+						@lineQuery = next;
+						@lineOpen = true;
+					}}
+					onSelect={(option) => {
+						@selectedLine = option.value;
+						@lineQuery = '';
+						@lineOpen = false;
+					}}
+				/>
+
+				<p class="text-sm opacity-75">
+					{'Disabled items still appear in search results but cannot be selected.'}
+				</p>
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3 max-w-3xl">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Kaizen Search'}
+			</h3>
+
+			<Combobox
+				options={kaizenOptions}
+				value={@selectedIdea}
+				query={@ideaQuery}
+				open={@ideaOpen}
+				placeholder="Find an improvement idea..."
+				variant="ghost"
+				size="lg"
+				{@theme}
+				fullWidth
+				onOpenChange={(next) => {
+					@ideaOpen = next;
+					if (!next) {
+						@ideaQuery = '';
+					}
+				}}
+				onQueryChange={(next) => {
+					@ideaQuery = next;
+					@ideaOpen = true;
+				}}
+				onSelect={(option) => {
+					@selectedIdea = option.value;
+					@ideaQuery = '';
+					@ideaOpen = false;
+				}}
+			/>
+
+			<div class="text-sm opacity-75">
+				{'Selected idea: '}
+				{@selectedIdea || 'None'}
+			</div>
+		</div>
+
+		<div class="flex flex-col gap-3 max-w-md">
+			<h3
+				class={[
+					'text-sm',
+					@theme === 'default' && 'font-semibold',
+					@theme === 'neobrutalist' && 'font-black uppercase',
+				]}
+			>
+				{'Disabled State'}
+			</h3>
+
+			<Combobox
+				options={userOptions}
+				value=""
+				query=""
+				open={false}
+				placeholder="Disabled combobox"
+				disabled
+				{@theme}
+				fullWidth
+			/>
+		</div>
+	</div>
+}

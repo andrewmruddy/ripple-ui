@@ -1,0 +1,104 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type BadgeVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type BadgeSize = 'sm' | 'md' | 'lg';
+type BadgeTheme = 'default' | 'neobrutalist';
+
+interface BadgeProps {
+  children?: Component;
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  theme?: BadgeTheme;
+  rounded?: boolean;
+  withDot?: boolean;
+}
+
+export component Badge({
+  children,
+  variant,
+  size,
+  theme,
+  rounded,
+  withDot,
+}: BadgeProps) {
+  const sizeClasses: Record<BadgeSize, string> = {
+    sm: 'h-5 px-2 text-[10px]',
+    md: 'h-6 px-2.5 text-xs',
+    lg: 'h-7 px-3 text-sm',
+  };
+
+  const roundedClassesByTheme: Record<BadgeTheme, string> = {
+    default: 'rounded-full',
+    neobrutalist: 'rounded-none',
+  };
+
+  const defaultShapeClassesByTheme: Record<BadgeTheme, string> = {
+    default: 'rounded-md',
+    neobrutalist: 'rounded-none',
+  };
+
+  const themeBaseClasses: Record<BadgeTheme, string> = {
+    default:
+      'inline-flex items-center justify-center gap-1 font-medium border transition-colors duration-150 select-none',
+    neobrutalist:
+      'inline-flex items-center justify-center gap-1 font-black uppercase tracking-wide border-2 border-black select-none',
+  };
+
+  const themeVariantClasses: Record<BadgeTheme, Record<BadgeVariant, string>> = {
+    default: {
+      primary: 'bg-blue-100 text-blue-700 border-blue-200',
+      secondary: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+      ghost: 'bg-transparent text-zinc-700 border-zinc-300',
+      danger: 'bg-red-100 text-red-700 border-red-200',
+    },
+    neobrutalist: {
+      primary: 'bg-yellow-300 text-black',
+      secondary: 'bg-white text-black',
+      ghost: 'bg-lime-200 text-black',
+      danger: 'bg-red-500 text-white',
+    },
+  };
+
+  const dotClassesByTheme: Record<BadgeTheme, Record<BadgeVariant, string>> = {
+    default: {
+      primary: 'bg-blue-600',
+      secondary: 'bg-zinc-500',
+      ghost: 'bg-zinc-500',
+      danger: 'bg-red-600',
+    },
+    neobrutalist: {
+      primary: 'bg-black',
+      secondary: 'bg-black',
+      ghost: 'bg-black',
+      danger: 'bg-white',
+    },
+  };
+
+  <span
+    class={[
+      themeBaseClasses[resolveDemoTheme(theme)],
+      sizeClasses[size ?? 'md'],
+      themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'],
+      rounded
+        ? roundedClassesByTheme[resolveDemoTheme(theme)]
+        : defaultShapeClassesByTheme[resolveDemoTheme(theme)],
+    ]}
+  >
+    if (withDot) {
+      <span
+        aria-hidden="true"
+        class={[
+          'size-1.5 shrink-0 rounded-full',
+          dotClassesByTheme[resolveDemoTheme(theme)][variant ?? 'primary'],
+        ]}
+      />
+    }
+
+    if (children) {
+      <children />
+    } else {
+      <span>{'Badge'}</span>
+    }
+  </span>
+}

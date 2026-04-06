@@ -1,0 +1,281 @@
+import { effect, track } from 'ripple';
+import { Button } from '../components/button.ripple';
+import {
+	ContextMenu,
+	ContextMenuItem,
+	ContextMenuLabel,
+	ContextMenuSeparator,
+} from '../components/context-menu.ripple';
+
+type ContextMenuDemoTheme = 'default' | 'neobrutalist';
+
+function openAt(
+	event: MouseEvent,
+	setOpen: (open: boolean) => void,
+	setX: (x: number) => void,
+	setY: (y: number) => void,
+) {
+	event.preventDefault();
+	setX(event.clientX);
+	setY(event.clientY);
+	setOpen(true);
+}
+
+export component ContextMenuDemo({ theme: sharedTheme }: { theme?: 'default' | 'neobrutalist' }) {
+	let theme = track<ContextMenuDemoTheme>(sharedTheme ?? 'default');
+
+	effect(() => {
+		@theme = sharedTheme ?? 'default';
+	});
+	let selectedAction = track('None');
+
+	let boardMenuOpen = track(false);
+	let boardMenuX = track(0);
+	let boardMenuY = track(0);
+
+	let canvasMenuOpen = track(false);
+	let canvasMenuX = track(0);
+	let canvasMenuY = track(0);
+
+	<div class="flex flex-col gap-6 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex flex-col gap-1">
+				<h2
+					class={[
+						'text-base',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Context Menu Demo'}
+				</h2>
+
+				<p class="text-sm opacity-75">
+					{'Context menus are useful for right-click actions on files, records, canvases, and dashboard widgets when you want power-user actions without always-visible buttons.'}
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					{@theme}
+					variant={@theme === 'default' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'default')}
+				>
+					{'Default'}
+				</Button>
+
+				<Button
+					{@theme}
+					variant={@theme === 'neobrutalist' ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={() => (@theme = 'neobrutalist')}
+				>
+					{'Neobrutalist'}
+				</Button>
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'File List Actions'}
+				</h3>
+
+				<div
+					class={[
+						'flex flex-col gap-2 p-4',
+						@theme === 'default' && 'rounded-2xl border border-zinc-200 bg-white',
+						@theme === 'neobrutalist' &&
+							'rounded-none border-2 border-black bg-yellow-300 shadow-[6px_6px_0px_0px_black]',
+					]}
+				>
+					for (const item of [
+						'Line C Review Deck',
+						'Project VIPER Tracker',
+						'Press 4 Containment Plan',
+					]) {
+						<button
+							type="button"
+							class={[
+								'flex items-center justify-between px-3 py-3 text-left text-sm transition-colors duration-150',
+								@theme === 'default' &&
+									'rounded-xl border border-current/10 bg-white hover:bg-black/[0.03]',
+								@theme === 'neobrutalist' &&
+									'rounded-none border-2 border-black bg-white font-medium hover:bg-lime-200',
+							]}
+							onContextMenu={(event) => {
+								openAt(
+									event,
+									(next) => (@boardMenuOpen = next),
+									(nextX) => (@boardMenuX = nextX),
+									(nextY) => (@boardMenuY = nextY),
+								);
+								@canvasMenuOpen = false;
+							}}
+						>
+							<span>{item}</span>
+							<span
+								class={[
+									'opacity-50',
+									@theme === 'neobrutalist' &&
+										'font-black uppercase tracking-wide',
+								]}
+							>
+								{'Right-click'}
+							</span>
+						</button>
+					}
+				</div>
+
+				<p class="text-sm opacity-75">
+					{'Expected behavior: right-click any row to open a menu at the cursor, select an action, or click anywhere else to close it.'}
+				</p>
+			</div>
+
+			<div class="flex flex-col gap-3">
+				<h3
+					class={[
+						'text-sm',
+						@theme === 'default' && 'font-semibold',
+						@theme === 'neobrutalist' && 'font-black uppercase',
+					]}
+				>
+					{'Canvas Or Blank-Space Actions'}
+				</h3>
+
+				<div
+					class={[
+						'flex min-h-[260px] items-center justify-center rounded-2xl border border-dashed p-6 text-center',
+						@theme === 'default' && 'border-zinc-300 bg-zinc-50',
+						@theme === 'neobrutalist' &&
+							'border-2 border-black bg-[#fff8dc] shadow-[6px_6px_0px_0px_black]',
+					]}
+					onContextMenu={(event) => {
+						openAt(
+							event,
+							(next) => (@canvasMenuOpen = next),
+							(nextX) => (@canvasMenuX = nextX),
+							(nextY) => (@canvasMenuY = nextY),
+						);
+						@boardMenuOpen = false;
+					}}
+				>
+					<div class="flex max-w-sm flex-col gap-2">
+						<p
+							class={[
+								'text-base',
+								@theme === 'default' && 'font-semibold',
+								@theme === 'neobrutalist' && 'font-black uppercase',
+							]}
+						>
+							{'Right-click anywhere in this workspace'}
+						</p>
+						<p class="text-sm opacity-75">
+							{'This pattern works well for canvases, diagram editors, schedule boards, and exploratory dashboards.'}
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<p class="text-sm opacity-75">
+			{'Last action: '}
+			{@selectedAction}
+		</p>
+	</div>
+
+	<ContextMenu
+		open={@boardMenuOpen}
+		x={@boardMenuX}
+		y={@boardMenuY}
+		{@theme}
+		onClose={() => (@boardMenuOpen = false)}
+	>
+		<ContextMenuLabel>{'File Actions'}</ContextMenuLabel>
+		<ContextMenuItem
+			{@theme}
+			onClick={() => {
+				@selectedAction = 'Open details';
+				@boardMenuOpen = false;
+			}}
+		>
+			<span>{'Open details'}</span>
+			<span class="text-xs opacity-60">{'Enter'}</span>
+		</ContextMenuItem>
+		<ContextMenuItem
+			{@theme}
+			onClick={() => {
+				@selectedAction = 'Duplicate record';
+				@boardMenuOpen = false;
+			}}
+		>
+			<span>{'Duplicate record'}</span>
+			<span class="text-xs opacity-60">{'⌘D'}</span>
+		</ContextMenuItem>
+		<ContextMenuItem {@theme} disabled>
+			<span>{'Move to archive'}</span>
+			<span class="text-xs opacity-60">{'Locked'}</span>
+		</ContextMenuItem>
+		<ContextMenuSeparator />
+		<ContextMenuItem
+			variant="danger"
+			{@theme}
+			onClick={() => {
+				@selectedAction = 'Delete record';
+				@boardMenuOpen = false;
+			}}
+		>
+			<span>{'Delete record'}</span>
+			<span class="text-xs opacity-60">{'Del'}</span>
+		</ContextMenuItem>
+	</ContextMenu>
+
+	<ContextMenu
+		open={@canvasMenuOpen}
+		x={@canvasMenuX}
+		y={@canvasMenuY}
+		variant="secondary"
+		{@theme}
+		onClose={() => (@canvasMenuOpen = false)}
+	>
+		<ContextMenuLabel>{'Workspace'}</ContextMenuLabel>
+		<ContextMenuItem
+			variant="secondary"
+			{@theme}
+			onClick={() => {
+				@selectedAction = 'Create note';
+				@canvasMenuOpen = false;
+			}}
+		>
+			<span>{'Create note'}</span>
+		</ContextMenuItem>
+		<ContextMenuItem
+			variant="secondary"
+			{@theme}
+			onClick={() => {
+				@selectedAction = 'Add checkpoint';
+				@canvasMenuOpen = false;
+			}}
+		>
+			<span>{'Add checkpoint'}</span>
+		</ContextMenuItem>
+		<ContextMenuSeparator />
+		<ContextMenuItem
+			variant="ghost"
+			{@theme}
+			onClick={() => {
+				@selectedAction = 'Refresh workspace';
+				@canvasMenuOpen = false;
+			}}
+		>
+			<span>{'Refresh workspace'}</span>
+		</ContextMenuItem>
+	</ContextMenu>
+}

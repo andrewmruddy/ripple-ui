@@ -1,0 +1,219 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+import { Button } from './button.ripple';
+import { Card } from './card.ripple';
+
+type PopoverVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type PopoverSize = 'sm' | 'md' | 'lg';
+type PopoverTheme = 'default' | 'neobrutalist';
+type PopoverSide = 'top' | 'right' | 'bottom' | 'left';
+type PopoverAlign = 'start' | 'center' | 'end';
+
+interface PopoverProps {
+  children?: Component;
+  open?: boolean;
+  variant?: PopoverVariant;
+  size?: PopoverSize;
+  theme?: PopoverTheme;
+}
+
+interface PopoverTriggerProps {
+  children?: Component;
+  open?: boolean;
+  variant?: PopoverVariant;
+  size?: PopoverSize;
+  theme?: PopoverTheme;
+  fullWidth?: boolean;
+  disabled?: boolean;
+  onClick?: (event: MouseEvent) => void;
+}
+
+interface PopoverContentProps {
+  children?: Component;
+  open?: boolean;
+  variant?: PopoverVariant;
+  size?: PopoverSize;
+  theme?: PopoverTheme;
+  side?: PopoverSide;
+  align?: PopoverAlign;
+  fullWidth?: boolean;
+}
+
+export component Popover({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+}: PopoverProps) {
+  <div
+    class="relative inline-flex"
+    data-open={open ? 'true' : 'false'}
+    data-variant={variant ?? 'primary'}
+    data-size={size ?? 'md'}
+    data-theme={resolveDemoTheme(theme)}
+  >
+    if (children) {
+      <children />
+    } else {
+      <PopoverTrigger
+        open={open}
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+      >
+        {'Open popover'}
+      </PopoverTrigger>
+
+      <PopoverContent
+        open={open}
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+      >
+        <div class="flex flex-col gap-2">
+          <span>{'Popover content'}</span>
+        </div>
+      </PopoverContent>
+    }
+  </div>
+}
+
+export component PopoverTrigger({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+  fullWidth,
+  disabled,
+  onClick,
+}: PopoverTriggerProps) {
+  const isDisabled = !!disabled;
+
+  function handleClick(event: MouseEvent) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onClick?.(event);
+  }
+
+  <div
+    class={[
+      'inline-flex',
+      fullWidth && 'w-full',
+    ]}
+  >
+    if (children) {
+      <div
+        class={[fullWidth && 'w-full']}
+        onClick={handleClick}
+      >
+        <children />
+      </div>
+    } else {
+      <Button
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+        fullWidth={fullWidth}
+        disabled={isDisabled}
+        onClick={handleClick}
+      >
+        <span class="flex items-center gap-2">
+          <span>{'Open'}</span>
+          <span
+            aria-hidden="true"
+            class={[
+              'text-xs transition-transform duration-150',
+              open && 'rotate-180',
+            ]}
+          >
+            {'▾'}
+          </span>
+        </span>
+      </Button>
+    }
+  </div>
+}
+
+export component PopoverContent({
+  children,
+  open,
+  variant,
+  size,
+  theme,
+  side,
+  align,
+  fullWidth,
+}: PopoverContentProps) {
+  const sideClasses: Record<PopoverSide, string> = {
+    top: 'bottom-full mb-2',
+    right: 'left-full ml-2',
+    bottom: 'top-full mt-2',
+    left: 'right-full mr-2',
+  };
+
+  const alignClassesBySide: Record<PopoverSide, Record<PopoverAlign, string>> = {
+    top: {
+      start: 'left-0',
+      center: 'left-1/2 -translate-x-1/2',
+      end: 'right-0',
+    },
+    bottom: {
+      start: 'left-0',
+      center: 'left-1/2 -translate-x-1/2',
+      end: 'right-0',
+    },
+    left: {
+      start: 'top-0',
+      center: 'top-1/2 -translate-y-1/2',
+      end: 'bottom-0',
+    },
+    right: {
+      start: 'top-0',
+      center: 'top-1/2 -translate-y-1/2',
+      end: 'bottom-0',
+    },
+  };
+
+  const widthClasses: Record<PopoverSize, string> = {
+    sm: 'min-w-48',
+    md: 'min-w-64',
+    lg: 'min-w-80',
+  };
+
+  const openClasses =
+    'pointer-events-auto opacity-100 scale-100';
+  const closedClasses =
+    'pointer-events-none opacity-0 scale-95';
+
+  <div
+    class={[
+      'absolute z-50 transition-all duration-150',
+      sideClasses[side ?? 'bottom'],
+      alignClassesBySide[side ?? 'bottom'][align ?? 'center'],
+      widthClasses[size ?? 'md'],
+      fullWidth && 'w-full',
+      open ? openClasses : closedClasses,
+    ]}
+  >
+    <Card
+      variant={variant ?? 'primary'}
+      padding="sm"
+      theme={resolveDemoTheme(theme)}
+      fullWidth={fullWidth}
+    >
+      if (children) {
+        <children />
+      } else {
+        <div class="flex flex-col gap-2">
+          <span>{'Popover content'}</span>
+        </div>
+      }
+    </Card>
+  </div>
+}

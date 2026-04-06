@@ -1,0 +1,183 @@
+import { resolveDemoTheme } from '../demo-theme';
+import type { Component } from 'ripple';
+
+type RadioGroupVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type RadioGroupSize = 'sm' | 'md' | 'lg';
+type RadioGroupTheme = 'default' | 'neobrutalist';
+
+interface RadioGroupProps {
+  children?: Component;
+  value?: string;
+  variant?: RadioGroupVariant;
+  size?: RadioGroupSize;
+  theme?: RadioGroupTheme;
+}
+
+interface RadioItemProps {
+  children?: Component;
+  value: string;
+  selectedValue?: string;
+  variant?: RadioGroupVariant;
+  size?: RadioGroupSize;
+  theme?: RadioGroupTheme;
+  disabled?: boolean;
+  onSelect?: (value: string, event: MouseEvent) => void;
+}
+
+export component RadioGroup({
+  children,
+  value,
+  variant,
+  size,
+  theme,
+}: RadioGroupProps) {
+  <div
+    role="radiogroup"
+    class="flex flex-col gap-2"
+    data-value={value ?? ''}
+    data-variant={variant ?? 'primary'}
+    data-size={size ?? 'md'}
+    data-theme={resolveDemoTheme(theme)}
+  >
+    if (children) {
+      <children />
+    } else {
+      <RadioItem
+        value="option-1"
+        selectedValue={value}
+        variant={variant ?? 'primary'}
+        size={size ?? 'md'}
+        theme={resolveDemoTheme(theme)}
+      >
+        {'Option 1'}
+      </RadioItem>
+    }
+  </div>
+}
+
+export component RadioItem({
+  children,
+  value,
+  selectedValue,
+  variant,
+  size,
+  theme,
+  disabled,
+  onSelect,
+}: RadioItemProps) {
+  const isDisabled = !!disabled;
+
+  const controlSizeClasses: Record<RadioGroupSize, string> = {
+    sm: 'size-4',
+    md: 'size-5',
+    lg: 'size-6',
+  };
+
+  const dotSizeClasses: Record<RadioGroupSize, string> = {
+    sm: 'size-2',
+    md: 'size-2.5',
+    lg: 'size-3',
+  };
+
+  const labelSizeClasses: Record<RadioGroupSize, string> = {
+    sm: 'text-sm',
+    md: 'text-sm',
+    lg: 'text-base',
+  };
+
+  const themeBaseClasses: Record<RadioGroupTheme, string> = {
+    default: 'inline-flex items-center justify-center rounded-full border transition-colors duration-150',
+    neobrutalist: 'inline-flex items-center justify-center rounded-none border-2 border-black transition-all duration-75',
+  };
+
+  const themeVariantClasses: Record<RadioGroupTheme, Record<RadioGroupVariant, { on: string; off: string }>> = {
+    default: {
+      primary: {
+        on: 'border-blue-600 bg-white text-blue-600',
+        off: 'border-zinc-300 bg-white text-transparent',
+      },
+      secondary: {
+        on: 'border-zinc-600 bg-white text-zinc-600',
+        off: 'border-zinc-300 bg-white text-transparent',
+      },
+      ghost: {
+        on: 'border-lime-500 bg-white text-lime-600',
+        off: 'border-zinc-300 bg-white text-transparent',
+      },
+      danger: {
+        on: 'border-red-600 bg-white text-red-600',
+        off: 'border-zinc-300 bg-white text-transparent',
+      },
+    },
+    neobrutalist: {
+      primary: {
+        on: 'bg-yellow-300 text-black',
+        off: 'bg-white text-transparent',
+      },
+      secondary: {
+        on: 'bg-zinc-300 text-black',
+        off: 'bg-white text-transparent',
+      },
+      ghost: {
+        on: 'bg-lime-300 text-black',
+        off: 'bg-white text-transparent',
+      },
+      danger: {
+        on: 'bg-red-500 text-white',
+        off: 'bg-white text-transparent',
+      },
+    },
+  };
+
+  const disabledClassesByTheme: Record<RadioGroupTheme, string> = {
+    default: 'cursor-not-allowed opacity-50',
+    neobrutalist: 'cursor-not-allowed opacity-50',
+  };
+
+  function handleClick(event: MouseEvent) {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    onSelect?.(value, event);
+  }
+
+  <button
+    type="button"
+    role="radio"
+    aria-checked={selectedValue === value ? 'true' : 'false'}
+    disabled={isDisabled}
+    class={[
+      'inline-flex items-center gap-3 text-left',
+      labelSizeClasses[size ?? 'md'],
+      isDisabled && disabledClassesByTheme[resolveDemoTheme(theme)],
+    ]}
+    onClick={handleClick}
+  >
+    <span
+      class={[
+        controlSizeClasses[size ?? 'md'],
+        themeBaseClasses[resolveDemoTheme(theme)],
+        selectedValue === value
+          ? themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'].on
+          : themeVariantClasses[resolveDemoTheme(theme)][variant ?? 'primary'].off,
+      ]}
+    >
+      <span
+        aria-hidden="true"
+        class={[
+          dotSizeClasses[size ?? 'md'],
+          'rounded-full bg-current',
+        ]}
+      />
+    </span>
+
+    if (children) {
+      <children />
+    } else {
+      <span>{value}</span>
+    }
+  </button>
+}

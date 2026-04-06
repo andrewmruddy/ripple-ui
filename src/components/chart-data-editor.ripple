@@ -1,0 +1,97 @@
+import { Table, TableCell, TableHeader, TableRow } from './table.ripple';
+import {
+	applyChartInputChange,
+	getChartEditorClasses,
+	type ChartDemoTheme,
+} from '../chart-demo-editing';
+
+type ChartEditorColumnType = 'text' | 'number';
+
+interface ChartEditorColumn {
+	key: string;
+	label: string;
+	type?: ChartEditorColumnType;
+	min?: string;
+	step?: string;
+	readOnly?: boolean;
+}
+
+interface ChartDataEditorHeaderRowProps {
+	columns: ChartEditorColumn[];
+	theme?: ChartDemoTheme;
+}
+
+interface ChartDataEditorRowProps {
+	row: Record<string, string | number>;
+	rowIndex: number;
+	columns: ChartEditorColumn[];
+	theme?: ChartDemoTheme;
+	onChange?: (rowIndex: number, key: string, value: string) => void;
+}
+
+interface ChartDataEditorProps {
+	rows: Record<string, string | number>[];
+	columns: ChartEditorColumn[];
+	theme?: ChartDemoTheme;
+	onChange?: (rowIndex: number, key: string, value: string) => void;
+}
+
+export component ChartDataEditorHeaderRow({ columns, theme }: ChartDataEditorHeaderRowProps) {
+	<TableRow header theme={theme ?? 'default'}>
+		for (const column of columns) {
+			<TableCell header theme={theme ?? 'default'} numeric={column.type === 'number'}>
+				{column.label}
+			</TableCell>
+		}
+	</TableRow>
+}
+
+export component ChartDataEditorRow({
+	row,
+	rowIndex,
+	columns,
+	theme,
+	onChange,
+}: ChartDataEditorRowProps) {
+	function getResolvedTheme() {
+		return theme ?? 'default';
+	}
+
+	function handleCellInput(event: Event, key: string) {
+		applyChartInputChange(event, (value) => {
+			if (onChange) {
+				onChange(rowIndex, key, value);
+			}
+		});
+	}
+
+	<TableRow theme={getResolvedTheme()}>
+		for (const column of columns) {
+			<TableCell theme={getResolvedTheme()} numeric={column.type === 'number'}>
+				<input
+					type={column.type ?? 'text'}
+					min={column.min}
+					step={column.step}
+					readOnly={column.readOnly}
+					value={String(row[column.key] ?? '')}
+					class={getChartEditorClasses(getResolvedTheme(), column.type === 'number')}
+					onInput={(event) => handleCellInput(event, column.key)}
+				/>
+			</TableCell>
+		}
+	</TableRow>
+}
+
+export component ChartDataEditor({ rows, columns, theme, onChange }: ChartDataEditorProps) {
+	<Table fullWidth variant="primary" theme={theme ?? 'default'}>
+		<TableHeader variant="primary" theme={theme ?? 'default'}>
+			<ChartDataEditorHeaderRow {columns} {theme} />
+		</TableHeader>
+
+		<tbody>
+			for (const rowIndex of rows.map((_, index) => index)) {
+				<ChartDataEditorRow row={rows[rowIndex]} {rowIndex} {columns} {theme} {onChange} />
+			}
+		</tbody>
+	</Table>
+}
